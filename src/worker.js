@@ -1397,6 +1397,7 @@ var ROUTES = {
   "/api/visits":        handleVisits,
   "/api/votes":         handleVotes,
   "/api/stats":         handleStats,
+  "/api/health":        handleHealth,
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
   "/how-we-score":      handleHowWeScore,
@@ -1939,6 +1940,175 @@ function warmFilmPages(request, env) {
 }
 __name(warmFilmPages, "warmFilmPages");
 
+// ── Daily health check ─────────────────────────────────────────────────────
+// Runs from the Cron Trigger in wrangler.jsonc. It exercises the real paths a
+// parent uses (search, a film page, In Cinemas) plus a direct, uncached Gemini
+// call, because cached results can hide a dead AI model for days. On failure it
+// emails ALERT_EMAIL_TO through the ALERT_EMAIL send_email binding, and it
+// sends one "recovered" email when a failing site passes again (and one
+// "set up" email on the very first run, to prove delivery works). The last result
+// is kept in KV and served (without details) at /api/health.
+
+var HEALTH_KEY        = "health:last";
+var HEALTH_FILM       = "Paddington";
+var HEALTH_FILM_SLUG  = "paddington";
+var HEALTH_ORIGIN     = "https://littlescreen.app";
+
+function validScore(v) {
+  return typeof v === "number" && v >= 1 && v <= 5;
+}
+__name(validScore, "validScore");
+
+async function healthCheck(name, fn) {
+  const started = Date.now();
+  try {
+    const detail = await fn();
+    return { name, ok: true, ms: Date.now() - started, detail: String(detail || "ok").slice(0, 300) };
+  } catch (err) {
+    return { name, ok: false, ms: Date.now() - started, detail: String(err?.message || err).slice(0, 300) };
+  }
+}
+__name(healthCheck, "healthCheck");
+
+async function runHealthChecks(env, ctx) {
+  const internal = (path, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    headers.set("CF-Connecting-IP", "health-check");
+    return worker_default.fetch(new Request(HEALTH_ORIGIN + path, { ...init, headers }), env, ctx);
+  };
+
+  const checks = await Promise.all([
+    healthCheck("Home page", async () => {
+      const res = await internal("/");
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const html = await res.text();
+      if (!/little screen/i.test(html)) throw new Error("Page loaded but doesn't mention Little Screen");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("Gemini scoring (uncached)", async () => {
+      const prompt = `Score the children's film "${HEALTH_FILM}" (2014) for parents of toddlers. Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>}`;
+      const out = await generateGemini(env, prompt, { json: true });
+      if (!out) throw new Error("No response from Gemini (missing key or network error)");
+      if (typeof out === "object") throw new Error(out.error || "Gemini error");
+      const parsed = JSON.parse(out.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+      if (!validScore(parsed.toddler_safe_score) || !validScore(parsed.stimulation_score)) {
+        throw new Error(`Scores missing or out of range: ${JSON.stringify(parsed).slice(0, 150)}`);
+      }
+      return `model ${env.GEMINI_MODEL}, safe ${parsed.toddler_safe_score}, stim ${parsed.stimulation_score}`;
+    }),
+    healthCheck("TMDB lookup", async () => {
+      const match = await searchTMDBMovie(env, HEALTH_FILM);
+      if (!match) throw new Error(`TMDB found no match for ${HEALTH_FILM}`);
+      return `${match.title} (${match.release_date?.slice(0, 4) || "?"})`;
+    }),
+    healthCheck("Search", async () => {
+      const res = await internal("/api/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ type: "search", title: HEALTH_FILM }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${body.error || ""}`);
+      const film = JSON.parse(body.text || "{}");
+      if (!validScore(film.toddler_safe_score) || !validScore(film.stimulation_score)) {
+        throw new Error(`Scores empty or 0: safe=${film.toddler_safe_score} stim=${film.stimulation_score}`);
+      }
+      return `${film.title || HEALTH_FILM}: safe ${film.toddler_safe_score}, stim ${film.stimulation_score}${body.cached ? " (cached)" : ""}`;
+    }),
+    healthCheck("Film page", async () => {
+      const res = await internal(`/film/${HEALTH_FILM_SLUG}`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status} for /film/${HEALTH_FILM_SLUG}`);
+      const html = await res.text();
+      if (/temporarily unavailable/i.test(html)) throw new Error("Page says scores are temporarily unavailable");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("In Cinemas", async () => {
+      const res = await internal("/api/cinema");
+      const data = await res.json().catch(() => null);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${data?.error || ""}`);
+      if (!Array.isArray(data)) throw new Error("Response is not a list of films");
+      if (data.length === 0) throw new Error("No U/PG films returned");
+      const scored = data.filter((f) => validScore(f.toddler_safe_score) && validScore(f.stimulation_score)).length;
+      if (scored === 0) throw new Error(`${data.length} films listed but none have scores`);
+      return `${data.length} films, ${scored} scored`;
+    }),
+  ]);
+
+  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
+}
+__name(runHealthChecks, "runHealthChecks");
+
+function healthReportText(result) {
+  const lines = result.checks.map((c) => `${c.ok ? "PASS" : "FAIL"}  ${c.name} (${c.ms} ms): ${c.detail}`);
+  return `Little Screen health check, ${result.at}\n\n${lines.join("\n")}\n\nSite: ${HEALTH_ORIGIN}\nWorker logs: Cloudflare dashboard > Workers > littlescreen > Logs\n`;
+}
+__name(healthReportText, "healthReportText");
+
+async function sendHealthEmail(env, subject, text) {
+  if (!env.ALERT_EMAIL || !env.ALERT_EMAIL_TO) {
+    console.warn("[health] no ALERT_EMAIL binding or ALERT_EMAIL_TO; not emailing:", subject);
+    return false;
+  }
+  try {
+    await env.ALERT_EMAIL.send({
+      from:    { email: env.ALERT_EMAIL_FROM || "alerts@littlescreen.app", name: "Little Screen monitor" },
+      to:      env.ALERT_EMAIL_TO,
+      subject,
+      text,
+    });
+    return true;
+  } catch (err) {
+    console.error("[health] email failed", err?.code || "", err?.message || err);
+    return false;
+  }
+}
+__name(sendHealthEmail, "sendHealthEmail");
+
+async function runHealthAndAlert(env, ctx, { forceEmail = false } = {}) {
+  const result = await runHealthChecks(env, ctx);
+  let previous = null;
+  try { previous = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  const failed = result.checks.filter((c) => !c.ok).map((c) => c.name);
+  let emailed = false;
+  if (!result.ok) {
+    emailed = await sendHealthEmail(env, `Little Screen is failing: ${failed.join(", ")}`, healthReportText(result));
+  } else if (previous && previous.ok === false) {
+    emailed = await sendHealthEmail(env, "Little Screen has recovered", healthReportText(result));
+  } else if (!previous) {
+    // First run: confirms that alerts can reach the inbox.
+    emailed = await sendHealthEmail(env, "Little Screen monitoring is set up: all checks passing", healthReportText(result));
+  } else if (forceEmail) {
+    emailed = await sendHealthEmail(env, "Little Screen health check: all passing (test email)", healthReportText(result));
+  }
+  result.emailed = emailed;
+  console.log("[health]", result.ok ? "PASS" : `FAIL: ${failed.join(", ")}`, JSON.stringify(result.checks));
+  try { await env.VISITS.put(HEALTH_KEY, JSON.stringify(result)); } catch {}
+  return result;
+}
+__name(runHealthAndAlert, "runHealthAndAlert");
+
+// GET /api/health: last stored result, without details (cheap, public).
+// POST /api/health with the admin Bearer key: run the checks now and return
+// full details; add ?email=1 to send the report even when everything passes.
+async function handleHealth(req, env, ctx) {
+  if (req.method === "POST") {
+    if (!getAdminKey(req, env).valid) return jsonResponse({ error: "Unauthorised" }, req, { status: 401 });
+    const forceEmail = new URL(req.url).searchParams.get("email") === "1";
+    const result = await runHealthAndAlert(env, ctx, { forceEmail });
+    return jsonResponse(result, req, { status: result.ok ? 200 : 503 });
+  }
+  if (req.method !== "GET") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
+  let last = null;
+  try { last = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  if (!last) return jsonResponse({ ok: null, message: "No health check has run yet" }, req);
+  return jsonResponse({
+    ok: last.ok,
+    at: last.at,
+    checks: last.checks.map((c) => ({ name: c.name, ok: c.ok })),
+  }, req, { status: last.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+}
+__name(handleHealth, "handleHealth");
+
 var worker_default = {
   async fetch(request, env, ctx) {
     // Every request comes through here (run_worker_first) so security headers
@@ -1963,6 +2133,9 @@ var worker_default = {
       if (!handler) response = addGuideLinks(url.pathname, response);
     }
     return applySecurityHeaders(response);
+  },
+  async scheduled(controller, env, ctx) {
+    await runHealthAndAlert(env, ctx);
   },
 };
 
