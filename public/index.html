@@ -1025,7 +1025,8 @@ document.addEventListener('click',function(e){if(!e.target.closest('.search-wrap
 
 async function searchFilm(){
   const query=document.getElementById('searchInput').value.trim();
-  if(!query)return;
+  if(!query){document.getElementById('searchInput').focus();return;}
+  closeSuggestions();
   showLoading('search');
   const msgs=['Checking for scary bits…','Reading between the frames…','Consulting tiny-viewer experts…','Scanning for sad moments…'];
   let mi=0;
@@ -1297,6 +1298,7 @@ function showError(errOrMsg,opts){
   const extra=opts.extra||'';
   document.getElementById('errorState').innerHTML=`<div class="state-card is-error" role="alert"><h3>${e.title}</h3><p>${e.msg}</p>${retry||extra?`<div class="state-actions">${retry}${extra}</div>`:''}</div>`;
   if(opts.retry){document.getElementById('retryBtn').addEventListener('click',opts.retry);}
+  if(window.innerWidth<=600)document.getElementById('errorState').scrollIntoView({behavior:'smooth',block:'center'});
   if(allResults.length===0)document.getElementById('welcomeState').style.display='block';
 }
 function apiError(res,e){const x=new Error(e&&e.error||`API error ${res.status}`);x.status=res.status;return x;}

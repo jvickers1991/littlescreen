@@ -7,6 +7,7 @@
 
 import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
 import { handleHowWeScore } from "./how-we-score.js";
+import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
@@ -1423,13 +1424,13 @@ function titleToSlug(title) {
 __name(titleToSlug, "titleToSlug");
 
 function verdictColor(verdict) {
-  if (!verdict) return "#4f9cf9";
+  // Same colours as the homepage verdict badges (DESIGN.md: mint = calm/good, amber = OK, coral = caution).
+  if (!verdict) return "#e8a838";
   const v = verdict.toLowerCase();
-  if (v === "great")   return "#34d399";
-  if (v === "good")    return "#4f9cf9";
-  if (v === "caution") return "#fbbf24";
-  if (v === "avoid")   return "#f87171";
-  return "#4f9cf9";
+  if (v === "great")   return "#81b29a";
+  if (v === "good")    return "#e8a838";
+  if (v === "caution" || v === "avoid") return "#e07a5f";
+  return "#e8a838";
 }
 __name(verdictColor, "verdictColor");
 
@@ -1574,7 +1575,7 @@ Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
     const t = String(film.title || slugToTitle(slug)).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:sans-serif;background:#0e1117;color:#e2e8f0;padding:40px;text-align:center"><h1 style="font-size:24px">${t}</h1><p style="margin:16px 0;color:#94a3b8">Scores for this film are temporarily unavailable. Please try again in a few minutes.</p><p><a style="color:#4f9cf9" href="/">Search another film on Little Screen</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
+    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:system-ui,sans-serif;background:#0d1b2a;color:#f5efe6;padding:48px 20px;text-align:center;line-height:1.6"><h1 style="font-size:24px;font-family:Georgia,serif">${t}</h1><p style="margin:12px auto 20px;color:#c8d8e8;max-width:420px">We couldn't load the scores for this film just now. This is usually temporary, so try again in a minute.</p><p><a style="display:inline-block;background:#e8a838;color:#0d1b2a;font-weight:600;border-radius:40px;padding:12px 24px;text-decoration:none" href="">Try again</a></p><p style="margin-top:16px"><a style="color:#e8a838" href="/">Search another film</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
   }
 
   // 3. Build meta
@@ -1681,6 +1682,7 @@ ${FILM_GA_SNIPPET}
   footer{text-align:center;padding:32px 24px;font-size:13px;color:#64748b;border-top:1px solid #161b26;margin-top:40px;}
   .empty-poster{font-size:56px;opacity:.4;}
 </style>
+${FILM_THEME_HEAD}
 </head>
 <body>
 <header>
@@ -1716,28 +1718,10 @@ ${FILM_GA_SNIPPET}
 
   <!-- Scores -->
   <div class="section">
-    <div class="section-title">Toddler Scores</div>
-    <div class="scores">
-      <div>
-        <div class="score-label">🛡 Safety</div>
-        <div>${scoreCircles(safeScore, "#34d399")}</div>
-        <div class="score-sub">${safeScore}/5 — ${safeScore >= 4 ? "Very safe" : safeScore === 3 ? "Generally safe" : safeScore === 2 ? "Some concerns" : "Not recommended"}</div>
-      </div>
-      <div>
-        <div class="score-label">⚡ Stimulation</div>
-        <div>${scoreCircles(stimScore, "#fbbf24")}</div>
-        <div class="score-sub">${stimScore}/5 — ${stimScore <= 2 ? "Calm & gentle" : stimScore === 3 ? "Moderate pace" : stimScore === 4 ? "High energy" : "Very intense"}</div>
-      </div>
-    </div>
+    <div class="section-title">Toddler scores</div>
+    ${filmScoreMeters(safeScore, stimScore)}
     ${scoreSourceBlock(film)}
   </div>
-
-  <!-- Summary -->
-  ${film.summary ? `
-  <div class="section">
-    <div class="section-title">Parent Summary</div>
-    <p class="summary">${film.summary}</p>
-  </div>` : ""}
 
   <!-- Parent note -->
   ${film.parent_note ? `
@@ -1754,6 +1738,13 @@ ${FILM_GA_SNIPPET}
       ${positiveTags.map(t => `<span class="tag tag-pos">✓ ${t}</span>`).join("")}
       ${warningTags.map(t => `<span class="tag tag-warn">⚠ ${t}</span>`).join("")}
     </div>
+  </div>` : ""}
+
+  <!-- Summary -->
+  ${film.summary ? `
+  <div class="section">
+    <div class="section-title">Parent Summary</div>
+    <p class="summary">${film.summary}</p>
   </div>` : ""}
 
   ${seoSections}
@@ -1906,6 +1897,7 @@ ${FILM_GA_SNIPPET}
   loadVotes();
   loadReviews();
 </script>
+${MOBILE_TABBAR}
 </body>
 </html>`;
 
