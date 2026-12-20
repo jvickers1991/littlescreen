@@ -322,8 +322,6 @@
   .platform-link { color:var(--amber); text-decoration:none; border-bottom:1px dashed rgba(232,168,56,0.4); transition:border-color 0.2s,color 0.2s; }
   .platform-link:hover { color:var(--amber-light); border-bottom-color:var(--amber-light); }
 
-  .visit-counter { text-align:center; padding:2rem 1rem 3rem; color:var(--text-muted); font-size:0.78rem; letter-spacing:0.06em; display:flex; align-items:center; justify-content:center; gap:0.4rem; }
-  .visit-icon { font-size:0.9rem; opacity:0.6; }
 
   .similar-section { margin-top:1.5rem; }
   .similar-label { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); font-weight:500; margin-bottom:0.65rem; display:block; }
@@ -593,10 +591,7 @@
   <a href="/about" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">About</a>
 </div>
 
-<div class="visit-counter" id="visitCounter">
-  <span class="visit-icon">👀</span>
-  <span class="visit-text"></span>
-</div>
+<div id="visitCounter" hidden></div>
 
 <script defer>
 let discoverWant = new Set();
@@ -1413,29 +1408,7 @@ async function submitReview(){
   }
 }
 
-// ── UNIQUE VISITOR COUNTER (cookieless, localStorage) ──
-(async function(){
-  try{
-    const visitedKey='ls_unique_visited';
-    const alreadyVisited=localStorage.getItem(visitedKey);
-    let count;
-    if(!alreadyVisited){
-      localStorage.setItem(visitedKey,'1');
-      const res=await fetch('/api/visits',{method:'POST'});
-      const data=await res.json();
-      count=data.count;
-    } else {
-      const res=await fetch('/api/visits');
-      const data=await res.json();
-      count=data.count;
-    }
-    const el=document.getElementById('visitCounter');
-    if(count) el.querySelector('.visit-text').textContent=count.toLocaleString()+' little screens lit up';
-    else el.style.display='none';
-  }catch{
-    document.getElementById('visitCounter').style.display='none';
-  }
-})();
+
 
 // Each searched film gets its own address (/film/<slug>), which is also a
 // server-rendered page with its own title, description and poster preview.
