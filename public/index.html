@@ -1442,7 +1442,10 @@ async function submitReview(){
 function filmUrl(title){return 'https://littlescreen.app/film/'+filmSlug(title);}
 function setFilmUrl(title){
   const path='/film/'+filmSlug(title);
-  if(location.pathname!==path) history.pushState({film:title},'',path);
+  if(location.pathname===path) return;
+  history.pushState({film:title},'',path);
+  // Single-page navigation: tell GA4 about the new address.
+  if(typeof gtag!=='undefined') gtag('event','page_view',{page_location:location.href,page_title:title+' | Little Screen'});
 }
 window.addEventListener('popstate',()=>{ if(location.pathname==='/'||location.pathname==='') resetAll(); else location.reload(); });
 

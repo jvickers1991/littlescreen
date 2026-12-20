@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { FIXED_SCORES, FIXED_SCORES_REVIEWED } from "./fixed-scores.js";
+import { FILM_GA_SNIPPET } from "./seo.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -72,6 +73,7 @@ export function handleHowWeScore() {
   footer{text-align:center;padding:32px;color:#64748b;font-size:13px;border-top:1px solid #2a3348;}
   footer a{color:#64748b;}
 </style>
+${FILM_GA_SNIPPET}
 </head>
 <body>
 <header>
