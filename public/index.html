@@ -334,6 +334,17 @@
   .calm-alt-heading { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:300; color:var(--mint); margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
   .calm-alt-heading::after { content:''; flex:1; height:1px; background:rgba(129,178,154,0.2); }
 
+  /* Desktop: a searched film's card uses the full width in two columns:
+     poster and scores on the left, details and actions on the right. */
+  @media(min-width:900px) {
+    .results-grid.wide { grid-template-columns:1fr; max-width:980px; margin:0 auto; }
+    .results-grid.wide .film-card { display:grid; grid-template-columns:minmax(300px,380px) 1fr; grid-template-rows:auto 1fr auto; }
+    .results-grid.wide .card-header { grid-column:1; grid-row:1; border-right:1px solid var(--card-border); }
+    .results-grid.wide .card-scores { grid-column:1; grid-row:2 / span 2; grid-template-columns:1fr; border-bottom:0; border-right:1px solid var(--card-border); align-content:start; }
+    .results-grid.wide .card-body { grid-column:2; grid-row:1 / span 2; padding:1.25rem 1.5rem; }
+    .results-grid.wide .card-actions { grid-column:2; grid-row:3; }
+    .results-grid.wide .card-poster, .results-grid.wide .card-poster img { width:120px; height:180px; }
+  }
   @media(max-width:600px) {
     header { padding:0 1rem; }
     .header-nav { display:none; }
@@ -1072,7 +1083,7 @@ async function searchFilm(){
     setFilmUrl(film.title);
     if(!allResults.find(r=>r.title.toLowerCase()===film.title.toLowerCase()))allResults.unshift(film);
     hideLoading();
-    renderResults(allResults,'Results');
+    renderResults(allResults,'Results',{wide:true});
     const ra=document.getElementById('resultsArea');if(ra&&window.innerWidth<=600)ra.scrollIntoView({behavior:'smooth',block:'start'});
 
     // Fire secondary calls in background — don't await, non-blocking
@@ -1150,10 +1161,11 @@ function renderCalmAlternative(film){
 const POS_LABELS={happy_ending:'Happy ending',friendship:'Friendship',educational:'Educational',funny:'Funny',moral_lesson:'Moral lesson',gentle_pace:'Gentle pace',music_songs:'Music & songs',animals:'Animals',adventure:'Adventure',nature:'Nature',magic:'Magic & fantasy',short:'Under 60 mins'};
 const WARN_LABELS={death_of_parent:'Parent death',death_of_pet:'Pet death',scary_villain:'Scary villain',loud_intense:'Loud/intense scenes',sad_ending:'Sad ending',separation_anxiety:'Separation themes',nightmares:'Nightmare potential',animal_peril:'Animal in peril',conflict:'Lots of conflict',loud_music:'Jarring music'};
 
-function renderResults(films,heading){
+function renderResults(films,heading,opts){
   const area=document.getElementById('resultsArea');
   document.getElementById('welcomeState').style.display='none';
-  area.innerHTML=`<div class="section-heading">${heading}</div><div class="results-grid" id="resultsGrid"></div>`;
+  // Search results use the wide two-column card on desktop; Discover keeps the grid.
+  area.innerHTML=`<div class="section-heading">${heading}</div><div class="results-grid${opts&&opts.wide?' wide':''}" id="resultsGrid"></div>`;
   const grid=document.getElementById('resultsGrid');
   films.forEach((film,i)=>{grid.appendChild(buildCard(film,i));loadVoteCounts(film.title);});
   updateWatchlistCount();
