@@ -1,0 +1,149 @@
+/* ─────────────────────────────────────────────────────────────────────────────
+   Little Screen theme: warm, light, picture-book.
+   Loaded last on every page (the Worker adds it), so it wins over each page's
+   own inline styles. Palette and type are shared with the logo (public/brand).
+   ───────────────────────────────────────────────────────────────────────────── */
+:root {
+  --paper: #FBF5EA;        /* page background */
+  --card: #FFFFFF;
+  --paper-deep: #F4ECDD;   /* inputs, raised areas */
+  --ink: #2E2A3F;          /* text, 12.7:1 on paper */
+  --ink-soft: #5C5870;     /* secondary text, 6.3:1 on paper */
+  --line: #E9DFCC;         /* borders */
+  --apricot: #EE9A55;      /* primary buttons (ink text on it, 6.2:1) */
+  --apricot-soft: #FBE3CC;
+  --apricot-ink: #9A4F16;  /* accent text and links, 5.5:1 on paper */
+  --sage: #6E9B7E;         /* calm / suitable fills */
+  --sage-soft: #E1ECE4;
+  --sage-ink: #3F6B4F;     /* calm text, 5.6:1 on paper */
+  --dusk: #5F7FA6;
+  --dusk-ink: #4A6A90;     /* secondary links, 5.2:1 on paper */
+  --blush: #E7A59A;
+  --coral: #B5452F;        /* caution text, 5.0:1 on paper */
+  --coral-soft: #F6DDD6;
+  --stim-1: #6E9B7E; --stim-2: #9DB07A; --stim-3: #C9B66B; --stim-4: #E6A85C; --stim-5: #EE9A55;
+  --font-head: 'Fraunces', Georgia, serif;
+  --font-body: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Old names used by the page styles, mapped onto the new palette. */
+  --navy: var(--paper); --navy-mid: var(--card); --navy-light: var(--paper-deep);
+  --cream: var(--ink); --text-light: #4A4660; --text-muted: var(--ink-soft);
+  --card-bg: var(--card); --card-border: var(--line);
+  --amber: var(--apricot-ink); --amber-light: var(--apricot);
+  --mint: var(--sage-ink); --mint-light: var(--sage-ink);
+}
+
+html { background: var(--paper); }
+body { background: var(--paper) !important; color: var(--ink) !important; font-family: var(--font-body) !important; font-weight: 400 !important; }
+h1, h2, h3, .film-title, .section-title, .hero h1, .card-title, .modal-title {
+  font-family: var(--font-head) !important;
+  font-variation-settings: "SOFT" 100, "WONK" 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+a { color: var(--apricot-ink); }
+::selection { background: var(--apricot-soft); }
+:focus-visible { outline: 2px solid var(--dusk-ink) !important; outline-offset: 2px; }
+
+/* Hero: no starfield, no glow, no gold italic accent word. */
+.hero-stars, .star { display: none !important; }
+.hero::before { display: none !important; }
+.hero h1 em, h1 em { font-style: normal !important; color: inherit !important; }
+.hero h1 { font-weight: 600 !important; letter-spacing: -0.01em; }
+
+/* Shared header (src/site-chrome.js) */
+.ls-header { position: sticky; top: 0; z-index: 100; background: rgba(251,245,234,0.96); backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 1rem; padding: 0 1.25rem; min-height: 64px; }
+.ls-header .ls-logo { display: flex; align-items: center; flex-shrink: 0; }
+.ls-header .ls-logo img { height: 34px; width: auto; display: block; }
+.ls-header .ls-nav { display: flex; gap: 0.25rem; flex: 1; justify-content: center; }
+.ls-header .ls-nav a { color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  padding: 0 0.85rem; min-height: 44px; display: inline-flex; align-items: center; border-radius: 10px; }
+.ls-header .ls-nav a:hover { background: var(--paper-deep); }
+.ls-header .ls-nav a[aria-current="page"] { background: var(--apricot-soft); color: var(--ink); }
+.ls-header .ls-list { margin-left: auto; color: var(--ink); text-decoration: none; font-weight: 600; font-size: 0.95rem;
+  min-height: 44px; display: inline-flex; align-items: center; gap: 0.45rem; padding: 0 0.9rem; border: 1.5px solid var(--line); border-radius: 12px; background: var(--card); }
+.ls-header .ls-list:hover { border-color: var(--apricot); }
+.ls-header .ls-list-count { background: var(--apricot); color: var(--ink); border-radius: 999px; min-width: 22px; height: 22px; font-size: 0.8rem;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.ls-header .ls-list-count:empty { display: none; }
+@media (max-width: 760px) {
+  .ls-header .ls-nav { display: none; }      /* the bottom tab bar takes over */
+  .ls-header { justify-content: space-between; }
+}
+
+/* Mobile tab bar */
+.ls-tabbar { background: rgba(251,245,234,0.98) !important; border-top: 1px solid var(--line) !important; }
+.ls-tabbar a, .ls-tabbar button { color: var(--ink-soft) !important; font-family: var(--font-body) !important; font-size: 0.8rem !important; font-weight: 600; min-height: 56px !important; }
+.ls-tabbar [aria-current="page"] { color: var(--apricot-ink) !important; }
+.ls-tabbar svg { width: 22px; height: 22px; }
+.ls-tabbar .ls-count { background: var(--apricot) !important; color: var(--ink) !important; }
+@media (max-width: 760px) { .ls-tabbar { display: flex !important; } body { padding-bottom: calc(68px + env(safe-area-inset-bottom)); } }
+
+/* Primary buttons: apricot with ink text. */
+.search-btn, .mode-tab.active, .btn-primary, .review-submit, .cta-btn, .state-btn, .submit-btn, .cta-link, .search-cta {
+  background: var(--apricot) !important; color: var(--ink) !important; border-color: var(--apricot) !important; font-weight: 700 !important;
+}
+.search-btn:hover, .btn-primary:hover, .review-submit:hover, .cta-btn:hover, .submit-btn:hover, .cta-link:hover { background: #F2AC70 !important; }
+.btn-primary.saved { background: var(--sage-soft) !important; color: var(--sage-ink) !important; border-color: var(--sage) !important; }
+
+/* Cards and surfaces: soft shadows instead of dark glows. */
+.film-card, .discover-panel, .state-card, .section, .review-card, .score-card, .faq-item, .tip-box, .warning-box, .example-box, .film-list li, .chart-row, .cta-section {
+  background: var(--card) !important; border-color: var(--line) !important; box-shadow: 0 1px 2px rgba(46,42,63,0.04), 0 6px 18px rgba(46,42,63,0.05);
+}
+.film-card:hover { box-shadow: 0 2px 4px rgba(46,42,63,0.06), 0 10px 28px rgba(46,42,63,0.08) !important; }
+.card-scores { background: var(--paper) !important; }
+.search-input, .form-input, .review-input, .review-name-input { background: var(--card) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+.search-input:focus { border-color: var(--apricot) !important; box-shadow: 0 0 0 3px var(--apricot-soft) !important; }
+.autocomplete-list { background: var(--card) !important; box-shadow: 0 10px 30px rgba(46,42,63,0.12) !important; }
+.modal-overlay { background: rgba(46,42,63,0.45) !important; }
+.modal { background: var(--card) !important; }
+
+/* Verdict badges: sage, apricot, coral. */
+.verdict-great, .safe-verdict.verdict-great { background: var(--sage-soft) !important; color: var(--sage-ink) !important; }
+.verdict-good, .safe-verdict.verdict-good { background: var(--apricot-soft) !important; color: var(--apricot-ink) !important; }
+.verdict-caution, .safe-verdict.verdict-caution { background: var(--coral-soft) !important; color: var(--coral) !important; }
+.safe-verdict { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.85rem !important; }
+.tag-positive, .tag.good, .tag-pos { background: var(--sage-soft) !important; color: var(--sage-ink) !important; border-color: transparent !important; }
+.tag-warning, .tag.warn, .tag-warn { background: var(--coral-soft) !important; color: var(--coral) !important; border-color: transparent !important; }
+
+/* Score meters. Safety: sage (safe) → apricot → coral. Stimulation is a
+   calm-to-intense scale, green to amber, never "more is better". */
+.meter-bar span { background: var(--line) !important; }
+.meter-bar.calm span.on { background: var(--sage) !important; }
+.meter-bar.mid span.on { background: var(--apricot) !important; }
+.meter-bar.busy span.on { background: var(--coral) !important; }
+.meter-bar.stim span.on:nth-child(1) { background: var(--stim-1) !important; }
+.meter-bar.stim span.on:nth-child(2) { background: var(--stim-2) !important; }
+.meter-bar.stim span.on:nth-child(3) { background: var(--stim-3) !important; }
+.meter-bar.stim span.on:nth-child(4) { background: var(--stim-4) !important; }
+.meter-bar.stim span.on:nth-child(5) { background: var(--stim-5) !important; }
+.meter-word.calm { color: var(--sage-ink) !important; }
+.meter-word.mid { color: var(--apricot-ink) !important; }
+.meter-word.busy { color: var(--coral) !important; }
+.meter-word.stim.busy, .meter-word.stim.mid { color: var(--apricot-ink) !important; }
+.meter-name { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.85rem !important; }
+
+/* "Checked by us" grid (homepage) */
+.checked-section { max-width: 1100px; margin: 2.5rem auto 0; padding: 0 1.5rem; }
+.checked-section h2 { font-size: 1.6rem; margin-bottom: 0.35rem; }
+.checked-section p.lede { color: var(--ink-soft); margin-bottom: 1.25rem; max-width: 640px; }
+.checked-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 1rem; list-style: none; padding: 0; margin: 0; }
+.checked-grid a { display: block; text-decoration: none; color: var(--ink); }
+.checked-grid img, .checked-grid .ph { width: 100%; aspect-ratio: 2 / 3; object-fit: cover; border-radius: 10px; background: var(--paper-deep); display: block;
+  box-shadow: 0 1px 2px rgba(46,42,63,0.06), 0 6px 14px rgba(46,42,63,0.08); }
+.checked-grid .t { font-weight: 700; font-size: 0.88rem; margin-top: 0.45rem; line-height: 1.25; }
+.checked-grid .b { font-size: 0.8rem; color: var(--ink-soft); margin-top: 0.15rem; }
+.checked-more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 1rem; font-weight: 700; }
+
+/* Tap targets and minimum text size on phones. */
+@media (max-width: 760px) {
+  .example-pill, .dtag, .age-btn, .mode-tab, .low-stim-toggle, .similar-pill, .vote-btn, .platform-link, .stream-pill, .back-btn, .chart-row { min-height: 44px !important; }
+  .example-pill, .dtag, .age-btn, .similar-pill, .platform-link, .stream-pill { display: inline-flex !important; align-items: center; }
+  body, .tag, .meter-hint, .card-year, .film-meta, .score-src, .review-author, .chart-count, .film-note, .basis, .tags-heading, .streaming-label { font-size: max(13px, 1em); }
+  .tag, .meter-hint, .card-year, .film-meta, .score-src, .review-author, .film-note, .basis, .tags-heading, .streaming-label, .verdict, .cert-badge { font-size: 13px !important; }
+}
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Buttons and inputs inherit the body font (browsers default them to system fonts). */
+button, input, select, textarea { font-family: inherit; }

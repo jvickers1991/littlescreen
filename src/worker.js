@@ -6,10 +6,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
+import { applySiteChrome } from "./site-chrome.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
+import { loadSeoFilms } from "./seo.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
@@ -350,7 +352,7 @@ var CHAT_AGE_PROMPTS = {
 var CHAT_TAG_LISTS =
   "Valid positive_tags: " + CHAT_POSITIVE_TAGS.join(", ") + "\n" +
   "Valid warning_tags: " + CHAT_WARNING_TAGS.join(", ");
-var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE (pace, noise and visual intensity, not content) — be accurate and honest, do not default to 3. Anchors are films we have checked by hand:
+var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE (pace, noise and visual intensity, not content). Be accurate and honest; do not default to 3. Anchors are films we have checked by hand:
 1 = Very calm: slow, few cuts, soft sound (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh (2011), In the Night Garden)
 2 = Gentle: steady pace, short busy moments (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie, WALL-E)
 3 = Moderate: some loud set pieces balanced by quiet scenes (e.g. Frozen, Toy Story, Monsters, Inc., Coco)
@@ -419,9 +421,9 @@ A parent wants film recommendations with these preferences:
 - WANTS TO AVOID: ${avoidList}
 ${agePrompt ? `- AGE GUIDANCE: ${agePrompt}` : ""}
 ${runtimePrompt}${lowStimPrompt}
-Recommend up to 8 well-known films that genuinely suit toddlers and pre-schoolers (ages 0-5) and match the preferences. Only include films that genuinely match — if fewer than 8 fit the criteria well, return only those that do. Choose varied films — not all from the same studio.
+Recommend up to 8 well-known films that genuinely suit toddlers and pre-schoolers (ages 0-5) and match the preferences. Only include films that genuinely match. If fewer than 8 fit well, return only those that do. Choose varied films — not all from the same studio.
 
-Return ONLY valid JSON — an array of between 1 and ${maxFilms} objects, each in this shape (placeholders in angle brackets; score each film on its own merits):
+Return ONLY valid JSON: an array of between 1 and ${maxFilms} objects, each in this shape (placeholders in angle brackets; score each film on its own merits):
 
 [${CHAT_FILM_SHAPE.slice(0, -1)},"why_recommended":"<one sentence why this matches the preferences>"}]
 
@@ -439,7 +441,7 @@ ${CHAT_STIM_GUIDE}`;
     if (!title) return { error: "title is required" };
     const year = cleanYear(body.year);
     const prompt = `You are a children's film expert. Given the film "${title}"${year ? ` (${year})` : ""}, suggest exactly 3 similar films that toddlers and pre-schoolers would also enjoy.
-Return ONLY a valid JSON array of 3 strings — just the film titles. Example: ["Film One","Film Two","Film Three"]
+Return ONLY a valid JSON array of 3 strings: just the film titles. Example: ["Film One","Film Two","Film Three"]
 Choose films with a similar tone, style or theme. Do not include "${title}" itself.`;
     return { prompt };
   }
@@ -648,7 +650,7 @@ async function handleChat(req, env) {
     let text = await generateGemini(env, promptWithValidation, useSchema ? { schema } : { json: true });
     if (!text || typeof text === "object") {
       let errMsg = (text && text.error) ? text.error : "No text response from model";
-      if (errMsg.includes("429")) errMsg = "We've hit our daily AI limit — please try again after 8am UK time tomorrow. Sorry for the inconvenience!";
+      if (errMsg.includes("429")) errMsg = "We've hit our daily AI limit. Please try again after 8am UK time tomorrow.";
       else errMsg = "Our film guide is having trouble right now. Please try again in a minute.";
       return jsonResponse({ error: errMsg }, req, { status: 502 });
     }
@@ -1399,41 +1401,41 @@ function handleAdminPage() {
 <meta name="google-adsense-account" content="ca-pub-9242512126873187">
 <meta name="robots" content="noindex, nofollow">
 <title>Little Screen \u00b7 Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0e1117;--surface:#161b26;--surface2:#1d2535;--border:#2a3348;--brand:#4f9cf9;--brand-dim:#1e3a5f;--green:#34d399;--green-dim:#0d2e22;--red:#f87171;--red-dim:#2e0f0f;--amber:#fbbf24;--amber-dim:#2e1f00;--text:#e2e8f0;--text-muted:#64748b;--text-dim:#94a3b8;--star:#fbbf24;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,0.4);}
+  :root{--bg:#FBF5EA;--surface:#FFFFFF;--surface2:#F4ECDD;--border:#E9DFCC;--brand:#4A6A90;--brand-dim:#E9DFCC;--green:#3F6B4F;--green-dim:#E1ECE4;--red:#B5452F;--red-dim:#F6DDD6;--amber:#9A4F16;--amber-dim:#FBE3CC;--text:#2E2A3F;--text-muted:#6B6780;--text-dim:#5C5870;--star:#9A4F16;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,0.4);}
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
   #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#1a2744 0%,var(--bg) 70%);}
   .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:100%;max-width:400px;box-shadow:var(--shadow);animation:fadeUp .5s ease both;}
   .login-logo{text-align:center;margin-bottom:32px;}.login-logo .icon{font-size:40px;display:block;margin-bottom:8px;}
-  .login-logo h1{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text);letter-spacing:-.5px;}
+  .login-logo h1{font-family:'Fraunces',serif;font-size:26px;color:var(--text);letter-spacing:-.5px;}
   .login-logo p{font-size:13px;color:var(--text-muted);margin-top:4px;letter-spacing:.08em;text-transform:uppercase;}
   .field{margin-bottom:20px;}.field label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
-  .field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s;}
+  .field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;font-family:'Nunito',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s;}
   .field input:focus{border-color:var(--brand);}
-  .btn-primary{width:100%;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;}
+  .btn-primary{width:100%;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;}
   .btn-primary:hover{opacity:.9;}.btn-primary:active{transform:scale(.98);}
   .login-error{margin-top:16px;padding:12px 16px;background:var(--red-dim);border:1px solid var(--red);border-radius:8px;font-size:13px;color:var(--red);display:none;}
   #app{display:none;}
   header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-  .header-left{display:flex;align-items:center;gap:12px;}.header-left .logo{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);}
+  .header-left{display:flex;align-items:center;gap:12px;}.header-left .logo{font-family:'Fraunces',serif;font-size:20px;color:var(--text);}
   .header-left .pill{background:var(--brand-dim);color:var(--brand);font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;text-transform:uppercase;letter-spacing:.08em;}
-  .btn-logout{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .2s;}
+  .btn-logout{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .2s;}
   .btn-logout:hover{border-color:var(--red);color:var(--red);}
   .main{max-width:900px;margin:0 auto;padding:40px 24px;}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:36px;}
   .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;animation:fadeUp .4s ease both;}
   .stat-card:nth-child(2){animation-delay:.05s;}.stat-card:nth-child(3){animation-delay:.1s;}
   .stat-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:8px;}
-  .stat-value{font-family:'DM Serif Display',serif;font-size:32px;color:var(--text);line-height:1;}
+  .stat-value{font-family:'Fraunces',serif;font-size:32px;color:var(--text);line-height:1;}
   .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:24px;width:fit-content;}
-  .tab{padding:8px 20px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);border:none;background:transparent;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;}
+  .tab{padding:8px 20px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);border:none;background:transparent;font-family:'Nunito',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;}
   .tab.active{background:var(--surface2);color:var(--text);}
   .tab .badge{background:var(--amber);color:#000;font-size:11px;font-weight:700;padding:1px 7px;border-radius:100px;}
   .reviews-list{display:flex;flex-direction:column;gap:16px;}
   .review-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;animation:fadeUp .35s ease both;transition:border-color .2s;}
-  .review-card:hover{border-color:#3a4560;}.review-card.pending{border-left:3px solid var(--amber);}.review-card.approved{border-left:3px solid var(--green);}
+  .review-card:hover{border-color:#E9DFCC;}.review-card.pending{border-left:3px solid var(--amber);}.review-card.approved{border-left:3px solid var(--green);}
   .review-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px;}
   .reviewer-info{display:flex;align-items:center;gap:12px;}
   .avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-dim);color:var(--brand);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
@@ -1443,7 +1445,7 @@ function handleAdminPage() {
   .status-badge.pending{background:var(--amber-dim);color:var(--amber);}.status-badge.approved{background:var(--green-dim);color:var(--green);}
   .review-text{font-size:15px;color:var(--text-dim);line-height:1.6;margin-bottom:20px;}
   .review-actions{display:flex;gap:10px;}
-  .btn-approve,.btn-reject,.btn-delete{border:none;border-radius:8px;padding:8px 18px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;gap:6px;}
+  .btn-approve,.btn-reject,.btn-delete{border:none;border-radius:8px;padding:8px 18px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;gap:6px;}
   .btn-approve{background:var(--green-dim);color:var(--green);}.btn-reject{background:var(--amber-dim);color:var(--amber);}.btn-delete{background:var(--red-dim);color:var(--red);margin-left:auto;}
   .btn-approve:hover,.btn-reject:hover,.btn-delete:hover{opacity:.8;}.btn-approve:active,.btn-reject:active,.btn-delete:active{transform:scale(.97);}
   .empty{text-align:center;padding:64px 24px;color:var(--text-muted);}.empty .icon{font-size:40px;margin-bottom:16px;}.empty p{font-size:15px;}
@@ -1525,22 +1527,22 @@ function handlePrivacyPage() {
 <title>Privacy Policy \u00b7 Little Screen</title>
 <meta name="description" content="Little Screen privacy policy. Learn how we handle your data in accordance with UK GDPR.">
 <link rel="canonical" href="${SEO_SITE_URL}/privacy">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.7;}
-  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
-  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
-  .back{font-size:14px;color:#64748b;text-decoration:none;}.back:hover{color:#4f9cf9;}
+  body{font-family:'Nunito',sans-serif;background:#FBF5EA;color:#2E2A3F;line-height:1.7;}
+  header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F;text-decoration:none;}
+  .back{font-size:14px;color:#6B6780;text-decoration:none;}.back:hover{color:#4A6A90;}
   .content{max-width:720px;margin:0 auto;padding:56px 24px;}
-  h1{font-family:'DM Serif Display',serif;font-size:40px;color:#e2e8f0;margin-bottom:8px;letter-spacing:-0.5px;}
-  .updated{font-size:13px;color:#64748b;margin-bottom:48px;}
-  h2{font-size:18px;font-weight:600;color:#e2e8f0;margin:36px 0 12px;}
-  p{font-size:15px;color:#94a3b8;margin-bottom:16px;}
-  ul{font-size:15px;color:#94a3b8;margin:0 0 16px 24px;}ul li{margin-bottom:8px;}
-  a{color:#4f9cf9;text-decoration:none;}a:hover{text-decoration:underline;}
-  .rule{border:none;border-top:1px solid #2a3348;margin:40px 0;}
-  footer{text-align:center;padding:32px;font-size:13px;color:#64748b;}
+  h1{font-family:'Fraunces',serif;font-size:40px;color:#2E2A3F;margin-bottom:8px;letter-spacing:-0.5px;}
+  .updated{font-size:13px;color:#6B6780;margin-bottom:48px;}
+  h2{font-size:18px;font-weight:600;color:#2E2A3F;margin:36px 0 12px;}
+  p{font-size:15px;color:#5C5870;margin-bottom:16px;}
+  ul{font-size:15px;color:#5C5870;margin:0 0 16px 24px;}ul li{margin-bottom:8px;}
+  a{color:#4A6A90;text-decoration:none;}a:hover{text-decoration:underline;}
+  .rule{border:none;border-top:1px solid #E9DFCC;margin:40px 0;}
+  footer{text-align:center;padding:32px;font-size:13px;color:#6B6780;}
 </style>
 </head>
 <body>
@@ -1640,8 +1642,6 @@ var ROUTES = {
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
   "/how-we-score":      handleHowWeScore,
-  "/favicon.ico":       handleFavicon,
-  "/og-image.png":      handleOgImage,
 };
 
 // ── /film/:slug ────────────────────────────────────────────────────────────
@@ -1663,12 +1663,12 @@ __name(titleToSlug, "titleToSlug");
 
 function verdictColor(verdict) {
   // Same colours as the homepage verdict badges (DESIGN.md: mint = calm/good, amber = OK, coral = caution).
-  if (!verdict) return "#e8a838";
+  if (!verdict) return "#9A4F16";
   const v = verdict.toLowerCase();
-  if (v === "great")   return "#81b29a";
-  if (v === "good")    return "#e8a838";
-  if (v === "caution" || v === "avoid") return "#e07a5f";
-  return "#e8a838";
+  if (v === "great")   return "#3F6B4F";
+  if (v === "good")    return "#9A4F16";
+  if (v === "caution" || v === "avoid") return "#B5452F";
+  return "#9A4F16";
 }
 __name(verdictColor, "verdictColor");
 
@@ -1676,7 +1676,7 @@ function scoreCircles(score, color) {
   const n = Math.round(score || 0);
   let out = "";
   for (let i = 1; i <= 5; i++) {
-    out += `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;background:${i <= n ? color : "#2a3348"};"></span>`;
+    out += `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;background:${i <= n ? color : "#E9DFCC"};"></span>`;
   }
   return out;
 }
@@ -1686,14 +1686,14 @@ __name(scoreCircles, "scoreCircles");
 // both linking to /how-we-score. Fields come from src/fixed-scores.js.
 function scoreSourceBlock(film) {
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const link = `<a href="/how-we-score" style="color:#4f9cf9;text-decoration:none;white-space:nowrap">How we score →</a>`;
+  const link = `<a href="/how-we-score" style="color:#4A6A90;text-decoration:none;white-space:nowrap">How we score →</a>`;
   if (film.score_source !== "checked") {
-    return `<p style="margin-top:14px;font-size:13px;color:#94a3b8;line-height:1.5">🤖 AI estimate: these scores have not been checked by hand yet. ${link}</p>`;
+    return `<p style="margin-top:14px;font-size:13px;color:#5C5870;line-height:1.5">AI estimate: these scores have not been checked by hand yet. ${link}</p>`;
   }
   const moments = Array.isArray(film.scary_moments) ? film.scary_moments : film.scary_moments ? [film.scary_moments] : [];
   const reviewed = film.reviewed ? new Date(film.reviewed).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
-  return `<div style="margin-top:16px;padding:14px 16px;border:1px solid rgba(52,211,153,0.35);border-radius:12px;background:rgba(52,211,153,0.06);font-size:14px;line-height:1.55;color:#cbd5e1">
-      <div style="font-weight:600;color:#34d399;margin-bottom:6px">✓ Checked score${reviewed ? ` <span style="font-weight:400;color:#94a3b8">· reviewed ${esc(reviewed)}</span>` : ""}</div>
+  return `<div style="margin-top:16px;padding:14px 16px;border:1px solid rgba(52,211,153,0.35);border-radius:12px;background:rgba(52,211,153,0.06);font-size:14px;line-height:1.55;color:#4A4660">
+      <div style="font-weight:600;color:#3F6B4F;margin-bottom:6px">✓ Checked score${reviewed ? ` <span style="font-weight:400;color:#5C5870">· reviewed ${esc(reviewed)}</span>` : ""}</div>
       ${film.bbfc ? `<p style="margin:0 0 8px"><strong>BBFC ${esc(film.bbfc)}</strong>${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}</p>` : ""}
       ${film.safe_reason ? `<p style="margin:0 0 6px"><strong>Why safety ${esc(film.toddler_safe_score)}/5:</strong> ${esc(film.safe_reason)}</p>` : ""}
       ${film.stim_reason ? `<p style="margin:0 0 6px"><strong>Why stimulation ${esc(film.stimulation_score)}/5:</strong> ${esc(film.stim_reason)}</p>` : ""}
@@ -1728,7 +1728,7 @@ async function handleFilmPage(request, env, slug) {
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
     const t = String(film.title || slugToTitle(slug)).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:system-ui,sans-serif;background:#0d1b2a;color:#f5efe6;padding:48px 20px;text-align:center;line-height:1.6"><h1 style="font-size:24px;font-family:Georgia,serif">${t}</h1><p style="margin:12px auto 20px;color:#c8d8e8;max-width:420px">We couldn't load the scores for this film just now. This is usually temporary, so try again in a minute.</p><p><a style="display:inline-block;background:#e8a838;color:#0d1b2a;font-weight:600;border-radius:40px;padding:12px 24px;text-decoration:none" href="">Try again</a></p><p style="margin-top:16px"><a style="color:#e8a838" href="/">Search another film</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
+    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:system-ui,sans-serif;background:#FBF5EA;color:#2E2A3F;padding:48px 20px;text-align:center;line-height:1.6"><h1 style="font-size:24px;font-family:Georgia,serif">${t}</h1><p style="margin:12px auto 20px;color:#4A4660;max-width:420px">We couldn't load the scores for this film just now. This is usually temporary, so try again in a minute.</p><p><a style="display:inline-block;background:#9A4F16;color:#FBF5EA;font-weight:600;border-radius:40px;padding:12px 24px;text-decoration:none" href="">Try again</a></p><p style="margin-top:16px"><a style="color:#9A4F16" href="/">Search another film</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
   }
 
   // 3. Build meta
@@ -1780,62 +1780,62 @@ async function handleFilmPage(request, env, slug) {
 <script type="application/ld+json">${jsonLD}</script>
 ${seo.ldHtml}
 ${FILM_GA_SNIPPET}
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;min-height:100vh;}
-  a{color:#4f9cf9;text-decoration:none;}a:hover{text-decoration:underline;}
-  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
-  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
-  .back{font-size:14px;color:#64748b;text-decoration:none;transition:color .2s;}.back:hover{color:#4f9cf9;text-decoration:none;}
+  body{font-family:'Nunito',sans-serif;background:#FBF5EA;color:#2E2A3F;min-height:100vh;}
+  a{color:#4A6A90;text-decoration:none;}a:hover{text-decoration:underline;}
+  header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F;text-decoration:none;}
+  .back{font-size:14px;color:#6B6780;text-decoration:none;transition:color .2s;}.back:hover{color:#4A6A90;text-decoration:none;}
   .page{max-width:860px;margin:0 auto;padding:40px 24px 80px;}
   .hero{display:grid;grid-template-columns:200px 1fr;gap:32px;margin-bottom:40px;}
   @media(max-width:600px){.hero{grid-template-columns:1fr;}.poster{max-width:160px;}}
-  .poster{width:100%;border-radius:12px;overflow:hidden;background:#161b26;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:48px;}
+  .poster{width:100%;border-radius:12px;overflow:hidden;background:#FFFFFF;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:48px;}
   .poster img{width:100%;height:100%;object-fit:cover;border-radius:12px;}
   .hero-info{display:flex;flex-direction:column;gap:12px;padding-top:4px;}
-  .film-title{font-family:'DM Serif Display',serif;font-size:36px;color:#e2e8f0;line-height:1.1;letter-spacing:-0.5px;}
-  .film-meta{font-size:14px;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;}
-  .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#e07a5f;}
+  .film-title{font-family:'Fraunces',serif;font-size:36px;color:#2E2A3F;line-height:1.1;letter-spacing:-0.5px;}
+  .film-meta{font-size:14px;color:#6B6780;display:flex;gap:12px;flex-wrap:wrap;}
+  .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#B5452F;}
   .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:14px;font-weight:600;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
   .streaming{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
   a.stream-pill{text-decoration:none;}
-  .stream-pill{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:5px 12px;font-size:13px;color:#94a3b8;}
-  .section{background:#161b26;border:1px solid #2a3348;border-radius:14px;padding:24px;margin-bottom:20px;}
-  .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:16px;}
+  .stream-pill{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:5px 12px;font-size:13px;color:#5C5870;}
+  .section{background:#FFFFFF;border:1px solid #E9DFCC;border-radius:14px;padding:24px;margin-bottom:20px;}
+  .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#6B6780;margin-bottom:16px;}
   .scores{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
   @media(max-width:500px){.scores{grid-template-columns:1fr;}}
-  .score-label{font-size:14px;font-weight:500;color:#e2e8f0;margin-bottom:8px;}
-  .score-sub{font-size:12px;color:#64748b;margin-top:4px;}
-  .summary{font-size:15px;color:#94a3b8;line-height:1.7;}
+  .score-label{font-size:14px;font-weight:500;color:#2E2A3F;margin-bottom:8px;}
+  .score-sub{font-size:12px;color:#6B6780;margin-top:4px;}
+  .summary{font-size:15px;color:#5C5870;line-height:1.7;}
   .tags{display:flex;flex-wrap:wrap;gap:8px;}
   .tag{padding:5px 12px;border-radius:8px;font-size:13px;font-weight:500;}
-  .tag-pos{background:#0d2e22;color:#34d399;border:1px solid #1a4a35;}
-  .tag-warn{background:#2e1f00;color:#fbbf24;border:1px solid #4a3300;}
-  .parent-note{font-size:15px;color:#94a3b8;line-height:1.6;font-style:italic;border-left:3px solid #4f9cf9;padding-left:16px;}
+  .tag-pos{background:#E1ECE4;color:#3F6B4F;border:1px solid #E1ECE4;}
+  .tag-warn{background:#FBE3CC;color:#9A4F16;border:1px solid #FBE3CC;}
+  .parent-note{font-size:15px;color:#5C5870;line-height:1.6;font-style:italic;border-left:3px solid #4A6A90;padding-left:16px;}
   .votes-row{display:flex;align-items:center;gap:16px;}
-  .vote-btn{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;color:#e2e8f0;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
-  .vote-btn:hover{border-color:#4f9cf9;color:#4f9cf9;}
+  .vote-btn{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;color:#2E2A3F;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
+  .vote-btn:hover{border-color:#4A6A90;color:#4A6A90;}
   .review-list{display:flex;flex-direction:column;gap:16px;margin-top:8px;}
-  .review-card{background:#1d2535;border:1px solid #2a3348;border-radius:10px;padding:16px 20px;}
+  .review-card{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:16px 20px;}
   .review-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-  .review-name{font-weight:600;font-size:14px;color:#e2e8f0;}
-  .review-stars{color:#fbbf24;font-size:14px;}
-  .review-text{font-size:14px;color:#94a3b8;line-height:1.6;}
-  .review-form{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #2a3348;}
-  .form-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:4px;display:block;}
-  .form-input{width:100%;background:#0e1117;border:1px solid #2a3348;border-radius:8px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:14px;color:#e2e8f0;outline:none;transition:border-color .2s;}
-  .form-input:focus{border-color:#4f9cf9;}
+  .review-name{font-weight:600;font-size:14px;color:#2E2A3F;}
+  .review-stars{color:#9A4F16;font-size:14px;}
+  .review-text{font-size:14px;color:#5C5870;line-height:1.6;}
+  .review-form{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #E9DFCC;}
+  .form-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6B6780;margin-bottom:4px;display:block;}
+  .form-input{width:100%;background:#FBF5EA;border:1px solid #E9DFCC;border-radius:8px;padding:10px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:#2E2A3F;outline:none;transition:border-color .2s;}
+  .form-input:focus{border-color:#4A6A90;}
   .star-select{display:flex;gap:6px;margin-bottom:4px;}
-  .star-btn{font-size:22px;background:none;border:none;cursor:pointer;color:#2a3348;transition:color .15s;line-height:1;}
-  .star-btn.active{color:#fbbf24;}
-  .submit-btn{background:#4f9cf9;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;align-self:flex-start;}
+  .star-btn{font-size:22px;background:none;border:none;cursor:pointer;color:#E9DFCC;transition:color .15s;line-height:1;}
+  .star-btn.active{color:#9A4F16;}
+  .submit-btn{background:#4A6A90;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;align-self:flex-start;}
   .submit-btn:hover{opacity:.85;}
-  .no-reviews{font-size:14px;color:#64748b;text-align:center;padding:24px 0;}
+  .no-reviews{font-size:14px;color:#6B6780;text-align:center;padding:24px 0;}
   .cta{text-align:center;padding:40px 24px 0;}
-  .cta-link{display:inline-flex;align-items:center;gap:8px;background:#1d2535;border:1px solid #2a3348;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:500;color:#e2e8f0;text-decoration:none;transition:border-color .2s;}
-  .cta-link:hover{border-color:#4f9cf9;text-decoration:none;}
-  footer{text-align:center;padding:32px 24px;font-size:13px;color:#64748b;border-top:1px solid #161b26;margin-top:40px;}
+  .cta-link{display:inline-flex;align-items:center;gap:8px;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:500;color:#2E2A3F;text-decoration:none;transition:border-color .2s;}
+  .cta-link:hover{border-color:#4A6A90;text-decoration:none;}
+  footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF;margin-top:40px;}
   .empty-poster{font-size:56px;opacity:.4;}
 </style>
 ${FILM_THEME_HEAD}
@@ -1847,14 +1847,14 @@ ${FILM_THEME_HEAD}
 </header>
 
 <div class="page">
-  <nav style="font-size:13px;color:#64748b;margin-bottom:16px"><a style="color:#64748b" href="/">Home</a> › <a style="color:#64748b" href="/films">Film guides</a> › ${String(film.title).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))}</nav>
+  <nav style="font-size:13px;color:#6B6780;margin-bottom:16px"><a style="color:#6B6780" href="/">Home</a> › <a style="color:#6B6780" href="/films">Film guides</a> › ${String(film.title).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))}</nav>
 
   <!-- Hero -->
   <div class="hero">
     <div class="poster">
       ${film.poster_url
         ? `<img src="${film.poster_url}" alt="${film.title} poster" loading="lazy">`
-        : `<span class="empty-poster">${film.emoji || "🎬"}</span>`}
+        : `<span class="empty-poster"></span>`}
     </div>
     <div class="hero-info">
       <h1 class="film-title">${film.title}</h1>
@@ -1909,9 +1909,9 @@ ${FILM_THEME_HEAD}
   <div class="section">
     <div class="section-title">Parent Votes</div>
     <div class="votes-row">
-      <button class="vote-btn" onclick="vote('up')" id="btn-up">👍 <span id="count-up">—</span></button>
-      <button class="vote-btn" onclick="vote('down')" id="btn-down">👎 <span id="count-down">—</span></button>
-      <span id="vote-msg" style="font-size:13px;color:#64748b;"></span>
+      <button class="vote-btn" onclick="vote('up')" id="btn-up" aria-label="Yes, the scores look right">Scores look right <span id="count-up">—</span></button>
+      <button class="vote-btn" onclick="vote('down')" id="btn-down" aria-label="No, the scores look wrong">Scores look wrong <span id="count-down">—</span></button>
+      <span id="vote-msg" style="font-size:13px;color:#6B6780;"></span>
     </div>
   </div>
 
@@ -1941,18 +1941,18 @@ ${FILM_THEME_HEAD}
       ${env.TURNSTILE_SITE_KEY ? `<div class="cf-turnstile" data-sitekey="${String(env.TURNSTILE_SITE_KEY).replace(/[^\w-]/g, "")}" data-size="flexible"></div>
       <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
       <button class="submit-btn" onclick="submitReview()">Submit review</button>
-      <span id="review-msg" style="font-size:13px;color:#64748b;"></span>
+      <span id="review-msg" style="font-size:13px;color:#6B6780;"></span>
     </div>
   </div>
 
   <!-- CTA -->
   <div class="cta">
-    <a class="cta-link" href="/">🔍 Search another film on Little Screen</a>
+    <a class="cta-link" href="/">Search another film</a>
   </div>
 
 </div>
 
-<footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/privacy" style="color:#64748b;">Privacy Policy</a></footer>
+<footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/privacy" style="color:#6B6780;">Privacy Policy</a></footer>
 
 <script>
   const FILM_TITLE = ${JSON.stringify(film.title)};
@@ -2076,12 +2076,38 @@ function addGuideLinks(pathname, response, env = {}) {
       if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true });
       if (amzTag) el.append(`<meta name="amazon-associate-tag" content="${amzTag}">`, { html: true });
     } })
-    .on("nav.header-nav", { element(el) { el.append('<a href="/films">📚 Film guides</a>', { html: true }); } })
-    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#94a3b8">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#5C5870">Parent film guides${footerLinks}</p>`, { html: true }); } })
     .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
     .transform(response);
 }
 __name(addGuideLinks, "addGuideLinks");
+
+// Homepage "Films we've checked ourselves" grid (item 20), rendered on the
+// server from the same records as the film pages. Memoised per isolate.
+var _checkedGrid = { html: "", at: 0 };
+async function checkedGridHtml(env) {
+  if (_checkedGrid.html && Date.now() - _checkedGrid.at < 10 * 60 * 1000) return _checkedGrid.html;
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const order = Object.keys(FIXED_SCORES);
+  const { films } = await loadSeoFilms(env);
+  const checked = films.filter((f) => f.score_source === "checked")
+    .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
+  const html = checked.map((f) => `<li><a href="/film/${esc(f.slug)}">${f.poster_url
+    ? `<img loading="lazy" src="${esc(f.poster_url.replace("/w342/", "/w185/"))}" alt="" width="185" height="278">`
+    : '<span class="ph"></span>'}<div class="t">${esc(f.title)}</div><div class="b">${esc(f.badge || "")}</div></a></li>`).join("");
+  _checkedGrid = { html, at: Date.now() };
+  return html;
+}
+__name(checkedGridHtml, "checkedGridHtml");
+
+function fillCheckedGrid(response, html) {
+  if (!html) return response;
+  return new HTMLRewriter()
+    .on("#checkedSection", { element(el) { el.removeAttribute("hidden"); } })
+    .on("#checkedGrid", { element(el) { el.setInnerContent(html, { html: true }); } })
+    .transform(response);
+}
+__name(fillCheckedGrid, "fillCheckedGrid");
 
 // /stimulation: the example films and both lists are filled from the checked
 // scores (src/fixed-scores.js), the same record each film page uses, so the
@@ -2291,6 +2317,10 @@ var worker_default = {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
     let response;
+    if (/^\/top10(\.html)?\/?$/.test(url.pathname)) {
+      // Top 10 now lives on Browse films (four-link nav).
+      return applySecurityHeaders(Response.redirect(`${url.origin}/films#popular`, 301));
+    }
     if (url.pathname.startsWith("/film/") && url.pathname.length > 6) {
       const slug = url.pathname.slice(6).replace(/\/+$/, "").toLowerCase();
       response = await handleFilmPage(request, env, slug);
@@ -2305,8 +2335,11 @@ var worker_default = {
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
       if (!handler) response = addGuideLinks(url.pathname, response, env);
       if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);
+      if (!handler && /^\/(index(\.html)?)?$/.test(url.pathname)) {
+        try { response = fillCheckedGrid(response, await checkedGridHtml(env)); } catch {}
+      }
     }
-    return applySecurityHeaders(response);
+    return applySecurityHeaders(applySiteChrome(response, url.pathname));
   },
   async scheduled(controller, env, ctx) {
     await runHealthAndAlert(env, ctx);

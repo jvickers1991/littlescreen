@@ -3,10 +3,10 @@
 
 export const FILM_THEME_HEAD = `
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--navy:#0d1b2a;--navy-mid:#162336;--navy-light:#1e3150;--cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;--coral:#e07a5f;--mint:#81b29a;--mint-light:#a8cbb8;--text-light:#c8d8e8;--text-muted:#7a9ab5;--card-bg:#162336;--card-border:#1e3a5f;}
-  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;}
+  :root{--navy:#FBF5EA;--navy-mid:#FFFFFF;--navy-light:#F4ECDD;--cream:#2E2A3F;--amber:#9A4F16;--amber-light:#EE9A55;--coral:#B5452F;--mint:#3F6B4F;--mint-light:#3F6B4F;--text-light:#4A4660;--text-muted:#5C5870;--card-bg:#FFFFFF;--card-border:#E9DFCC;}
+  body{background:var(--navy);color:var(--cream);font-family:'Nunito',sans-serif;}
   a{color:var(--amber);}
   header{background:var(--navy);border-bottom:1px solid var(--card-border);position:sticky;top:0;z-index:100;}
   .logo{font-family:'Fraunces',serif;font-weight:700;color:var(--amber);}
@@ -20,11 +20,11 @@ export const FILM_THEME_HEAD = `
   .parent-note{font-style:normal;border-left-color:var(--amber);}
   .tag{border-radius:14px;}
   .tag-pos{background:rgba(129,178,154,0.12);color:var(--mint-light);border-color:rgba(129,178,154,0.3);}
-  .tag-warn{background:rgba(224,122,95,0.1);color:#f0a08a;border-color:rgba(224,122,95,0.3);}
+  .tag-warn{background:rgba(224,122,95,0.1);color:#B5452F;border-color:rgba(224,122,95,0.3);}
   .vote-btn,.review-card{background:var(--navy-light);border-color:var(--card-border);color:var(--cream);}
   .vote-btn{min-height:44px;}.vote-btn:hover{border-color:var(--amber);color:var(--amber);}
   .form-input{background:var(--navy);border-color:var(--card-border);color:var(--cream);}.form-input:focus{border-color:var(--amber);}
-  .star-btn{color:#4a6585;min-width:44px;min-height:44px;}.star-btn.active{color:var(--amber);}
+  .star-btn{color:#CFC4AE;min-width:44px;min-height:44px;}.star-btn.active{color:var(--amber);}
   .submit-btn{background:var(--amber);color:var(--navy);border-radius:40px;min-height:44px;}
   .cta-link{background:var(--amber);color:var(--navy);border:none;border-radius:40px;font-weight:600;min-height:44px;}
   .cta-link:hover{border-color:transparent;opacity:.9;}
@@ -38,10 +38,10 @@ export const FILM_THEME_HEAD = `
   .meter-name{font-size:12px;text-transform:uppercase;letter-spacing:.1em;color:var(--text-light);font-weight:500;}
   .meter-num{font-size:14px;font-weight:600;color:var(--cream);}
   .meter-bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;}
-  .meter-bar span{height:10px;border-radius:5px;background:#2a4466;}
+  .meter-bar span{height:10px;border-radius:5px;background:#E9DFCC;}
   .meter-bar.calm span.on{background:var(--mint);}.meter-bar.mid span.on{background:var(--amber);}.meter-bar.busy span.on{background:var(--coral);}
   .meter-word{font-size:16px;font-weight:600;margin-top:8px;}
-  .meter-word.calm{color:var(--mint-light);}.meter-word.mid{color:var(--amber-light);}.meter-word.busy{color:#f0a08a;}
+  .meter-word.calm{color:var(--mint-light);}.meter-word.mid{color:var(--amber-light);}.meter-word.busy{color:#B5452F;}
   .meter-hint{font-size:12px;color:var(--text-muted);margin-top:2px;}
   @media(max-width:600px){.page{padding:24px 16px 48px;}.film-title{font-size:30px;}.section{padding:18px;}}
   @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
@@ -53,14 +53,14 @@ export function filmScoreMeters(safe, stim) {
     const isStim = kind === "stim";
     const tone = isStim ? (n <= 2 ? "calm" : n === 3 ? "mid" : "busy") : (n >= 4 ? "calm" : n === 3 ? "mid" : "busy");
     const word = isStim
-      ? (n <= 2 ? "Calm &amp; gentle" : n === 3 ? "Moderate pace" : n === 4 ? "High energy" : "Very intense")
+      ? (n <= 2 ? "Calm and gentle" : n === 3 ? "Moderate pace" : n === 4 ? "High energy" : "Very intense")
       : (n >= 4 ? "Very safe" : n === 3 ? "Generally safe" : n === 2 ? "Some concerns" : "Not recommended");
     const name = isStim ? "Stimulation" : "Safety";
     const segs = Array.from({ length: 5 }, (_, i) => `<span class="${i < n ? "on" : ""}"></span>`).join("");
     return `<div class="meter" role="img" aria-label="${name} ${n} out of 5: ${word}. ${isStim ? "Lower is calmer." : "Higher is safer."}">
       <div class="meter-top" aria-hidden="true"><span class="meter-name">${name}</span><span class="meter-num">${n}/5</span></div>
-      <div class="meter-bar ${tone}" aria-hidden="true">${segs}</div>
-      <div class="meter-word ${tone}" aria-hidden="true">${word}</div>
+      <div class="meter-bar ${tone}${isStim ? " stim" : ""}" aria-hidden="true">${segs}</div>
+      <div class="meter-word ${tone}${isStim ? " stim" : ""}" aria-hidden="true">${word}</div>
       <div class="meter-hint" aria-hidden="true">${isStim ? "1 calm · 5 very busy" : "1 not suitable · 5 very safe"}</div>
     </div>`;
   };
@@ -73,11 +73,11 @@ export const MOBILE_TABBAR = `
 <style>
   .ls-tabbar { display:none; }
   @media (max-width:600px) {
-    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(13,27,42,0.97); border-top:1px solid #1e3a5f; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
-    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#a9bfd3; font-family:'DM Sans',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(251,245,234,0.97); border-top:1px solid #E9DFCC; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#4A4660; font-family:'Nunito',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
     .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
-    .ls-tabbar [aria-current="page"] { color:#e8a838; font-weight:600; }
-    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e8a838; color:#0d1b2a; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar [aria-current="page"] { color:#9A4F16; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#9A4F16; color:#FBF5EA; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
     .ls-tabbar .ls-count.has { display:flex; }
     body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
   }

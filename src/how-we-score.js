@@ -10,7 +10,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<
 
 function dots(n, colour) {
   let out = "";
-  for (let i = 1; i <= 5; i++) out += `<span class="dot" style="background:${i <= n ? colour : "#2a3348"}"></span>`;
+  for (let i = 1; i <= 5; i++) out += `<span class="dot" style="background:${i <= n ? colour : "#E9DFCC"}"></span>`;
   return `<span class="dots" aria-label="${n} out of 5">${out}</span>`;
 }
 
@@ -19,7 +19,7 @@ function dots(n, colour) {
 const STIM_SCALE = ["#6E9B7E", "#9DB07A", "#C9B66B", "#E6A85C", "#EE9A55"];
 function stimBar(n) {
   let out = "";
-  for (let i = 1; i <= 5; i++) out += `<span class="seg" style="background:${i <= n ? STIM_SCALE[i - 1] : "#2a3348"}"></span>`;
+  for (let i = 1; i <= 5; i++) out += `<span class="seg" style="background:${i <= n ? STIM_SCALE[i - 1] : "#E9DFCC"}"></span>`;
   return `<span class="stimbar" aria-label="Stimulation ${n} out of 5, ${["", "very calm", "gentle", "moderate", "high energy", "very intense"][n]}">${out}</span>`;
 }
 
@@ -29,7 +29,7 @@ function checkedTable() {
     .map(([slug, f]) => `<tr>
         <td><a href="/film/${esc(slug)}">${esc(f.title)}</a> <span class="yr">${esc(f.year)}</span></td>
         <td>${esc(f.bbfc)}</td>
-        <td>${dots(f.toddler_safe_score, "#34d399")}</td>
+        <td>${dots(f.toddler_safe_score, "#3F6B4F")}</td>
         <td>${stimBar(f.stimulation_score)}</td>
         <td>${esc(f.min_age)}+</td>
       </tr>`).join("");
@@ -50,38 +50,38 @@ export function handleHowWeScore() {
 <title>How we score films for toddlers · Little Screen</title>
 <meta name="description" content="How Little Screen's Safety and Stimulation scores work: the BBFC advice we start from, what we look for in pace, noise and colour, and which films have been checked.">
 <link rel="canonical" href="https://littlescreen.app/how-we-score">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.7;}
-  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
-  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
-  .back{font-size:14px;color:#64748b;text-decoration:none;}.back:hover{color:#4f9cf9;}
+  body{font-family:'Nunito',sans-serif;background:#FBF5EA;color:#2E2A3F;line-height:1.7;}
+  header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F;text-decoration:none;}
+  .back{font-size:14px;color:#6B6780;text-decoration:none;}.back:hover{color:#4A6A90;}
   .content{max-width:760px;margin:0 auto;padding:56px 24px;}
-  h1{font-family:'DM Serif Display',serif;font-size:40px;color:#e2e8f0;margin-bottom:12px;letter-spacing:-0.5px;line-height:1.15;}
-  .lede{font-size:17px;color:#cbd5e1;margin-bottom:40px;}
-  h2{font-size:20px;font-weight:600;color:#e2e8f0;margin:44px 0 12px;}
-  h3{font-size:16px;font-weight:600;color:#e2e8f0;margin:24px 0 8px;}
-  p{font-size:15px;color:#94a3b8;margin-bottom:16px;}
-  ul{font-size:15px;color:#94a3b8;margin:0 0 16px 22px;}ul li{margin-bottom:8px;}
-  strong{color:#e2e8f0;font-weight:600;}
-  a{color:#4f9cf9;}
-  .scale{border:1px solid #2a3348;border-radius:12px;overflow:hidden;margin:12px 0 20px;}
-  .scale div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 16px;border-top:1px solid #2a3348;font-size:14px;color:#94a3b8;}
+  h1{font-family:'Fraunces',serif;font-size:40px;color:#2E2A3F;margin-bottom:12px;letter-spacing:-0.5px;line-height:1.15;}
+  .lede{font-size:17px;color:#4A4660;margin-bottom:40px;}
+  h2{font-size:20px;font-weight:600;color:#2E2A3F;margin:44px 0 12px;}
+  h3{font-size:16px;font-weight:600;color:#2E2A3F;margin:24px 0 8px;}
+  p{font-size:15px;color:#5C5870;margin-bottom:16px;}
+  ul{font-size:15px;color:#5C5870;margin:0 0 16px 22px;}ul li{margin-bottom:8px;}
+  strong{color:#2E2A3F;font-weight:600;}
+  a{color:#4A6A90;}
+  .scale{border:1px solid #E9DFCC;border-radius:12px;overflow:hidden;margin:12px 0 20px;}
+  .scale div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 16px;border-top:1px solid #E9DFCC;font-size:14px;color:#5C5870;}
   .scale div:first-child{border-top:0;}
-  .scale b{color:#e2e8f0;font-weight:600;}
+  .scale b{color:#2E2A3F;font-weight:600;}
   .stimbar{display:inline-flex;gap:3px;vertical-align:middle;}.stimbar .seg{display:inline-block;width:14px;height:8px;border-radius:4px;}
   .dots{white-space:nowrap}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;}
   .callout{border:1px solid rgba(52,211,153,0.35);background:rgba(52,211,153,0.06);border-radius:12px;padding:16px 18px;margin:20px 0;}
-  .callout p{margin:0;color:#cbd5e1;}
+  .callout p{margin:0;color:#4A4660;}
   .table-wrap{overflow-x:auto;margin-top:12px;}
   table{width:100%;border-collapse:collapse;font-size:14px;}
-  th{text-align:left;color:#64748b;font-weight:500;padding:8px 10px;border-bottom:1px solid #2a3348;white-space:nowrap;}
-  td{padding:8px 10px;border-bottom:1px solid #1e2533;color:#cbd5e1;vertical-align:middle;}
-  td a{color:#e2e8f0;text-decoration:none;}td a:hover{color:#4f9cf9;}
-  .yr{color:#64748b;font-size:12px;}
-  footer{text-align:center;padding:32px;color:#64748b;font-size:13px;border-top:1px solid #2a3348;}
-  footer a{color:#64748b;}
+  th{text-align:left;color:#6B6780;font-weight:500;padding:8px 10px;border-bottom:1px solid #E9DFCC;white-space:nowrap;}
+  td{padding:8px 10px;border-bottom:1px solid #F4ECDD;color:#4A4660;vertical-align:middle;}
+  td a{color:#2E2A3F;text-decoration:none;}td a:hover{color:#4A6A90;}
+  .yr{color:#6B6780;font-size:12px;}
+  footer{text-align:center;padding:32px;color:#6B6780;font-size:13px;border-top:1px solid #E9DFCC;}
+  footer a{color:#6B6780;}
 </style>
 ${FILM_GA_SNIPPET}
 </head>
@@ -97,18 +97,18 @@ ${FILM_GA_SNIPPET}
   <div class="callout"><p><strong>✓ Checked scores.</strong> For the ${count} films parents search for most, we set both scores ourselves against the rules on this page, starting from the BBFC's published classification and advice, and we explain each score on the film's page. These are fixed: the AI cannot change them. Last reviewed ${esc(reviewed)}.</p></div>
   <p>For every other film, the scores are an <strong>AI estimate</strong> made with the same rules, using the checked films as reference points. Film pages say clearly which kind of score you are looking at.</p>
 
-  <h2>🛡 Safety score</h2>
+  <h2>Safety score</h2>
   <p>We start from the <a href="https://www.bbfc.co.uk" rel="noopener">BBFC</a> rating and content advice, then ask how a 2 to 4 year old is likely to experience it. We look at threat and scary villains, violence, the death of a parent or pet, separation, and how quickly danger is resolved. A U rating doesn't guarantee a high score: Toy Story 3 is a U but its incinerator scene frightens many young children.</p>
   <div class="scale">
-    <div><span>${dots(5, "#34d399")}</span><span><b>No real concerns.</b> Nothing likely to upset a toddler. <i>The Gruffalo, Room on the Broom</i></span></div>
-    <div><span>${dots(4, "#34d399")}</span><span><b>Very mild.</b> Brief, quickly resolved peril or a sad moment. <i>Paddington 2, Toy Story 2</i></span></div>
-    <div><span>${dots(3, "#34d399")}</span><span><b>Some scary or sad moments.</b> A frightening villain, a death, or a tense set piece. Watch together. <i>Frozen, Finding Nemo</i></span></div>
-    <div><span>${dots(2, "#34d399")}</span><span><b>Some concerns.</b> Sustained peril or an upsetting death on screen. Better for 5+. <i>The Lion King, Tangled</i></span></div>
-    <div><span>${dots(1, "#34d399")}</span><span><b>Not recommended</b> for under-5s.</span></div>
+    <div><span>${dots(5, "#3F6B4F")}</span><span><b>No real concerns.</b> Nothing likely to upset a toddler. <i>The Gruffalo, Room on the Broom</i></span></div>
+    <div><span>${dots(4, "#3F6B4F")}</span><span><b>Very mild.</b> Brief, quickly resolved peril or a sad moment. <i>Paddington 2, Toy Story 2</i></span></div>
+    <div><span>${dots(3, "#3F6B4F")}</span><span><b>Some scary or sad moments.</b> A frightening villain, a death, or a tense set piece. Watch together. <i>Frozen, Finding Nemo</i></span></div>
+    <div><span>${dots(2, "#3F6B4F")}</span><span><b>Some concerns.</b> Sustained peril or an upsetting death on screen. Better for 5+. <i>The Lion King, Tangled</i></span></div>
+    <div><span>${dots(1, "#3F6B4F")}</span><span><b>Not recommended</b> for under-5s.</span></div>
   </div>
   <p>The label you see on each film comes straight from this score: <b>4 or 5 is "Suitable"</b>, <b>3 is "Watch together"</b>, and <b>1 or 2 is "Caution"</b> with "Not recommended for under 5s". The AI never writes the label itself.</p>
 
-  <h2>⚡ Stimulation score</h2>
+  <h2>Stimulation score</h2>
   <p>Stimulation is not about content. It is about how hard a film works your child's senses. Many parents notice that fast, loud films can leave toddlers wired or overwhelmed, especially near bedtime. We look at four things:</p>
   <ul>
     <li><strong>Pace:</strong> how often the picture cuts and how fast scenes move.</li>
@@ -131,7 +131,7 @@ ${FILM_GA_SNIPPET}
     <li><strong>Not medical advice.</strong> There is research linking fast-paced screen content to short-term effects on young children's attention, but no agreed scale. Ours is a practical guide.</li>
     <li><strong>Not a replacement for you.</strong> You know your child. A 3-year-old who loves dinosaurs may cope with scenes that upset another.</li>
   </ul>
-  <p>Think a score is wrong? Use the 👍 / 👎 buttons on the film page. Votes help us decide which films to re-check.</p>
+  <p>Think a score is wrong? Use the "Do these scores look right?" buttons on the film page. Votes help us decide which films to re-check.</p>
 
   <h2>All ${count} checked films</h2>
   <p>Sorted from calmest to most stimulating. Tap a film for the reasons behind its scores.</p>

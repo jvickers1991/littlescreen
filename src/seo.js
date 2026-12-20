@@ -120,7 +120,7 @@ function filmCard(f) {
   const checked = f.score_source === "checked" || FIXED_SCORES?.[f.slug];
   const poster = f.poster_url
     ? `<img src="${esc(f.poster_url)}" alt="${esc(f.title)} poster" loading="lazy" width="92" height="138">`
-    : `<span>${esc(f.emoji || "🎬")}</span>`;
+    : `<span></span>`;
   return `<li class="card"><a href="/film/${esc(f.slug)}">
   <div class="thumb">${poster}</div>
   <div class="info">
@@ -134,32 +134,32 @@ var GA_SNIPPET = `<script async src="https://www.googletagmanager.com/gtag/js?id
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');</script>`;
 
 var BASE_CSS = `*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:'DM Sans',system-ui,sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.6}
-a{color:#4f9cf9;text-decoration:none}a:hover{text-decoration:underline}
-header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
-.logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0}
-header nav{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}header nav a{color:#94a3b8}
+body{font-family:'Nunito',system-ui,sans-serif;background:#FBF5EA;color:#2E2A3F;line-height:1.6}
+a{color:#4A6A90;text-decoration:none}a:hover{text-decoration:underline}
+header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F}
+header nav{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}header nav a{color:#5C5870}
 .page{max-width:860px;margin:0 auto;padding:32px 24px 64px}
-.crumbs{font-size:13px;color:#64748b;margin-bottom:16px}.crumbs a{color:#64748b}
-h1{font-family:'DM Serif Display',serif;font-size:34px;line-height:1.15;margin-bottom:12px}
-h2{font-family:'DM Serif Display',serif;font-size:24px;margin:32px 0 12px}
-.lede{color:#94a3b8;font-size:16px;margin-bottom:12px}
-.note{color:#94a3b8;font-size:14px;background:#161b26;border:1px solid #2a3348;border-radius:12px;padding:14px 18px;margin:16px 0 24px}
+.crumbs{font-size:13px;color:#6B6780;margin-bottom:16px}.crumbs a{color:#6B6780}
+h1{font-family:'Fraunces',serif;font-size:34px;line-height:1.15;margin-bottom:12px}
+h2{font-family:'Fraunces',serif;font-size:24px;margin:32px 0 12px}
+.lede{color:#5C5870;font-size:16px;margin-bottom:12px}
+.note{color:#5C5870;font-size:14px;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:12px;padding:14px 18px;margin:16px 0 24px}
 ul.cards{list-style:none;display:flex;flex-direction:column;gap:12px}
-.card a{display:flex;gap:16px;background:#161b26;border:1px solid #2a3348;border-radius:14px;padding:14px;color:#e2e8f0}
-.card a:hover{border-color:#4f9cf9;text-decoration:none}
-.thumb{flex:0 0 72px;height:108px;border-radius:8px;overflow:hidden;background:#1d2535;display:flex;align-items:center;justify-content:center;font-size:32px}
+.card a{display:flex;gap:16px;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:14px;padding:14px;color:#2E2A3F}
+.card a:hover{border-color:#4A6A90;text-decoration:none}
+.thumb{flex:0 0 72px;height:108px;border-radius:8px;overflow:hidden;background:#F4ECDD;display:flex;align-items:center;justify-content:center;font-size:32px}
 .thumb img{width:100%;height:100%;object-fit:cover}
-.info h3{font-size:17px;font-weight:600;margin-bottom:6px}.yr{color:#64748b;font-weight:400}
-.info p{font-size:14px;color:#94a3b8;margin-top:6px}
+.info h3{font-size:17px;font-weight:600;margin-bottom:6px}.yr{color:#6B6780;font-weight:400}
+.info p{font-size:14px;color:#5C5870;margin-top:6px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{font-size:12px;padding:2px 9px;border-radius:100px;border:1px solid #2a3348;color:#94a3b8}
-.chip.safe{color:#34d399;border-color:#1a4a35}.chip.stim{color:#fbbf24;border-color:#4a3300}.chip.ok{color:#4f9cf9;border-color:#24406b}
+.chip{font-size:12px;padding:2px 9px;border-radius:100px;border:1px solid #E9DFCC;color:#5C5870}
+.chip.safe{color:#3F6B4F;border-color:#E1ECE4}.chip.stim{color:#9A4F16;border-color:#FBE3CC}.chip.ok{color:#4A6A90;border-color:#E9DFCC}
 .more{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
-.more a{display:inline-block;background:#161b26;border:1px solid #2a3348;border-radius:100px;padding:6px 14px;font-size:14px;color:#e2e8f0}
-.more a:hover{border-color:#4f9cf9;text-decoration:none}
+.more a{display:inline-block;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F}
+.more a:hover{border-color:#4A6A90;text-decoration:none}
 .az{columns:2;column-gap:24px;list-style:none}@media(max-width:560px){.az{columns:1}}.az li{padding:4px 0}
-footer{text-align:center;padding:32px 24px;font-size:13px;color:#64748b;border-top:1px solid #161b26}footer a{color:#64748b}`;
+footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF}footer a{color:#6B6780}`;
 
 function shell({ title, description, path, ld = [], body, noindex = false }) {
   const url = SITE + path;
@@ -180,7 +180,7 @@ ${noindex ? '<meta name="robots" content="noindex">' : ""}
 <meta property="og:image" content="${SITE}/og-image.png">
 <meta name="twitter:card" content="summary_large_image">
 ${ld.map(jsonLd).join("\n")}
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${BASE_CSS}</style>
 ${GA_SNIPPET}
 </head>
@@ -308,8 +308,20 @@ ${otherLists(path)}`;
   return html(shell({ title: cfg.title, description: cfg.description, path, ld, body, noindex: list.length < 3 }));
 }
 
+// The ten most searched titles, ranking only (counts are not shown).
+async function popularSearches(env) {
+  try {
+    const list = await env.SEARCHES.list({ prefix: "title:" });
+    const entries = (await Promise.all(list.keys.map(async (k) => {
+      const raw = await env.SEARCHES.get(k.name);
+      return raw ? JSON.parse(raw) : null;
+    }))).filter(Boolean);
+    return entries.sort((a, b) => b.count - a.count).slice(0, 10).map((e) => ({ title: e.title }));
+  } catch { return []; }
+}
+
 export async function handleFilmsIndex(request, env, ctx, warm) {
-  const { films, missing } = await loadSeoFilms(env);
+  const [{ films, missing }, popular] = await Promise.all([loadSeoFilms(env), popularSearches(env)]);
   if (missing.length && warm && ctx) ctx.waitUntil(warm(missing.slice(0, 2)));
   const all = [...films, ...missing.filter((slug) => !films.some((f) => f.slug === slug)).map((slug) => ({ slug, title: displayTitle(slug) }))]
     .sort((a, b) => a.title.replace(/^the /i, "").localeCompare(b.title.replace(/^the /i, "")));
@@ -327,10 +339,12 @@ export async function handleFilmsIndex(request, env, ctx, warm) {
   const body = `<nav class="crumbs"><a href="/">Home</a> › Film guides</nav>
 <h1>Film guides for parents of toddlers</h1>
 <p class="lede">Is it too scary? Too loud and fast? What age is it really for? Each guide gives a toddler safety score, a stimulation score, the scenes to watch out for and where to stream it in the UK.</p>
+${popular.length ? `<h2 id="popular">Most searched right now</h2>
+<ol class="more">${popular.map((p) => `<li><a href="/?q=${encodeURIComponent(p.title)}">${esc(p.title)}</a></li>`).join("")}</ol>` : ""}
 <h2>Lists by age and mood</h2>
 <ul class="more">${Object.entries(LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
 <h2>All film guides A–Z</h2>
-<ul class="az">${all.map((f) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#64748b;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
+<ul class="az">${all.map((f) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#6B6780;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
 <p class="lede" style="margin-top:24px">Can't see your film? <a href="/">Search any film</a> and we'll rate it.</p>`;
   return html(shell({
     title: "Film guides for parents of toddlers and pre-schoolers | Little Screen",
@@ -364,7 +378,7 @@ export function filmSeoMeta(film) {
 export async function filmSeoSections(env, film) {
   const ages = [2, 3, 4, 5].map((age) => {
     const a = ageAnswer(film, age);
-    return `<div style="margin-bottom:14px"><h3 style="font-size:15px;font-weight:600;color:#e2e8f0;margin-bottom:4px">Is ${esc(film.title)} OK for a ${age} year old? <span style="font-weight:500;color:${a.label === "Usually fine" ? "#34d399" : a.label === "Watch together" ? "#fbbf24" : "#f87171"}">${a.label}</span></h3><p style="font-size:14px;color:#94a3b8;line-height:1.6">${esc(a.text)}</p></div>`;
+    return `<div style="margin-bottom:14px"><h3 style="font-size:15px;font-weight:600;color:#2E2A3F;margin-bottom:4px">Is ${esc(film.title)} OK for a ${age} year old? <span style="font-weight:500;color:${a.label === "Usually fine" ? "#3F6B4F" : a.label === "Watch together" ? "#9A4F16" : "#B5452F"}">${a.label}</span></h3><p style="font-size:14px;color:#5C5870;line-height:1.6">${esc(a.text)}</p></div>`;
   }).join("");
 
   let similar = [];
@@ -385,16 +399,16 @@ export async function filmSeoSections(env, film) {
     film.stimulation_score <= 2 ? ["/calm-films-for-toddlers", "Calm films for toddlers"] : ["/not-scary-films-for-toddlers", "Films that aren't too scary for toddlers"],
     ["/films", "All film guides A–Z"],
   ];
-  const pill = "display:inline-block;background:#1d2535;border:1px solid #2a3348;border-radius:100px;padding:6px 14px;font-size:14px;color:#e2e8f0;margin:0 8px 8px 0";
+  const pill = "display:inline-block;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F;margin:0 8px 8px 0";
   return `
   <div class="section">
     <h2 class="section-title">What age is ${esc(film.title)} suitable for?</h2>
     ${ages}
-    <p style="font-size:13px;color:#64748b">Every child is different, so use this as a starting point. <a href="/how-we-score">How we score</a> · <a href="/stimulation">What is the stimulation score?</a></p>
+    <p style="font-size:13px;color:#6B6780">Every child is different, so use this as a starting point. <a href="/how-we-score">How we score</a> · <a href="/stimulation">What is the stimulation score?</a></p>
   </div>
   ${similar.length ? `<div class="section">
     <h2 class="section-title">Similar films for toddlers</h2>
-    <div>${similar.map((f) => `<a style="${pill}" href="/film/${esc(f.slug)}">${esc(f.title)} <span style="color:#64748b">· ${f.stimulation_score}/5 stim</span></a>`).join("")}</div>
+    <div>${similar.map((f) => `<a style="${pill}" href="/film/${esc(f.slug)}">${esc(f.title)} <span style="color:#6B6780">· ${f.stimulation_score}/5 stim</span></a>`).join("")}</div>
   </div>` : ""}
   <div class="section">
     <h2 class="section-title">More film lists</h2>
