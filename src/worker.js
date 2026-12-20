@@ -28,7 +28,7 @@ var ALLOWED_TMDB_SIZES = new Set(["w92","w154","w185","w300","w342","w500","w780
 
 var CACHE_TTL_MS     = 7 * 24 * 60 * 60 * 1_000;
 var CINEMA_CACHE_TTL = 60 * 60;
-var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v3"; // v2: family genres only, synopsis-based scores
+var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v4"; // v2: family genres only, synopsis-based scores
 
 var PROVIDER_NAME_MAP = {
   "Disney Plus":          "Disney+",
@@ -730,7 +730,7 @@ async function aiScoreFilm(env, title, year, source = {}) {
   if (overview.length < CINEMA_MIN_OVERVIEW_CHARS) return { not_enough_info: true };
   const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 You are given source material about a new cinema release. Analyse ONLY the source material below. Do not use anything you think you know about this film or any other film with a similar title, and do not invent scenes, characters or details that are not in the source.
-If the source material is not enough to judge how scary or how busy the film is, return {"not_enough_info": true} and nothing else.
+Give your best judgement from the overview, title, genres and rating. A synopsis is expected to be short. Only if the overview says almost nothing about the story (for example a single tagline), return {"not_enough_info": true} and nothing else.
 
 SOURCE MATERIAL
 Title: ${cleanTitle(title)} (${year || "year unknown"})
