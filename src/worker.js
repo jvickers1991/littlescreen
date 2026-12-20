@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
+import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
@@ -475,6 +476,134 @@ ${CHAT_STIM_GUIDE}`;
 }
 __name(buildChatRequest, "buildChatRequest");
 
+// ── One record per film ────────────────────────────────────────────────────
+// Every part of the site gets a film through getFilm() / resolveListedFilm(),
+// which read and write the single stored record in src/film-store.js.
+
+async function tmdbFacts(env, match) {
+  const TMDB_KEY = env.TMDB_API_KEY;
+  const facts = {
+    tmdb_id:             match.id,
+    title:               match.title,
+    year:                match.release_date ? Number(match.release_date.slice(0, 4)) || null : null,
+    poster_url:          match.poster_path ? `${TMDB_IMG_W342}${match.poster_path}` : null,
+    overview:            match.overview || "",
+    runtime_mins:        null,
+    streaming_platforms: [],
+  };
+  if (!TMDB_KEY) return facts;
+  try {
+    const [dRes, pRes] = await Promise.all([
+      fetch(`${TMDB_BASE}/movie/${match.id}?api_key=${TMDB_KEY}&language=en-GB`),
+      fetch(`${TMDB_BASE}/movie/${match.id}/watch/providers?api_key=${TMDB_KEY}`),
+    ]);
+    if (dRes.ok) {
+      const d = await dRes.json();
+      facts.runtime_mins = Number.isInteger(d.runtime) && d.runtime > 0 ? d.runtime : null;
+      if (d.overview) facts.overview = d.overview;
+    }
+    if (pRes.ok) {
+      const pd = await pRes.json();
+      facts.streaming_platforms = (pd.results?.GB?.flatrate || [])
+        .map((p) => PROVIDER_NAME_MAP[p.provider_name] || p.provider_name)
+        .filter((n) => !/\bchannel\b|with ads/i.test(n))
+        .filter((v, i, a) => a.indexOf(v) === i);
+    }
+  } catch {}
+  return facts;
+}
+__name(tmdbFacts, "tmdbFacts");
+
+// The model writes scores, tags and prose only; facts come from TMDB.
+async function aiAnalyse(env, facts) {
+  const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
+Analyse the film: "${cleanTitle(facts.title)}" (${facts.year || ""})
+TMDB synopsis, to identify the right film: ${String(facts.overview || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 800)}
+Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
+Score THIS film on its own merits; the placeholders are not defaults.
+${CHAT_TAG_LISTS}
+${CHAT_RULES}
+${CHAT_STIM_GUIDE}`;
+  const text = await generateGemini(env, prompt, { schema: filmJsonSchema({ withMeta: false }) });
+  if (typeof text !== "string") {
+    if (text?.error && String(text.error).includes("429")) await setGeminiQuotaExhausted(env);
+    return {};
+  }
+  try { return normaliseFilm(JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim())); } catch { return {}; }
+}
+__name(aiAnalyse, "aiAnalyse");
+
+function hasValidScores(f) {
+  return f && Number.isInteger(f.toddler_safe_score) && Number.isInteger(f.stimulation_score);
+}
+__name(hasValidScores, "hasValidScores");
+
+// Returns the presented film for a TMDB match (and the slug it was asked for),
+// creating and storing the record if this is the first time anyone asked.
+// `draft` is an optional model answer we already have (Discover, calm card),
+// used instead of a fresh analysis.
+async function getFilm(env, { slug, match, draft }) {
+  let rec = slug ? await readFilmBySlug(env, slug) : null;
+  if (!rec && match) rec = await readFilmById(env, match.id);
+  if (rec) {
+    if (slug && slug !== rec.slug) await linkSlug(env, slug, rec.tmdb_id);
+    return presentFilm(rec, slug);
+  }
+  if (!match) return null;
+  const facts = await tmdbFacts(env, match);
+  facts.slug = slug || slugify(facts.title);
+  const checked = getFixedScore(facts.title, facts.year) || getFixedScore(facts.slug, facts.year);
+  let ai;
+  if (checked) ai = applyFixedScore({ ...facts }, facts.slug);
+  else if (draft && hasValidScores(normaliseFilm(draft))) ai = draft;
+  else ai = await aiAnalyse(env, facts);
+  const saved = await writeFilm(env, facts, ai);
+  const { overview, ...shown } = facts;
+  return presentFilm(saved || { ...shown, ...normaliseFilm(ai), runtime_mins: facts.runtime_mins }, facts.slug);
+}
+__name(getFilm, "getFilm");
+
+// A film named by the model in a list (Discover, calmer alternative): only
+// kept if TMDB knows it, and then shown from its stored record.
+async function resolveListedFilm(env, item) {
+  if (!item || typeof item !== "object" || !item.title) return null;
+  // The model's year can be off by one, so fall back to a title-only match.
+  const match = (item.year && await searchTMDBMovie(env, item.title, item.year)) || await searchTMDBMovie(env, item.title);
+  if (!match) return null;
+  const film = await getFilm(env, { match, draft: item });
+  if (!hasValidScores(film)) return null;
+  return item.why_recommended ? { ...film, why_recommended: normaliseFilm({ why_recommended: item.why_recommended }).why_recommended } : film;
+}
+__name(resolveListedFilm, "resolveListedFilm");
+
+// Discover filters are applied here, in code, against the stored record. The
+// model suggests films; it never decides whether one passes a filter.
+var AGE_MAX = { "0-2": 2, "2-4": 4, "4-6": 6 };
+function passesDiscoverFilters(film, body) {
+  const avoid = (Array.isArray(body?.avoid) ? body.avoid : []).filter((t) => CHAT_WARNING_TAGS.includes(t));
+  if (avoid.some((t) => (film.warning_tags || []).includes(t))) return false;
+  if (body?.lowStim && !(film.stimulation_score <= 2)) return false;
+  if (Array.isArray(body?.want) && body.want.includes("short") && !(film.runtime_mins && film.runtime_mins < 60)) return false;
+  if (AGE_MAX[body?.age] && !(film.suggested_age <= AGE_MAX[body.age])) return false;
+  return true;
+}
+__name(passesDiscoverFilters, "passesDiscoverFilters");
+
+// GET /api/film?slug=paddington: the stored record (used by the homepage example card).
+async function handleFilmApi(req, env) {
+  const slug = slugify(new URL(req.url).searchParams.get("slug") || "");
+  if (!slug) return jsonResponse({ error: "slug is required" }, req, { status: 400 });
+  let film = await readFilmBySlug(env, slug);
+  if (film) return jsonResponse(presentFilm(film, slug), req, { headers: { "Cache-Control": "public, max-age=300" } });
+  if (!(await checkRateLimit(env, req, "chat"))) return jsonResponse({ error: "Too many requests" }, req, { status: 429 });
+  const match = await searchTMDBMovie(env, slugToTitle(slug));
+  if (!match) return jsonResponse({ error: "not_found" }, req, { status: 404 });
+  film = await getFilm(env, { slug, match });
+  if (!hasValidScores(film)) return jsonResponse({ error: "Scores not ready" }, req, { status: 503 });
+  return jsonResponse(film, req);
+}
+__name(handleFilmApi, "handleFilmApi");
+
 // Lay hand-checked scores (src/fixed-scores.js) over AI results, for one film
 // or a list. Applied on the way out, so cached AI results are corrected too.
 // normaliseFilm() then derives the verdict, label and age warning from the
@@ -497,7 +626,18 @@ async function handleChat(req, env) {
       const cached = await getCached(env, cacheKey);
       if (cached) return jsonResponse({ text: JSON.stringify(withCheckedScores(cached)), cached: true }, req);
     }
+    if (body?.type === "search" && queryTitle) {
+      const known = await readFilmBySlug(env, slugify(queryTitle));
+      if (known) return jsonResponse({ text: JSON.stringify(presentFilm(known)), cached: true }, req);
+    }
     const validatedMatch = queryTitle ? await searchTMDBMovie(env, queryTitle) : null;
+    // A title TMDB recognises is always answered from its stored record.
+    if (body?.type === "search" && validatedMatch) {
+      const film = await getFilm(env, { match: validatedMatch });
+      if (hasValidScores(film)) return jsonResponse({ text: JSON.stringify(film) }, req);
+      const quota = await isGeminiQuotaExhausted(env);
+      return jsonResponse({ error: quota ? "We've hit our daily AI limit. Please try again after 8am UK time tomorrow." : "Our film guide is having trouble right now. Please try again in a minute." }, req, { status: 502 });
+    }
     const promptWithValidation = validatedMatch
       ? `${prompt}\n\nTMDB VALIDATION: The film definitely exists. Use these canonical details when answering: title="${validatedMatch.title}", year=${validatedMatch.release_date?.slice(0, 4) || "unknown"}. Do not return not_found for this query.`
       : prompt;
@@ -523,14 +663,15 @@ async function handleChat(req, env) {
         parsed = JSON.parse(String(text).replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
       }
       if (Array.isArray(parsed) && parsed.every((x) => x && typeof x === "object")) {
-        const enriched = await Promise.all(
-          parsed.map(async (item) => {
-            const canonicalMatch = item?.year ? await searchTMDBMovie(env, item.title || queryTitle, item.year) : null;
-            return enrichWithTMDB(env, item, canonicalMatch || undefined);
-          })
-        );
-        parsedResult = enriched;
-        enrichedText = JSON.stringify(enriched);
+        const resolved = (await Promise.all(parsed.slice(0, 12).map((item) => resolveListedFilm(env, item)))).filter(Boolean);
+        const seen = new Set();
+        const films = resolved.filter((f) => !seen.has(f.tmdb_id) && seen.add(f.tmdb_id))
+          .filter((f) => body?.type !== "discover" || passesDiscoverFilters(f, body));
+        return jsonResponse({ text: JSON.stringify(films) }, req);
+      } else if (body?.type === "calm" && parsed && typeof parsed === "object" && !parsed.error) {
+        const film = await resolveListedFilm(env, parsed);
+        if (!film || film.stimulation_score > 2) return jsonResponse({ text: "null" }, req);
+        return jsonResponse({ text: JSON.stringify(film) }, req);
       } else if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.error) {
         const canonicalMatch = parsed?.year ? await searchTMDBMovie(env, parsed.title || queryTitle, parsed.year) : validatedMatch;
         const enriched = await enrichWithTMDB(env, parsed, canonicalMatch || undefined);
@@ -1491,6 +1632,7 @@ var ROUTES = {
   "/api/reviews":       handleReviews,
   "/api/admin-reviews": handleAdminReviews,
   "/api/searches":      handleSearches,
+  "/api/film":          handleFilmApi,
   "/api/visits":        handleVisits,
   "/api/votes":         handleVotes,
   "/api/stats":         handleStats,
@@ -1563,105 +1705,25 @@ function scoreSourceBlock(film) {
 __name(scoreSourceBlock, "scoreSourceBlock");
 
 async function handleFilmPage(request, env, slug) {
-  const FILM_PAGE_CACHE_KEY = `film-page:${slug}`;
-  const FILM_PAGE_TTL_MS    = 7 * 24 * 60 * 60 * 1_000;
-
-  // 1. Check cache
-  let film = null;
-  try {
-    const raw = await env.FILM_CACHE.get(FILM_PAGE_CACHE_KEY);
-    if (raw) {
-      const { data, expires } = JSON.parse(raw);
-      if (Date.now() < expires) film = data;
-    }
-  } catch {}
-
-  // 2. Fetch fresh if not cached
-  if (!film) {
-    const searchTitle = slugToTitle(slug);
-    const TMDB_KEY    = env.TMDB_API_KEY;
-    const GEMINI_KEY  = env.GEMINI_API_KEY;
-    const MODEL       = env.GEMINI_MODEL || "gemini-2.0-flash-lite";
-
-    // TMDB search
+  // One stored record per film (src/film-store.js): the same one search,
+  // Discover and the homepage use. Created here on first visit.
+  let film = await readFilmBySlug(env, slug);
+  if (film) {
+    film = presentFilm(film, slug);
+  } else {
     let tmdbMatch = null;
-    if (TMDB_KEY) {
+    if (env.TMDB_API_KEY) {
       try {
-        const res  = await fetch(`${TMDB_BASE}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(searchTitle)}&language=en-GB&include_adult=false`);
-        const data = await res.json();
-        tmdbMatch  = pickBestMovieMatch(searchTitle, data.results || [], null);
+        const fx = getFixedScore(slug);
+        tmdbMatch = await searchTMDBMovie(env, fx?.title || slugToTitle(slug), fx?.year);
       } catch {}
     }
-
     if (!tmdbMatch) {
       return new Response("Film not found", { status: 404, headers: { "Content-Type": "text/plain" } });
     }
-
-    // TMDB details + providers
-    let detail = {}, providers = [];
-    if (TMDB_KEY) {
-      try {
-        const [dRes, pRes] = await Promise.all([
-          fetch(`${TMDB_BASE}/movie/${tmdbMatch.id}?api_key=${TMDB_KEY}&language=en-GB`),
-          fetch(`${TMDB_BASE}/movie/${tmdbMatch.id}/watch/providers?api_key=${TMDB_KEY}`),
-        ]);
-        if (dRes.ok) detail = await dRes.json();
-        if (pRes.ok) {
-          const pd = await pRes.json();
-          const gb = pd.results?.GB?.flatrate || [];
-          providers = gb
-            .map(p => PROVIDER_NAME_MAP[p.provider_name] || p.provider_name)
-            .filter((n) => !/\bchannel\b|with ads/i.test(n))
-            .filter((v, i, a) => a.indexOf(v) === i);
-        }
-      } catch {}
-    }
-
-    // AI scores
-    let aiScores = {};
-    const checked = getFixedScore(tmdbMatch.title, tmdbMatch.release_date?.slice(0, 4)) || getFixedScore(slug, tmdbMatch.release_date?.slice(0, 4));
-    if (GEMINI_KEY && tmdbMatch && !checked) {
-      const year = tmdbMatch.release_date?.slice(0,4) || "";
-      const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
-Analyse the film: "${cleanTitle(tmdbMatch.title)}" (${year})
-TMDB synopsis, for identification: ${String(detail.overview || tmdbMatch.overview || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 800)}
-Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders are not defaults.
-${CHAT_TAG_LISTS}
-${CHAT_RULES}
-${CHAT_STIM_GUIDE}`;
-      const text = await generateGemini(env, prompt, { schema: filmJsonSchema({ withMeta: false }) });
-      if (typeof text === "string") {
-        try { aiScores = normaliseFilm(JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim())); } catch {}
-      }
-    }
-
-    film = {
-      slug,
-      title:               tmdbMatch.title || slugToTitle(slug),
-      year:                tmdbMatch.release_date ? parseInt(tmdbMatch.release_date.slice(0,4)) : null,
-      runtime_mins:        detail.runtime || null,
-      poster_url:          tmdbMatch.poster_path ? `${TMDB_IMG_W342}${tmdbMatch.poster_path}` : null,
-      tmdb_id:             tmdbMatch.id,
-      streaming_platforms: providers,
-      ...aiScores,
-    };
-    if (checked) film = applyFixedScore(film, slug);
-
-    // Cache it (only when AI scores are present, so failures are never cached)
-    if (typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1) try {
-      await env.FILM_CACHE.put(
-        FILM_PAGE_CACHE_KEY,
-        JSON.stringify({ data: film, expires: Date.now() + FILM_PAGE_TTL_MS }),
-        { expirationTtl: 7 * 24 * 60 * 60 + 60 }
-      );
-    } catch {}
+    film = await getFilm(env, { slug, match: tmdbMatch });
   }
-
-  // 2a. Hand-checked scores override the AI's, whether fresh or cached; then the
-  // verdict, label, age warning and tags are derived again (older cache entries
-  // still carry model-written verdicts and free-text tags).
-  film = normaliseFilm(applyFixedScore(film, slug));
+  film.slug = film.slug || slug;
 
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
@@ -1709,7 +1771,7 @@ ${CHAT_STIM_GUIDE}`;
 <meta property="og:type"        content="website">
 <meta property="og:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta property="og:description" content="${metaDesc.replace(/"/g, "&quot;")}">
-<meta property="og:url"         content="${SEO_SITE_URL}/film/${slug}">
+<meta property="og:url"         content="${SEO_SITE_URL}/film/${film.slug}">
 <meta property="og:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
 <meta name="twitter:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
 <meta name="twitter:card"        content="summary_large_image">
@@ -1735,7 +1797,7 @@ ${FILM_GA_SNIPPET}
   .film-title{font-family:'DM Serif Display',serif;font-size:36px;color:#e2e8f0;line-height:1.1;letter-spacing:-0.5px;}
   .film-meta{font-size:14px;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;}
   .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#e07a5f;}
-  .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
+  .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:14px;font-weight:600;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
   .streaming{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
   a.stream-pill{text-decoration:none;}
   .stream-pill{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:5px 12px;font-size:13px;color:#94a3b8;}
@@ -1800,7 +1862,7 @@ ${FILM_THEME_HEAD}
         ${film.year ? `<span>${film.year}</span>` : ""}
         ${film.runtime_mins ? `<span>${film.runtime_mins} mins</span>` : ""}
       </div>
-      ${film.verdict_label ? `<div><span class="verdict-badge">${film.verdict_label}</span>${film.age_warning ? ` <span class="age-warning">${film.age_warning}</span>` : ""}</div>` : ""}
+      ${film.badge ? `<div><span class="verdict-badge">${film.badge}</span>${film.age_warning ? ` <span class="age-warning">${film.age_warning}</span>` : ""}</div>` : ""}
       ${film.streaming_platforms?.length ? `
       <div>
         <div class="streaming">

@@ -91,11 +91,30 @@ export function clampScore(v) {
 // House style for generated text that code can enforce safely: no em/en
 // dashes and at most `maxSentences` sentences. Superlatives are banned in the
 // prompt (WRITING_RULES); deleting words here would mangle sentences.
+// Sentences the old prompts bolted onto summaries; dropped from stored text.
+const STOCK_SENTENCES = /[^.!?]*(calm, gentle pace ideal for sensitive|positive note that the film|high visual\/audio stimulation|disclaimer)[^.!?]*[.!?]/gi;
+// Runtimes come from TMDB only, never from generated prose.
+const RUNTIME_PROSE = /[^.!?]*\b\d+[- ]?(minute|min)s?\b[^.!?]*[.!?]/gi;
+const US_TO_UK = {
+  color: "colour", colors: "colours", colorful: "colourful", colored: "coloured", watercolor: "watercolour",
+  watercolors: "watercolours", favorite: "favourite", favorites: "favourites", center: "centre",
+  theater: "theatre", theaters: "theatres", behavior: "behaviour", humor: "humour", neighbor: "neighbour",
+  neighbors: "neighbours", gray: "grey", mom: "mum", moms: "mums", realize: "realise", realizes: "realises",
+  apologize: "apologise", organize: "organise", traveling: "travelling", cozy: "cosy", pajamas: "pyjamas",
+};
+const US_WORDS = new RegExp("\\b(" + Object.keys(US_TO_UK).join("|") + ")\\b", "gi");
+function matchCase(src, dst) {
+  return src[0] === src[0].toUpperCase() ? dst[0].toUpperCase() + dst.slice(1) : dst;
+}
+
 export function cleanText(s, maxSentences = 2) {
   if (typeof s !== "string") return "";
   let t = s
     .replace(/\s*[\u2014\u2013]\s*/g, ", ")   // em/en dash → comma
     .replace(/\s+--\s+/g, ", ")
+    .replace(STOCK_SENTENCES, "")
+    .replace(RUNTIME_PROSE, "")
+    .replace(US_WORDS, (w) => matchCase(w, US_TO_UK[w.toLowerCase()]))
     .replace(/\s{2,}/g, " ")
     .replace(/\s+([,.!?])/g, "$1")
     .replace(/,\s*,/g, ",")
@@ -142,7 +161,7 @@ export const SAFETY_RUBRIC = `SAFETY SCORE RUBRIC (toddler_safe_score, for a 2 t
 1 = Not suitable for under 5s.
 Do not drop a gentle film to 3 for a single mild moment; do not raise a film with a frightening villain above 3.`;
 
-export const WRITING_RULES = `WRITING RULES for summary, parent_note and why_recommended: plain British English; no em dashes or en dashes; no superlatives or hype words (no "masterpiece", "magical", "must-see", "perfect"); summary is at most two sentences; parent_note is one sentence; say what happens, not how good it is.`;
+export const WRITING_RULES = `WRITING RULES for summary, parent_note and why_recommended: plain British English with British spelling (colour, favourite, mum); never mention the running time or a number of minutes; no em dashes or en dashes; no superlatives or hype words (no "masterpiece", "magical", "must-see", "perfect"); summary is at most two sentences; parent_note is one sentence; say what happens, not how good it is.`;
 
 // JSON Schema for Gemini structured output (generationConfig.responseJsonSchema).
 // The integer ranges and tag enums mean an out-of-rubric answer is rejected

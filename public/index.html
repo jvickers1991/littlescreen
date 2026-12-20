@@ -1068,7 +1068,7 @@ async function searchFilm(){
       clearInterval(iv);hideLoading();
       const area=document.getElementById('resultsArea');
       document.getElementById('welcomeState').style.display='none';
-      const warnings=(film.warning_tags||[]).map(t=>t.replace(/_/g,' ')).join(', ');
+      const warnings=(film.warning_tags||[]).map(t=>WARN_LABELS[t]).filter(Boolean).join(', ');
       area.innerHTML=`
         <div style="background:rgba(224,122,95,0.08);border:1.5px solid rgba(224,122,95,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
           <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
@@ -1080,7 +1080,7 @@ async function searchFilm(){
       return;
     }
     clearInterval(iv);
-    setFilmUrl(film.title);
+    setFilmUrl(film.title,film.slug);
     if(!allResults.find(r=>r.title.toLowerCase()===film.title.toLowerCase()))allResults.unshift(film);
     hideLoading();
     renderResults(allResults,'Results',{wide:true});
@@ -1197,13 +1197,13 @@ function buildCard(film,delay,opts){
   card.className='film-card';
   card.style.animationDelay=(delay*0.08)+'s';
   const isSaved=watchlist.some(w=>w.title===film.title);
-  // Verdict comes from the Safety score with fixed thresholds (src/film-rules.js);
-  // worked out again here so cached or example data can't disagree with the score.
+  // Verdict, colour and age all come from the server's one rule
+  // (src/film-rules.js), e.g. "Watch together · from 4+".
   const safeN=Math.round(Number(film.toddler_safe_score))||0;
-  const vKey=safeN>=4?'great':safeN===3?'good':'caution';
+  const vKey=film.verdict||(safeN>=4?'great':safeN===3?'good':'caution');
   const vCls='verdict-'+vKey;
-  const vText={great:'Suitable',good:'Watch together',caution:'Caution'}[vKey];
-  const ageWarn=vKey==='caution'?'Not recommended for under 5s':'';
+  const vText=film.badge||{great:'Suitable',good:'Watch together',caution:'Caution'}[vKey];
+  const ageWarn=film.age_warning||'';
   const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">${POS_LABELS[t]||t}</span>`).join('');
   const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">${WARN_LABELS[t]||t}</span>`).join('');
   const wlData=JSON.stringify({title:film.title,year:film.year,verdict:film.verdict,emoji:film.emoji}).replace(/"/g,'&quot;');
@@ -1213,12 +1213,12 @@ function buildCard(film,delay,opts){
     :`<span aria-hidden="true">${film.emoji||'🎬'}</span>`;
   const titleHtml=opts.example
     ?`<div class="card-title">${film.title}</div>`
-    :`<a class="card-title" style="display:block;text-decoration:none" href="/film/${filmSlug(film.title)}">${film.title}</a>`;
+    :`<a class="card-title" style="display:block;text-decoration:none" href="/film/${film.slug||filmSlug(film.title)}">${film.title}</a>`;
   const actions=opts.example
     ?`<div class="card-actions"><button class="btn-primary" onclick="quickSearch('${safeTitle}')">Check ${film.title} now</button></div>`
     :`<div class="card-actions">
         <button class="btn-primary ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'✓ In your list':'+ Add to my list'}</button>
-        <button class="btn-icon" aria-label="Share ${film.title.replace(/"/g,'&quot;')} on Facebook" onclick="shareFilmFacebook('${safeTitle}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></button>
+        <button class="btn-icon" aria-label="Share ${film.title.replace(/"/g,'&quot;')} on Facebook" onclick="shareFilmFacebook('${safeTitle}','${film.slug||''}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></button>
         <div class="vote-row" id="votes-${film.title.replace(/[^a-z0-9]/gi,'_')}">
           <span class="vote-label">Do these scores look right?</span>
           <button class="vote-btn" aria-label="Yes" onclick="castVote(this,'${safeTitle}','up')">👍 <span class="vote-count-up"></span></button>
@@ -1449,9 +1449,9 @@ async function submitReview(){
 
 // Each searched film gets its own address (/film/<slug>), which is also a
 // server-rendered page with its own title, description and poster preview.
-function filmUrl(title){return 'https://littlescreen.app/film/'+filmSlug(title);}
-function setFilmUrl(title){
-  const path='/film/'+filmSlug(title);
+function filmUrl(title,slug){return 'https://littlescreen.app/film/'+(slug||filmSlug(title));}
+function setFilmUrl(title,slug){
+  const path='/film/'+(slug||filmSlug(title));
   if(location.pathname===path) return;
   history.pushState({film:title},'',path);
   // Single-page navigation: tell GA4 about the new address.
@@ -1459,9 +1459,9 @@ function setFilmUrl(title){
 }
 window.addEventListener('popstate',()=>{ if(location.pathname==='/'||location.pathname==='') resetAll(); else location.reload(); });
 
-function shareFilmFacebook(title){
-  const url=filmUrl(title);
-  if(typeof gtag!=='undefined') gtag('event','share',{method:'facebook',item_id:filmSlug(title)});
+function shareFilmFacebook(title,slug){
+  const url=filmUrl(title,slug);
+  if(typeof gtag!=='undefined') gtag('event','share',{method:'facebook',item_id:slug||filmSlug(title)});
   window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','width=600,height=500,noopener,noreferrer');
 }
 
@@ -1490,9 +1490,14 @@ if ('serviceWorker' in navigator) {
   if(p.get('list')){ openWatchlist(); }
   if(typeof syncPressed==='function') syncPressed();
   var ex=document.getElementById('exampleCard');
-  if(ex){ ex.appendChild(buildCard({title:'Paddington',year:2014,runtime_mins:95,emoji:'🐻',verdict:'good',toddler_safe_score:3,stimulation_score:2,
-    warning_tags:['scary_villain','animal_peril'],positive_tags:['happy_ending','friendship','funny'],
-    parent_note:'Gentle and warm overall. The villain is played for laughs, but a few chase scenes may startle very sensitive toddlers.'},0,{example:true})); }
+  // The example is Paddington's real stored record, the same one its film page
+  // and a search use, so the homepage can never show different scores or tags.
+  if(ex){
+    fetch('/api/film?slug=paddington').then(r=>r.ok?r.json():null).then(f=>{
+      if(f&&f.toddler_safe_score) ex.appendChild(buildCard(f,0,{example:true}));
+      else document.querySelector('.example-label').hidden=true;
+    }).catch(()=>{document.querySelector('.example-label').hidden=true;});
+  }
 })();
 </script>
 <!-- Mobile tab bar (shared across static pages) -->

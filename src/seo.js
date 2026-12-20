@@ -1,13 +1,14 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SEO pages: pre-rendered list pages, extra film-page markup and the sitemap.
 //
-// Scores come from FIXED_SCORES (checked, src/fixed-scores.js) first and
-// fall back to the AI scores cached in FILM_CACHE under film-page:<slug>.
-// A film with neither is left off the list pages until its page is generated.
+// Every film is read from its one stored record (src/film-store.js), with
+// checked scores (src/fixed-scores.js) laid over it. A curated film with no
+// record yet is left off the list pages until its page is generated.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { FIXED_SCORES } from "./fixed-scores.js";
 import { WARNING_TAGS, suggestedAge } from "./film-rules.js";
+import { readFilmBySlug, presentFilm, listFilmSlugs } from "./film-store.js";
 
 var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
@@ -32,9 +33,34 @@ var SEO_FILM_SLUGS = [
   "mary-poppins", "spirited-away",
 ];
 
+// Display titles for curated slugs that have no record yet (a title can't be
+// rebuilt from a slug: "kiki-s-delivery-service" is not "Kiki S Delivery Service").
+var CURATED_TITLES = {
+  "paddington": "Paddington", "paddington-2": "Paddington 2", "zog": "Zog", "stick-man": "Stick Man",
+  "the-snowman": "The Snowman", "finding-dory": "Finding Dory", "toy-story-3": "Toy Story 3",
+  "toy-story-4": "Toy Story 4", "kiki-s-delivery-service": "Kiki's Delivery Service",
+  "wallace-and-gromit-the-curse-of-the-were-rabbit": "Wallace & Gromit: The Curse of the Were-Rabbit",
+  "monsters-inc": "Monsters, Inc.", "up": "Up", "the-secret-life-of-pets": "The Secret Life of Pets",
+  "paw-patrol-the-movie": "PAW Patrol: The Movie", "wall-e": "WALL-E", "ratatouille": "Ratatouille",
+  "the-lego-movie": "The Lego Movie", "how-to-train-your-dragon": "How to Train Your Dragon",
+  "shrek": "Shrek", "migration": "Migration", "the-polar-express": "The Polar Express",
+  "the-grinch": "The Grinch", "spirited-away": "Spirited Away", "mary-poppins": "Mary Poppins",
+};
+function displayTitle(slug) {
+  return FIXED_SCORES?.[slug]?.title || CURATED_TITLES[slug] || slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function allSlugs() {
   const set = new Set(SEO_FILM_SLUGS);
   for (const k of Object.keys(FIXED_SCORES || {})) set.add(k);
+  return [...set];
+}
+
+// Curated and checked films plus every film parents have searched that now
+// has a stored record, so the catalogue grows with real demand.
+async function allSlugsWithStored(env) {
+  const set = new Set(allSlugs());
+  for (const k of await listFilmSlugs(env)) set.add(k);
   return [...set];
 }
 
@@ -183,20 +209,20 @@ function breadcrumbs(items) {
 
 // Returns every SEO film that has scores, plus the slugs that have none yet.
 export async function loadSeoFilms(env) {
-  const slugs = allSlugs();
-  const cached = await Promise.all(slugs.map(async (slug) => {
-    try {
-      const raw = await env.FILM_CACHE.get(`film-page:${slug}`);
-      return raw ? JSON.parse(raw).data : null;
-    } catch { return null; }
-  }));
-  const films = [], missing = [];
+  const slugs = await allSlugsWithStored(env);
+  const recs = await Promise.all(slugs.map((slug) => readFilmBySlug(env, slug)));
+  const films = [], missing = [], seen = new Set();
   slugs.forEach((slug, i) => {
+    const rec = recs[i];
+    if (rec && seen.has(rec.tmdb_id)) return; // two slugs for one film: list it once
+    if (rec) seen.add(rec.tmdb_id);
     const fixed = FIXED_SCORES?.[slug];
-    const f = { ...(cached[i] || {}), ...(fixed || {}), slug };
-    if (fixed) f.score_source = "checked";
-    if (!f.title) f.title = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    if (hasScores(f)) films.push(f); else missing.push(slug);
+    const f = presentFilm(rec || (fixed ? { ...fixed } : { title: displayTitle(slug) }), slug);
+    f.slug = rec?.slug || slug;
+    if (!f.title) f.title = displayTitle(slug);
+    if (hasScores(f) && rec) films.push(f);
+    else if (hasScores(f)) { films.push(f); missing.push(slug); }
+    else missing.push(slug);
   });
   return { films, missing };
 }
@@ -285,7 +311,7 @@ ${otherLists(path)}`;
 export async function handleFilmsIndex(request, env, ctx, warm) {
   const { films, missing } = await loadSeoFilms(env);
   if (missing.length && warm && ctx) ctx.waitUntil(warm(missing.slice(0, 2)));
-  const all = allSlugs().map((slug) => films.find((f) => f.slug === slug) || { slug, title: slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) })
+  const all = [...films, ...missing.filter((slug) => !films.some((f) => f.slug === slug)).map((slug) => ({ slug, title: displayTitle(slug) }))]
     .sort((a, b) => a.title.replace(/^the /i, "").localeCompare(b.title.replace(/^the /i, "")));
   const path = "/films";
   const ld = [
@@ -390,8 +416,11 @@ export async function handleSitemap(request, env) {
   const urls = [
     ...STATIC_PATHS.map(([p, pr]) => [p, pr]),
     ...Object.keys(LIST_PAGES).map((p) => [p, "0.8"]),
-    ...allSlugs().map((s) => [`/film/${s}`, FIXED_SCORES?.[s] ? "0.7" : "0.6"]),
+    ...(await loadSeoFilms(env)).films.map((f) => [`/film/${f.slug}`, f.score_source === "checked" ? "0.7" : "0.6"]),
+    ...allSlugs().filter((s) => !FIXED_SCORES?.[s]).map((s) => [`/film/${s}`, "0.6"]),
   ];
+  const seenPaths = new Set();
+  urls.splice(0, urls.length, ...urls.filter(([p]) => !seenPaths.has(p) && seenPaths.add(p)));
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.map(([p, pr]) => {
