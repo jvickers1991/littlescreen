@@ -216,3 +216,6 @@ a.platform-link:hover, a.stream-pill:hover { color: var(--ink) !important; }
 /* Parent note: a calm callout in ink, label in sentence case */
 .parent-note { background: var(--apricot-soft) !important; border: none !important; border-left: 3px solid var(--apricot) !important; color: var(--ink) !important; font-size: 0.9rem !important; }
 .parent-note-label { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.9rem !important; font-weight: 800 !important; color: var(--ink) !important; }
+
+/* Keep the header list link on one line on narrow phones. */
+.ls-list { white-space: nowrap; }

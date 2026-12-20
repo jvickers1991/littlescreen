@@ -1882,14 +1882,14 @@ ${FILM_THEME_HEAD}
   <!-- Parent note -->
   ${film.parent_note ? `
   <div class="section">
-    <div class="section-title">Parent Note</div>
+    <div class="section-title">Parent note</div>
     <p class="parent-note">${film.parent_note}</p>
   </div>` : ""}
 
   <!-- Tags -->
   ${positiveTags.length || warningTags.length ? `
   <div class="section">
-    <div class="section-title">Content Guide</div>
+    <div class="section-title">Content guide</div>
     <div class="tags">
       ${positiveTags.map(t => `<span class="tag tag-pos">${POSITIVE_TAGS[t]}</span>`).join("")}
       ${warningTags.map(t => `<span class="tag tag-warn">${WARNING_TAGS[t]}</span>`).join("")}
@@ -1899,7 +1899,7 @@ ${FILM_THEME_HEAD}
   <!-- Summary -->
   ${film.summary ? `
   <div class="section">
-    <div class="section-title">Parent Summary</div>
+    <div class="section-title">Parent summary</div>
     <p class="summary">${film.summary}</p>
   </div>` : ""}
 
@@ -1907,7 +1907,7 @@ ${FILM_THEME_HEAD}
 
   <!-- Votes -->
   <div class="section">
-    <div class="section-title">Parent Votes</div>
+    <div class="section-title">Parent votes</div>
     <div class="votes-row">
       <button class="vote-btn" onclick="vote('up')" id="btn-up" aria-label="Yes, the scores look right">Scores look right <span id="count-up">—</span></button>
       <button class="vote-btn" onclick="vote('down')" id="btn-down" aria-label="No, the scores look wrong">Scores look wrong <span id="count-down">—</span></button>

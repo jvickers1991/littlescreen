@@ -45,7 +45,7 @@ export function siteTabbar(pathname) {
   const cur = currentNav(pathname);
   const item = (href, icon, label) => `<a href="${href}" data-tab="${href}"${href === cur ? ' aria-current="page"' : ""}>${ICON[icon]}${label}</a>`;
   return `<nav class="ls-tabbar" aria-label="Main">
-  ${item("/", "search", "Search")}${item("/films", "films", "Browse")}${item("/cinema", "cinema", "Cinemas")}${item("/how-we-score", "how", "How we score")}
+  ${item("/", "search", "Search")}${item("/films", "films", "Browse")}${item("/cinema", "cinema", "Cinemas")}${item("/how-we-score", "how", "Scores")}
   <a href="/?list=1" data-tab="list" id="lsTabList">${ICON.list}My list<span class="ls-count" id="lsTabCount"></span></a>
 </nav>`;
 }
