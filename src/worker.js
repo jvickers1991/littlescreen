@@ -1872,6 +1872,21 @@ ${FILM_GA_SNIPPET}
 }
 __name(handleFilmPage, "handleFilmPage");
 
+// Adds links to the SEO film guides on the static pages, so they are crawlable
+// from the homepage without changing the files in public/.
+function addGuideLinks(pathname, response) {
+  if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
+  const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
+  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
+  return new HTMLRewriter()
+    .on("nav.header-nav", { element(el) { el.append('<a href="/films">📚 Film guides</a>', { html: true }); } })
+    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#94a3b8">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .transform(response);
+}
+__name(addGuideLinks, "addGuideLinks");
+
 // Generates (and caches) film pages that the SEO lists need but nobody has visited yet.
 function warmFilmPages(request, env) {
   return async (slugs) => {
@@ -1903,6 +1918,7 @@ var worker_default = {
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
+      if (!handler) response = addGuideLinks(url.pathname, response);
     }
     return applySecurityHeaders(response);
   },
