@@ -809,23 +809,61 @@ __name(getAllReviews, "getAllReviews");
 
 // ── /api/reviews ───────────────────────────────────────────────────────────
 
+var REVIEWS_MIN_SHOWN = 5;
+
+// Cloudflare Turnstile on the review forms. The site key is a plain var
+// (TURNSTILE_SITE_KEY) and the secret a Worker secret (TURNSTILE_SECRET_KEY).
+// Until the secret is set, reviews are accepted without the check (they all
+// go to moderation anyway) so a deploy can't break the form.
+async function verifyTurnstile(env, req, token) {
+  if (!env.TURNSTILE_SECRET_KEY) { console.warn("[turnstile] TURNSTILE_SECRET_KEY not set; skipping check"); return true; }
+  if (!token || typeof token !== "string" || token.length > 2048) return false;
+  try {
+    const form = new FormData();
+    form.append("secret", env.TURNSTILE_SECRET_KEY);
+    form.append("response", token);
+    const ip = req.headers.get("CF-Connecting-IP");
+    if (ip) form.append("remoteip", ip);
+    const res  = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const data = await res.json();
+    return data.success === true;
+  } catch (err) {
+    console.error("[turnstile] verify failed", err?.message || err);
+    return false;
+  }
+}
+__name(verifyTurnstile, "verifyTurnstile");
+
 async function handleReviews(req, env) {
   try {
     await migrateReviewsIfNeeded(env);
     if (req.method === "GET") {
-      return jsonResponse(await getApprovedReviews(env), req);
+      // Reviews are only shown once there are enough recent ones to be useful:
+      // at least REVIEWS_MIN_SHOWN approved reviews from the last 12 months
+      // (for one film with ?film=, otherwise for the site as a whole).
+      const film   = cleanTitle(new URL(req.url).searchParams.get("film") || "").toLowerCase();
+      const cutoff = Date.now() - 365 * 24 * 60 * 60 * 1000;
+      const recent = (await getApprovedReviews(env))
+        .filter((r) => (Date.parse(r.date) || r.id) >= cutoff)
+        .filter((r) => (film ? (r.filmTitle || "").toLowerCase() === film : !r.filmTitle))
+        .sort((a, b) => b.id - a.id)
+        .map(({ id, name, stars, text, date }) => ({ id, name, stars, text, date }));
+      return jsonResponse(recent.length >= REVIEWS_MIN_SHOWN ? recent : [], req);
     }
     if (req.method === "POST") {
       const allowed = await checkRateLimit(env, req, "reviews");
       if (!allowed) return jsonResponse({ error: "Too many review submissions. Please wait a moment." }, req, { status: 429 });
-      const { name, stars, text } = await req.json();
+      const { name, stars, text, filmTitle, turnstileToken } = await req.json();
       if (!stars || !text || text.trim().length < 10)
         return jsonResponse({ error: "Stars and review text required (min 10 chars)" }, req, { status: 400 });
+      if (!(await verifyTurnstile(env, req, turnstileToken)))
+        return jsonResponse({ error: "Please complete the check and try again." }, req, { status: 403 });
       const newReview = {
         id:       Date.now(),
         name:     (name || "Anonymous Parent").slice(0, 40),
         stars:    Math.min(5, Math.max(1, parseInt(stars))),
         text:     text.slice(0, 300),
+        ...(cleanTitle(filmTitle) ? { filmTitle: cleanTitle(filmTitle) } : {}),
         date:     new Date().toISOString().split("T")[0],
         approved: false,
       };
@@ -1190,7 +1228,7 @@ var SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy":        "strict-origin-when-cross-origin",
   "Permissions-Policy":     "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 
 function applySecurityHeaders(response) {

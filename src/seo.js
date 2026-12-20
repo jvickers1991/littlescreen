@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { FIXED_SCORES } from "./fixed-scores.js";
-import { WARNING_TAGS } from "./film-rules.js";
+import { WARNING_TAGS, suggestedAge } from "./film-rules.js";
 
 var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
@@ -65,16 +65,9 @@ function asList(v) {
   return [];
 }
 
-// Youngest age we'd suggest. A checked min_age wins; otherwise it is
-// derived from the scores (safety sets the base, high stimulation raises it).
+// Youngest age we'd suggest: one rule, shared with the verdict (src/film-rules.js).
 export function suggestedMinAge(f) {
-  if (typeof f.min_age === "number" && f.min_age >= 0) return f.min_age;
-  const s = Math.round(f.toddler_safe_score);
-  const t = Math.round(f.stimulation_score);
-  let age = s >= 5 ? 2 : s === 4 ? 3 : s === 3 ? 4 : s === 2 ? 5 : 7;
-  if (t >= 4) age = Math.max(age, 3);
-  if (t >= 5) age = Math.max(age, 4);
-  return age;
+  return suggestedAge(f) ?? 5;
 }
 
 function stimWord(t) {

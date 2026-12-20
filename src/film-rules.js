@@ -24,6 +24,23 @@ export function verdictFor(safeScore) {
   return n >= 4 ? "great" : n === 3 ? "good" : "caution";
 }
 
+// Suggested youngest age, kept inside the band the verdict allows so the page
+// title ("Age 4+"), the badge and the age warning can never disagree:
+//   Suitable (4–5) → 2 or 3   Watch together (3) → 3 or 4   Caution (1–2) → 5
+// A checked min_age or high stimulation can move it within the band only.
+const AGE_BANDS = { great: [2, 3], good: [3, 4], caution: [5, 5] };
+export function suggestedAge(film) {
+  const s = clampScore(film?.toddler_safe_score);
+  if (s === null) return null;
+  const [lo, hi] = AGE_BANDS[verdictFor(s)];
+  let age = typeof film.min_age === "number" ? film.min_age
+    : s >= 5 ? 2 : s === 4 ? 3 : s === 3 ? 4 : 5;
+  const t = clampScore(film.stimulation_score) || 0;
+  if (t >= 4) age = Math.max(age, 3);
+  if (t >= 5) age = Math.max(age, 4);
+  return Math.min(hi, Math.max(lo, age));
+}
+
 export const POSITIVE_TAGS = {
   happy_ending: "Happy ending", friendship: "Friendship", educational: "Educational",
   funny: "Funny", moral_lesson: "Moral lesson", gentle_pace: "Gentle pace",
