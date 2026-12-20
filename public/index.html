@@ -3,9 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0d1b2a">
-<title>Little Screen — AI Film Guide for Toddlers & Pre-Schoolers (Ages 0-5)</title>
-<meta name="description" content="Find age-appropriate films for toddlers and pre-schoolers with AI-powered safety ratings. Search by title or discover by mood. Know what your little one will see before you press play.">
+<meta name="theme-color" content="#FBF5EA">
+<title>Little Screen: is this film OK for my toddler?</title>
+<meta name="description" content="Check any film for toddlers and pre-schoolers: how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, for UK parents.">
 <meta name="keywords" content="toddler films, preschool movies, kids films safe, age-appropriate films, children's film guide, toddler movie recommendations, safe films for kids, AI film ratings">
 <meta name="author" content="Little Screen">
 <meta name="robots" content="index, follow">
@@ -14,14 +14,14 @@
 <!-- Open Graph / Facebook -->
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://littlescreen.app/">
-<meta property="og:title" content="Little Screen — AI Film Guide for Toddlers & Pre-Schoolers">
-<meta property="og:description" content="Find age-appropriate films for your little one with AI-powered safety ratings. Know what they'll see before you press play.">
+<meta property="og:title" content="Little Screen: is this film OK for my toddler?">
+<meta property="og:description" content="How scary, how fast and loud, and the youngest age we'd suggest, for any film. Free, for UK parents of under-6s.">
 <meta property="og:image" content="https://littlescreen.app/og-image.png">
 
 <!-- Twitter -->
 <meta property="twitter:card" content="summary_large_image">
 <meta property="twitter:url" content="https://littlescreen.app/">
-<meta property="twitter:title" content="Little Screen — AI Film Guide for Toddlers & Pre-Schoolers">
+<meta property="twitter:title" content="Little Screen: is this film OK for my toddler?">
 <meta property="twitter:description" content="Find age-appropriate films for your little one with AI-powered safety ratings.">
 <meta property="twitter:image" content="https://littlescreen.app/og-image.png">
 
@@ -40,11 +40,6 @@
     "price": "0",
     "priceCurrency": "GBP"
   },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "5",
-    "reviewCount": "100"
-  },
   "audience": {
     "@type": "PeopleAudience",
     "audienceType": "Parents of toddlers and pre-schoolers"
@@ -54,44 +49,45 @@
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap"></noscript>
 <style>
   :root {
-    --navy: #0d1b2a;
-    --navy-mid: #162336;
-    --navy-light: #1e3150;
-    --cream: #f5efe6;
-    --amber: #e8a838;
-    --amber-light: #f5c96a;
-    --coral: #e07a5f;
-    --mint: #81b29a;
-    --mint-light: #a8cbb8;
-    --text-light: #c8d8e8;
-    --text-muted: #7a9ab5;
-    --card-bg: #162336;
-    --card-border: #1e3a5f;
+    --navy: #FBF5EA;
+    --navy-mid: #FFFFFF;
+    --navy-light: #F4ECDD;
+    --cream: #2E2A3F;
+    --amber: #9A4F16;
+    --amber-light: #EE9A55;
+    --coral: #B5452F;
+    --mint: #3F6B4F;
+    --mint-light: #3F6B4F;
+    --text-light: #4A4660;
+    --text-muted: #5C5870;
+    --card-bg: #FFFFFF;
+    --card-border: #E9DFCC;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:var(--navy); color:var(--cream); font-family:'DM Sans',sans-serif; font-weight:300; min-height:100vh; overflow-x:hidden; }
+  body { background:var(--navy); color:var(--cream); font-family:'Nunito',sans-serif; font-weight:300; min-height:100vh; overflow-x:hidden; }
 
   /* HEADER */
   header { background:var(--navy); border-bottom:1px solid var(--card-border); padding:0 1.5rem; position:sticky; top:0; z-index:100; display:flex; align-items:center; justify-content:space-between; height:64px; gap:0.75rem; }
   .logo { font-family:'Fraunces',serif; font-size:1.5rem; font-weight:700; color:var(--amber); letter-spacing:-0.02em; cursor:pointer; display:flex; align-items:center; gap:0.3rem; flex-shrink:0; }
   .logo .dot { color:var(--coral); }
+  .header-social-icons { display:flex; align-items:center; gap:0.65rem; margin-left:0.5rem; }
   .header-nav { display:flex; align-items:center; gap:0.1rem; flex:1; justify-content:center; }
   .header-nav a { color:var(--text-muted); text-decoration:none; font-size:0.78rem; padding:0.35rem 0.65rem; border-radius:6px; transition:all 0.2s; white-space:nowrap; }
   .header-nav a:hover { color:var(--amber); background:rgba(232,168,56,0.07); }
   .header-tagline { font-size:0.75rem; color:var(--text-muted); letter-spacing:0.08em; text-transform:uppercase; }
-  .watchlist-btn { background:transparent; border:1px solid var(--card-border); color:var(--text-light); padding:0.4rem 1rem; border-radius:20px; font-family:'DM Sans',sans-serif; font-size:0.8rem; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.4rem; flex-shrink:0; }
+  .watchlist-btn { background:transparent; border:1px solid var(--card-border); color:var(--text-light); padding:0.4rem 1rem; border-radius:20px; font-family:'Nunito',sans-serif; font-size:0.8rem; cursor:pointer; transition:all 0.2s; display:flex; align-items:center; gap:0.4rem; flex-shrink:0; }
   .watchlist-btn:hover { border-color:var(--amber); color:var(--amber); }
   .about-link { color:var(--text-muted); text-decoration:none; font-size:0.8rem; transition:color 0.2s; }
   .about-link:hover { color:var(--amber); }
   .watchlist-count { background:var(--amber); color:var(--navy); border-radius:50%; width:18px; height:18px; font-size:0.7rem; font-weight:600; display:flex; align-items:center; justify-content:center; }
 
   /* HERO */
-  .hero { padding:3.5rem 2rem 2rem; text-align:center; position:relative; overflow:hidden; }
-  .hero::before { content:''; position:absolute; top:-80px; left:50%; transform:translateX(-50%); width:600px; height:350px; background:radial-gradient(ellipse,rgba(232,168,56,0.07) 0%,transparent 70%); pointer-events:none; }
+  .hero { padding:3.5rem 2rem 2rem; text-align:center; position:relative; overflow:hidden; overflow:clip; }
+  .hero::before { content:''; position:absolute; top:-80px; left:50%; transform:translateX(-50%); width:min(600px,100%); height:350px; background:radial-gradient(ellipse,rgba(232,168,56,0.07) 0%,transparent 70%); pointer-events:none; }
   .hero-stars { position:absolute; top:0; left:0; right:0; bottom:0; pointer-events:none; overflow:hidden; }
   .star { position:absolute; width:2px; height:2px; background:var(--amber); border-radius:50%; opacity:0.3; animation:twinkle 3s infinite alternate; }
   @keyframes twinkle { from{opacity:0.1} to{opacity:0.5} }
@@ -101,12 +97,12 @@
 
   /* MODE TABS */
   .mode-tabs { display:inline-flex; background:var(--card-bg); border:1px solid var(--card-border); border-radius:50px; padding:4px; gap:2px; margin-bottom:2rem; }
-  .mode-tab { padding:0.5rem 1.5rem; border-radius:40px; font-family:'DM Sans',sans-serif; font-size:0.88rem; font-weight:400; cursor:pointer; border:none; background:transparent; color:var(--text-muted); transition:all 0.2s; display:flex; align-items:center; gap:0.4rem; }
+  .mode-tab { padding:0.5rem 1.5rem; border-radius:40px; font-family:'Nunito',sans-serif; font-size:0.88rem; font-weight:400; cursor:pointer; border:none; background:transparent; color:var(--text-muted); transition:all 0.2s; display:flex; align-items:center; gap:0.4rem; }
   .mode-tab.active { background:var(--amber); color:var(--navy); font-weight:600; }
 
   /* SEARCH MODE */
   .search-wrap { max-width:580px; margin:0 auto; position:relative; }
-  .search-input { width:100%; background:var(--navy-light); border:1.5px solid var(--card-border); border-radius:50px; padding:1rem 7.5rem 1rem 1.5rem; font-family:'DM Sans',sans-serif; font-size:16px; color:var(--cream); outline:none; transition:border-color 0.2s,box-shadow 0.2s; }
+  .search-input { width:100%; background:var(--navy-light); border:1.5px solid var(--card-border); border-radius:50px; padding:1rem 7.5rem 1rem 1.5rem; font-family:'Nunito',sans-serif; font-size:16px; color:var(--cream); outline:none; transition:border-color 0.2s,box-shadow 0.2s; }
   .search-input::placeholder { color:var(--text-muted); }
   .search-input:focus { border-color:var(--amber); box-shadow:0 0 0 3px rgba(232,168,56,0.1); }
   .autocomplete-list { position:absolute; top:calc(100% + 4px); left:0; right:0; background:var(--navy-mid); border:1px solid var(--card-border); border-radius:12px; max-height:320px; overflow-y:auto; z-index:50; display:none; box-shadow:0 8px 30px rgba(0,0,0,0.4); }
@@ -120,7 +116,7 @@
   .autocomplete-item .ac-title { flex:1; }
   .autocomplete-item .ac-title mark { background:none; color:var(--amber); font-weight:600; }
   .autocomplete-item .ac-year { font-size:0.75rem; color:var(--text-muted); }
-  .search-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.6rem 1.4rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; transition:background 0.2s; }
+  .search-btn { position:absolute; right:6px; top:50%; transform:translateY(-50%); background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.6rem 1.4rem; font-family:'Nunito',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; transition:background 0.2s; }
   .search-btn:hover { background:var(--amber-light); }
   .search-btn:disabled { opacity:0.5; cursor:not-allowed; }
   .example-searches { display:flex; gap:0.5rem; justify-content:center; flex-wrap:wrap; max-width:540px; margin:1.25rem auto 0; }
@@ -131,14 +127,14 @@
   .discover-panel { max-width:700px; margin:0 auto; background:var(--card-bg); border:1px solid var(--card-border); border-radius:16px; padding:2rem; text-align:left; }
   .discover-intro { font-size:0.9rem; color:var(--text-muted); margin-bottom:1.75rem; text-align:center; line-height:1.6; }
   .age-filter { display:flex; gap:0.4rem; flex-wrap:wrap; }
-  .age-btn { padding:0.45rem 1.1rem; border-radius:20px; font-size:0.82rem; cursor:pointer; border:1.5px solid var(--card-border); color:var(--text-muted); background:transparent; transition:all 0.18s; font-family:'DM Sans',sans-serif; }
+  .age-btn { padding:0.45rem 1.1rem; border-radius:20px; font-size:0.82rem; cursor:pointer; border:1.5px solid var(--card-border); color:var(--text-muted); background:transparent; transition:all 0.18s; font-family:'Nunito',sans-serif; }
   .age-btn:hover { border-color:var(--amber); color:var(--amber); }
   .age-btn.active-age { background:rgba(232,168,56,0.15); border-color:var(--amber); color:var(--amber-light); font-weight:600; }
 
   .discover-section { margin-bottom:1.5rem; }
   .discover-label { font-size:0.68rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); font-weight:500; margin-bottom:0.65rem; display:block; }
   .discover-tags { display:flex; flex-wrap:wrap; gap:0.45rem; }
-  .dtag { padding:0.45rem 1rem; border-radius:20px; font-size:0.82rem; cursor:pointer; border:1.5px solid var(--card-border); color:var(--text-muted); background:transparent; transition:all 0.18s; font-family:'DM Sans',sans-serif; }
+  .dtag { padding:0.45rem 1rem; border-radius:20px; font-size:0.82rem; cursor:pointer; border:1.5px solid var(--card-border); color:var(--text-muted); background:transparent; transition:all 0.18s; font-family:'Nunito',sans-serif; }
   .dtag:hover { border-color:var(--amber); color:var(--amber); }
   .dtag.active-want { background:rgba(129,178,154,0.15); border-color:var(--mint); color:var(--mint-light); }
   .dtag.active-avoid { background:rgba(224,122,95,0.12); border-color:var(--coral); color:var(--coral); }
@@ -146,9 +142,9 @@
   .discover-footer { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; }
   .discover-summary { font-size:0.82rem; color:var(--text-muted); font-style:italic; flex:1; min-width:0; line-height:1.5; }
   .discover-actions { display:flex; gap:0.6rem; }
-  .clear-filters-btn { background:transparent; border:1px solid var(--card-border); color:var(--text-muted); border-radius:40px; padding:0.7rem 1.2rem; font-family:'DM Sans',sans-serif; font-size:0.85rem; cursor:pointer; transition:all 0.2s; }
+  .clear-filters-btn { background:transparent; border:1px solid var(--card-border); color:var(--text-muted); border-radius:40px; padding:0.7rem 1.2rem; font-family:'Nunito',sans-serif; font-size:0.85rem; cursor:pointer; transition:all 0.2s; }
   .clear-filters-btn:hover { border-color:var(--coral); color:var(--coral); }
-  .discover-btn { background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.75rem 1.75rem; font-family:'DM Sans',sans-serif; font-size:0.95rem; font-weight:600; cursor:pointer; transition:background 0.2s,transform 0.1s; white-space:nowrap; }
+  .discover-btn { background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.75rem 1.75rem; font-family:'Nunito',sans-serif; font-size:0.95rem; font-weight:600; cursor:pointer; transition:background 0.2s,transform 0.1s; white-space:nowrap; }
   .discover-btn:hover { background:var(--amber-light); }
   .discover-btn:active { transform:scale(0.97); }
   .discover-btn:disabled { opacity:0.5; cursor:not-allowed; }
@@ -182,12 +178,15 @@
   .safe-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); }
   .safe-stars { display:flex; gap:2px; }
   .safe-star { width:14px; height:14px; color:var(--amber); }
-  .safe-star.empty { color:var(--card-border); }
+  .safe-star.empty { color:#CFC4AE; }
   .stim-score { display:flex; align-items:center; gap:0.4rem; margin-bottom:0.5rem; }
   .stim-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); }
+  .score-src { grid-column:1/-1; display:inline-flex; align-items:center; min-height:32px; font-size:0.75rem; color:var(--text-light); text-decoration:underline; text-underline-offset:2px; justify-self:start; }
+  .score-src:hover { color:var(--amber); }
+  .score-src.checked { color:var(--mint-light); }
   .stim-stars { display:flex; gap:2px; }
   .stim-star { width:14px; height:14px; color:var(--coral); }
-  .stim-star.empty { color:var(--card-border); }
+  .stim-star.empty { color:#CFC4AE; }
   .stim-disclaimer { font-size:0.78rem; font-style:italic; padding:0.35rem 0.6rem; border-radius:6px; margin-top:0.5rem; line-height:1.5; }
   .stim-disclaimer.high { background:rgba(224,122,95,0.12); color:var(--coral); border:1px solid rgba(224,122,95,0.2); }
   .stim-disclaimer.low { background:rgba(129,178,154,0.12); color:var(--mint); border:1px solid rgba(129,178,154,0.2); }
@@ -195,7 +194,8 @@
   .verdict-great { background:rgba(129,178,154,0.2); color:var(--mint); }
   .verdict-good { background:rgba(232,168,56,0.2); color:var(--amber); }
   .verdict-caution { background:rgba(224,122,95,0.2); color:var(--coral); }
-  .add-watchlist-btn { width:100%; margin-top:0.6rem; background:transparent; border:1px solid var(--card-border); color:var(--text-muted); padding:0.35rem; border-radius:6px; font-size:0.75rem; cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
+  .age-warn { font-size:0.75rem; color:var(--coral); margin-top:0.3rem; font-weight:500; }
+  .add-watchlist-btn { width:100%; margin-top:0.6rem; background:transparent; border:1px solid var(--card-border); color:var(--text-muted); padding:0.35rem; border-radius:6px; font-size:0.75rem; cursor:pointer; transition:all 0.2s; font-family:'Nunito',sans-serif; }
   .add-watchlist-btn:hover { border-color:var(--amber); color:var(--amber); }
   .add-watchlist-btn.saved { border-color:var(--mint); color:var(--mint); background:rgba(129,178,154,0.08); }
   .card-body { padding:1rem 1.25rem; }
@@ -206,7 +206,7 @@
   .tags-section { margin-bottom:0.75rem; }
   .tags-heading { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500; }
   .tags-row { display:flex; flex-wrap:wrap; gap:0.3rem; }
-  .tag { font-size:0.72rem; padding:0.2rem 0.65rem; border-radius:12px; display:flex; align-items:center; gap:0.2rem; }
+  .tag { font-size:0.75rem; padding:0.25rem 0.7rem; border-radius:12px; display:flex; align-items:center; gap:0.2rem; }
   .tag-positive { background:rgba(129,178,154,0.12); color:var(--mint-light); border:1px solid rgba(129,178,154,0.25); }
   .tag-warning { background:rgba(224,122,95,0.1); color:var(--coral); border:1px solid rgba(224,122,95,0.2); }
   .parent-note { background:rgba(232,168,56,0.06); border:1px solid rgba(232,168,56,0.15); border-radius:8px; padding:0.75rem; font-size:0.8rem; color:var(--amber-light); line-height:1.5; margin-top:0.5rem; }
@@ -214,8 +214,54 @@
   .why-note { background:rgba(129,178,154,0.06); border:1px solid rgba(129,178,154,0.2); border-radius:8px; padding:0.75rem; font-size:0.8rem; color:var(--mint-light); line-height:1.5; margin-top:0.5rem; }
   .why-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; font-weight:600; margin-bottom:0.25rem; color:var(--mint); }
 
+  /* SCORE METERS */
+  .card-scores { display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid var(--card-border); background:rgba(13,27,42,0.35); }
+  .meter-top { display:flex; justify-content:space-between; align-items:baseline; gap:0.5rem; margin-bottom:0.4rem; }
+  .meter-name { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-light); font-weight:500; }
+  .meter-num { font-size:0.8rem; font-weight:600; color:var(--cream); }
+  .meter-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; }
+  .meter-bar span { height:8px; border-radius:4px; background:#E9DFCC; }
+  .meter-bar.calm span.on { background:var(--mint); }
+  .meter-bar.mid span.on { background:var(--amber); }
+  .meter-bar.busy span.on { background:var(--coral); }
+  .meter-word { font-size:0.85rem; font-weight:600; margin-top:0.4rem; }
+  .meter-word.calm { color:var(--mint-light); } .meter-word.mid { color:var(--amber-light); } .meter-word.busy { color:#B5452F; }
+  .meter-hint { font-size:0.68rem; color:var(--text-muted); margin-top:0.15rem; }
+  .card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.6rem; padding:0.9rem 1.25rem 1.1rem; border-top:1px solid var(--card-border); }
+  .btn-primary { flex:1; min-height:44px; background:var(--amber); color:var(--navy); border:none; border-radius:40px; font-family:'Nunito',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; padding:0 1rem; }
+  .btn-primary.saved { background:transparent; color:var(--mint); border:1.5px solid var(--mint); }
+  .btn-icon { width:44px; height:44px; flex-shrink:0; border-radius:50%; border:1px solid var(--card-border); background:transparent; color:var(--text-light); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .card-actions .vote-row { width:100%; margin:0; }
+  .no-worries { font-size:0.85rem; color:var(--mint-light); margin-bottom:0.75rem; }
+  .example-label { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:1rem; }
+  .example-wrap { max-width:440px; margin:0 auto; text-align:left; }
+  .example-wrap .film-card:hover { transform:none; box-shadow:none; }
+
+  /* STATES */
+  .loading-msg { color:var(--text-light); font-size:0.9rem; margin-bottom:1rem; }
+  .skel-card { max-width:440px; margin:0 auto; text-align:left; background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:1.25rem; display:flex; flex-direction:column; gap:0.6rem; }
+  .skel-row { display:flex; gap:1rem; }
+  .skel { background:linear-gradient(90deg,#F4ECDD 0%,#26406a 50%,#F4ECDD 100%); background-size:200% 100%; animation:shimmer 1.4s ease-in-out infinite; border-radius:6px; }
+  .skel-poster { width:72px; height:108px; flex-shrink:0; }
+  .skel-line { height:12px; margin-bottom:0.5rem; }
+  @keyframes shimmer { from{background-position:200% 0} to{background-position:-200% 0} }
+  .state-card { background:var(--card-bg); border:1px solid var(--card-border); border-radius:12px; padding:1.5rem; text-align:center; max-width:500px; margin:1.5rem auto; }
+  .state-card.is-error { border-color:rgba(224,122,95,0.35); }
+  .state-card h3 { font-family:'Fraunces',serif; font-size:1.2rem; font-weight:600; color:var(--cream); margin-bottom:0.5rem; }
+  .state-card p { color:var(--text-light); font-size:0.9rem; line-height:1.6; }
+  .state-actions { display:flex; gap:0.6rem; justify-content:center; flex-wrap:wrap; margin-top:1rem; }
+  .btn-secondary { min-height:44px; padding:0 1.2rem; background:transparent; border:1.5px solid var(--card-border); color:var(--text-light); border-radius:40px; font-family:'Nunito',sans-serif; font-size:0.9rem; cursor:pointer; }
+  .state-actions .btn-primary { flex:0 0 auto; padding:0 1.4rem; }
+  .offline-banner { position:fixed; top:0; left:0; right:0; z-index:300; background:var(--coral); color:var(--navy); text-align:center; font-size:0.85rem; font-weight:600; padding:0.5rem 1rem; }
+  .form-msg { font-size:0.85rem; margin-top:0.25rem; min-height:1.2em; }
+  .form-msg.err { color:#B5452F; } .form-msg.ok { color:var(--mint-light); }
+  .undo-bar { display:flex; justify-content:space-between; align-items:center; gap:1rem; background:var(--navy-light); border-radius:8px; padding:0.5rem 0.75rem; margin-bottom:0.75rem; font-size:0.85rem; color:var(--text-light); }
+  .undo-bar button { background:none; border:none; color:var(--amber); font-weight:600; cursor:pointer; min-height:44px; padding:0 0.5rem; font-family:'Nunito',sans-serif; }
+  .watchlist-empty .btn-primary { margin-top:1rem; flex:0 0 auto; padding:0 1.4rem; }
+  .remove-btn { min-height:44px; padding:0 0.5rem; }
+
   /* WELCOME */
-  .welcome-state { text-align:center; padding:4rem 2rem; }
+  .welcome-state { text-align:center; padding:1rem 0 2rem; }
   .welcome-icon { font-size:3.5rem; margin-bottom:1.25rem; display:block; }
   .welcome-state h2 { font-family:'Fraunces',serif; font-size:1.6rem; font-weight:300; margin-bottom:0.6rem; }
   .welcome-state p { color:var(--text-muted); max-width:400px; margin:0 auto; line-height:1.6; }
@@ -237,14 +283,14 @@
   .remove-btn { background:none; border:none; color:var(--coral); cursor:pointer; font-size:0.8rem; opacity:0.7; transition:opacity 0.2s; }
   .remove-btn:hover { opacity:1; }
 
-  .low-stim-toggle { display:flex; align-items:center; gap:0.75rem; background:rgba(129,178,154,0.08); border:1.5px solid rgba(129,178,154,0.25); border-radius:40px; padding:0.55rem 1.25rem; cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; font-size:0.88rem; color:var(--mint-light); margin-bottom:1.5rem; width:fit-content; }
+  .low-stim-toggle { display:flex; align-items:center; gap:0.75rem; background:rgba(129,178,154,0.08); border:1.5px solid rgba(129,178,154,0.25); border-radius:40px; padding:0.55rem 1.25rem; cursor:pointer; transition:all 0.2s; font-family:'Nunito',sans-serif; font-size:0.88rem; color:var(--mint-light); margin-bottom:1.5rem; width:fit-content; }
   .low-stim-toggle:hover { background:rgba(129,178,154,0.15); border-color:var(--mint); }
   .low-stim-toggle.active { background:rgba(129,178,154,0.2); border-color:var(--mint); color:var(--mint); font-weight:600; }
   .low-stim-toggle .toggle-dot { width:18px; height:18px; border-radius:50%; background:var(--card-border); transition:background 0.2s; flex-shrink:0; }
   .low-stim-toggle.active .toggle-dot { background:var(--mint); }
 
   .vote-row { display:flex; align-items:center; gap:0.5rem; margin-top:0.6rem; }
-  .vote-btn { background:transparent; border:1px solid var(--card-border); border-radius:20px; padding:0.25rem 0.7rem; font-size:0.75rem; cursor:pointer; color:var(--text-muted); font-family:'DM Sans',sans-serif; transition:all 0.2s; display:flex; align-items:center; gap:0.3rem; }
+  .vote-btn { background:transparent; border:1px solid var(--card-border); border-radius:20px; padding:0.25rem 0.7rem; font-size:0.75rem; cursor:pointer; color:var(--text-muted); font-family:'Nunito',sans-serif; transition:all 0.2s; display:flex; align-items:center; gap:0.3rem; }
   .vote-btn:hover { border-color:var(--amber); color:var(--amber); }
   .vote-btn.voted-up { border-color:var(--mint); color:var(--mint); background:rgba(129,178,154,0.1); }
   .vote-btn.voted-down { border-color:var(--coral); color:var(--coral); background:rgba(224,122,95,0.1); }
@@ -263,26 +309,24 @@
   .star-picker { display:flex; gap:0.3rem; margin-bottom:1rem; }
   .star-pick { font-size:1.4rem; cursor:pointer; opacity:0.3; transition:opacity 0.15s; }
   .star-pick.selected { opacity:1; }
-  .review-input { width:100%; background:var(--navy-light); border:1px solid var(--card-border); border-radius:8px; padding:0.75rem 1rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; color:var(--cream); outline:none; resize:vertical; min-height:80px; margin-bottom:0.75rem; transition:border-color 0.2s; }
+  .review-input { width:100%; background:var(--navy-light); border:1px solid var(--card-border); border-radius:8px; padding:0.75rem 1rem; font-family:'Nunito',sans-serif; font-size:0.9rem; color:var(--cream); outline:none; resize:vertical; min-height:80px; margin-bottom:0.75rem; transition:border-color 0.2s; }
   .review-input::placeholder { color:var(--text-muted); }
   .review-input:focus { border-color:var(--amber); }
-  .review-name-input { width:100%; background:var(--navy-light); border:1px solid var(--card-border); border-radius:8px; padding:0.6rem 1rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; color:var(--cream); outline:none; margin-bottom:0.75rem; transition:border-color 0.2s; }
+  .review-name-input { width:100%; background:var(--navy-light); border:1px solid var(--card-border); border-radius:8px; padding:0.6rem 1rem; font-family:'Nunito',sans-serif; font-size:0.9rem; color:var(--cream); outline:none; margin-bottom:0.75rem; transition:border-color 0.2s; }
   .review-name-input::placeholder { color:var(--text-muted); }
   .review-name-input:focus { border-color:var(--amber); }
-  .review-submit { background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.65rem 1.5rem; font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; transition:background 0.2s; }
+  .review-submit { background:var(--amber); color:var(--navy); border:none; border-radius:40px; padding:0.65rem 1.5rem; font-family:'Nunito',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; transition:background 0.2s; }
   .review-submit:hover { background:var(--amber-light); }
   .review-thanks { text-align:center; padding:1.5rem; color:var(--mint); font-size:0.9rem; display:none; }
 
   .platform-link { color:var(--amber); text-decoration:none; border-bottom:1px dashed rgba(232,168,56,0.4); transition:border-color 0.2s,color 0.2s; }
   .platform-link:hover { color:var(--amber-light); border-bottom-color:var(--amber-light); }
 
-  .visit-counter { text-align:center; padding:2rem 1rem 3rem; color:var(--text-muted); font-size:0.78rem; letter-spacing:0.06em; display:flex; align-items:center; justify-content:center; gap:0.4rem; }
-  .visit-icon { font-size:0.9rem; opacity:0.6; }
 
   .similar-section { margin-top:1.5rem; }
   .similar-label { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); font-weight:500; margin-bottom:0.65rem; display:block; }
   .similar-pills { display:flex; flex-wrap:wrap; gap:0.5rem; }
-  .similar-pill { padding:0.4rem 1rem; background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; font-size:0.8rem; color:var(--text-light); cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; display:flex; align-items:center; gap:0.35rem; }
+  .similar-pill { padding:0.4rem 1rem; background:var(--card-bg); border:1px solid var(--card-border); border-radius:20px; font-size:0.8rem; color:var(--text-light); cursor:pointer; transition:all 0.2s; font-family:'Nunito',sans-serif; display:flex; align-items:center; gap:0.35rem; }
   .similar-pill:hover { border-color:var(--amber); color:var(--amber); }
   .similar-pill .pill-arrow { font-size:0.7rem; opacity:0.5; }
 
@@ -290,6 +334,17 @@
   .calm-alt-heading { font-family:'Fraunces',serif; font-size:1.1rem; font-weight:300; color:var(--mint); margin-bottom:1rem; display:flex; align-items:center; gap:0.5rem; }
   .calm-alt-heading::after { content:''; flex:1; height:1px; background:rgba(129,178,154,0.2); }
 
+  /* Desktop: a searched film's card uses the full width in two columns:
+     poster and scores on the left, details and actions on the right. */
+  @media(min-width:900px) {
+    .results-grid.wide { grid-template-columns:1fr; max-width:980px; margin:0 auto; }
+    .results-grid.wide .film-card { display:grid; grid-template-columns:minmax(300px,380px) 1fr; grid-template-rows:auto 1fr auto; }
+    .results-grid.wide .card-header { grid-column:1; grid-row:1; border-right:1px solid var(--card-border); }
+    .results-grid.wide .card-scores { grid-column:1; grid-row:2 / span 2; grid-template-columns:1fr; border-bottom:0; border-right:1px solid var(--card-border); align-content:start; }
+    .results-grid.wide .card-body { grid-column:2; grid-row:1 / span 2; padding:1.25rem 1.5rem; }
+    .results-grid.wide .card-actions { grid-column:2; grid-row:3; }
+    .results-grid.wide .card-poster, .results-grid.wide .card-poster img { width:120px; height:180px; }
+  }
   @media(max-width:600px) {
     header { padding:0 1rem; }
     .header-nav { display:none; }
@@ -303,6 +358,29 @@
     .discover-actions { width:100%; }
     .discover-btn, .clear-filters-btn { flex:1; text-align:center; justify-content:center; }
     .mode-tab { padding:0.5rem 1rem; font-size:0.8rem; }
+    .watchlist-btn { display:none; }
+    .example-pill, .dtag, .age-btn, .mode-tab, .low-stim-toggle { min-height:44px; }
+    .search-btn { min-height:44px; }
+    .vote-btn { min-height:44px; min-width:52px; justify-content:center; }
+    .modal-overlay { align-items:flex-end; }
+    .modal { width:100%; max-height:88vh; border-radius:16px 16px 0 0; padding:1.25rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom)); }
+    .modal-close { width:44px; height:44px; }
+    .discover-footer { position:sticky; bottom:calc(64px + env(safe-area-inset-bottom)); background:var(--card-bg); padding:0.75rem 0 0.25rem; margin:0 -0.25rem; z-index:5; }
+    .results-grid { gap:1rem; }
+  }
+  :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
+  .search-input:focus-visible, .review-input:focus-visible, .review-name-input:focus-visible { outline:none; }
+  .star-pick { background:none; border:none; padding:0; line-height:1; }
+  .score-num { font-size:0.72rem; color:var(--text-light); margin-left:0.35rem; }
+  .sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important; scroll-behavior:auto !important; }
+    .star { animation:none; }
+  }
+  @media (max-width:360px) {
+    .card-scores { grid-template-columns:1fr; }
+    .mode-tab { padding:0.5rem 0.7rem; font-size:0.75rem; }
+    .hero h1 { font-size:1.6rem; }
   }
 </style>
 
@@ -341,43 +419,43 @@
   <div class="logo" onclick="resetAll()">🎬 Little Screen<span class="dot">.</span></div>
   <nav class="header-nav">
     <a href="/about">About</a>
-    <a href="/top10">🏆 Top 10</a>
-    <a href="/cinema">🎟️ In Cinemas</a>
-    <a href="/stimulation">🌿 Stimulation</a>
+    <a href="/top10">Browse films</a>
+    <a href="/cinema">In cinemas</a>
+    <a href="/stimulation">Stimulation guide</a>
   </nav>
   <button class="watchlist-btn" onclick="openWatchlist()">
     ⭐ My List <span class="watchlist-count" id="watchlistCount">0</span>
   </button>
-  <div class="header-social-icons" style="display:flex;align-items:center;gap:0.65rem;margin-left:0.5rem;">
+  <div class="header-social-icons">
     <a href="https://www.facebook.com/share/18G9vfnpK5/?mibextid=wwXIfr&utm_source=facebook&utm_medium=social&utm_campaign=header" target="_blank" rel="noopener noreferrer" aria-label="Little Screen on Facebook" style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid rgba(24,119,242,0.3);border-radius:50%;transition:background 0.2s;" onmouseover="this.style.background='rgba(24,119,242,0.08)'" onmouseout="this.style.background='transparent'">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="#1877F2" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>
     </a>
     <a href="https://www.instagram.com/littlescreenai/?utm_source=instagram&utm_medium=social&utm_campaign=header" target="_blank" rel="noopener noreferrer" aria-label="Little Screen on Instagram" style="display:flex;align-items:center;justify-content:center;width:32px;height:32px;border:1px solid rgba(232,168,56,0.3);border-radius:50%;transition:background 0.2s;" onmouseover="this.style.background='rgba(232,168,56,0.08)'" onmouseout="this.style.background='transparent'">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="#E8A838" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="#9A4F16" xmlns="http://www.w3.org/2000/svg"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
     </a>
   </div>
 </header>
 
 <div class="hero">
-  <div class="hero-stars" id="heroStars"></div>
-  <h1>Find films your<br><em>little one</em> will love</h1>
-  <p>AI-powered film guide for parents of toddlers &amp; pre-schoolers. Know what's in a film before you press play.</p>
+  <h1>Is this film OK for your toddler?</h1>
+  <p>Type a film and we'll tell you how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, no sign-up.</p>
 
   <div class="mode-tabs">
-    <button class="mode-tab active" id="tabSearch" onclick="switchMode('search')">🔍 Search by title</button>
-    <button class="mode-tab" id="tabDiscover" onclick="switchMode('discover')">✨ Discover by mood</button>
+    <button class="mode-tab active" id="tabSearch" onclick="switchMode('search')">Search by title</button>
+    <button class="mode-tab" id="tabDiscover" onclick="switchMode('discover')">Discover by mood</button>
   </div>
 
   <!-- SEARCH MODE -->
   <div id="searchMode">
     <div class="search-wrap">
+      <label for="searchInput" class="sr-only">Film title</label>
       <input type="text" class="search-input" id="searchInput"
-        placeholder="Search a film… e.g. Finding Nemo, Paddington"
+        placeholder="Search any film"
         onkeydown="handleSearchKeydown(event)"
         oninput="showSuggestions()"
         onfocus="showSuggestions()"
         autocomplete="off">
-      <button class="search-btn" id="searchBtn" onclick="searchFilm()">Analyse</button>
+      <button class="search-btn" id="searchBtn" onclick="searchFilm()">Check it</button>
       <div class="autocomplete-list" id="autocompleteList"></div>
     </div>
     <div class="example-searches">
@@ -395,15 +473,15 @@
   <!-- DISCOVER MODE -->
   <div id="discoverMode" style="display:none">
     <div class="discover-panel">
-      <p class="discover-intro">Tell us what kind of film you're in the mood for — and what to avoid — and we'll find perfect matches. No title needed.</p>
+      <p class="discover-intro">Pick what you'd like and what to leave out, and we'll suggest films that fit. No title needed.</p>
 
       <button class="low-stim-toggle" id="lowStimToggle" onclick="toggleLowStim()">
         <span class="toggle-dot"></span>
-        🌿 Low stimulation only (score 1–2)
+        Low stimulation only (score 1 or 2)
       </button>
 
       <div class="discover-section">
-        <span class="discover-label">👶 Child's age</span>
+        <span class="discover-label">Child's age</span>
         <div class="age-filter">
           <button class="age-btn" data-age="0-2" onclick="setAge(this,'0-2')">0 – 2 years</button>
           <button class="age-btn" data-age="2-4" onclick="setAge(this,'2-4')">2 – 4 years</button>
@@ -415,7 +493,7 @@
       <div class="discover-divider"></div>
 
       <div class="discover-section">
-        <span class="discover-label">✨ I want a film with…</span>
+        <span class="discover-label">I want a film with…</span>
         <div class="discover-tags">
           <button class="dtag" data-key="happy_ending" onclick="toggleDiscover(this,'want')">Happy ending</button>
           <button class="dtag" data-key="friendship" onclick="toggleDiscover(this,'want')">Friendship</button>
@@ -435,7 +513,7 @@
       <div class="discover-divider"></div>
 
       <div class="discover-section">
-        <span class="discover-label">🚫 I need to avoid…</span>
+        <span class="discover-label">Leave out films with…</span>
         <div class="discover-tags">
           <button class="dtag" data-key="death_of_parent" onclick="toggleDiscover(this,'avoid')">Parent death</button>
           <button class="dtag" data-key="death_of_pet" onclick="toggleDiscover(this,'avoid')">Pet death</button>
@@ -456,7 +534,7 @@
         <p class="discover-summary" id="discoverSummary">Pick what you want and what to avoid above, then hit Find Films.</p>
         <div class="discover-actions">
           <button class="clear-filters-btn" onclick="clearDiscoverFilters()">Clear</button>
-          <button class="discover-btn" id="discoverBtn" onclick="discoverFilms()">✨ Find me films</button>
+          <button class="discover-btn" id="discoverBtn" onclick="discoverFilms()">Find films</button>
         </div>
       </div>
     </div>
@@ -464,44 +542,58 @@
 </div>
 
 <div class="main">
-  <div class="loading-state" id="loadingState">
-    <div class="loading-spinner"></div>
-    <p id="loadingMsg">Checking for scary bits…</p>
+  <div class="loading-state" id="loadingState" role="status" aria-live="polite">
+    <p id="loadingMsg" class="loading-msg">Checking for scary bits…</p>
+    <div class="skel-card" aria-hidden="true">
+      <div class="skel-row"><div class="skel skel-poster"></div><div style="flex:1"><div class="skel skel-line" style="width:60%;height:18px"></div><div class="skel skel-line" style="width:35%"></div><div class="skel skel-line" style="width:45%;height:20px;border-radius:12px"></div></div></div>
+      <div class="skel-row" style="gap:1rem"><div class="skel skel-line" style="flex:1;height:44px"></div><div class="skel skel-line" style="flex:1;height:44px"></div></div>
+      <div class="skel skel-line" style="width:90%"></div><div class="skel skel-line" style="width:75%"></div>
+    </div>
   </div>
+  <div class="offline-banner" id="offlineBanner" role="status" hidden>You're offline. Searches will work again when you reconnect.</div>
   <div id="errorState"></div>
   <div id="welcomeState" class="welcome-state">
-    <span class="welcome-icon">🌙</span>
-    <h2>What shall we watch?</h2>
-    <p>Search for a specific film title, or switch to <strong style="color:var(--amber)">Discover by mood</strong> to find films by what you want — and what to avoid.</p>
+    <div class="example-label">Here's what you get for every film</div>
+    <div id="exampleCard" class="example-wrap"></div>
   </div>
   <div id="resultsArea"></div>
 </div>
 
 <div class="modal-overlay" id="watchlistModal">
-  <div class="modal">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="watchlistTitle">
     <div class="modal-header">
-      <h2 class="modal-title">⭐ My Watchlist</h2>
-      <button class="modal-close" onclick="closeWatchlist()">×</button>
+      <h2 class="modal-title" id="watchlistTitle">My list</h2>
+      <button class="modal-close" onclick="closeWatchlist()" aria-label="Close watchlist">×</button>
     </div>
     <div id="watchlistContent"></div>
   </div>
 </div>
 
+<section class="checked-section" id="checkedSection" hidden>
+  <h2>Films we've checked ourselves</h2>
+  <p class="lede">We set both scores for these films by hand, starting from the BBFC's advice, and explain every score on the film's page.</p>
+  <ul class="checked-grid" id="checkedGrid"></ul>
+  <a class="checked-more" href="/how-we-score">How we score these films</a>
+</section>
+
 <div class="review-section" id="reviewSection">
+  <h2 class="section-heading" id="reviewsHeading" hidden>What parents say</h2>
   <div id="reviewCards" class="review-cards"></div>
   <div class="review-form" id="reviewForm">
-    <div class="review-form-title">💬 Leave a review</div>
+    <div class="review-form-title">Tell us what you think</div>
     <div class="star-picker" id="starPicker">
-      <span class="star-pick" data-val="1" onclick="pickStar(1)">⭐</span>
-      <span class="star-pick" data-val="2" onclick="pickStar(2)">⭐</span>
-      <span class="star-pick" data-val="3" onclick="pickStar(3)">⭐</span>
-      <span class="star-pick" data-val="4" onclick="pickStar(4)">⭐</span>
-      <span class="star-pick" data-val="5" onclick="pickStar(5)">⭐</span>
+      <button type="button" class="star-pick" data-val="1" onclick="pickStar(1)" aria-label="1 star">★</button>
+      <button type="button" class="star-pick" data-val="2" onclick="pickStar(2)" aria-label="2 stars">★</button>
+      <button type="button" class="star-pick" data-val="3" onclick="pickStar(3)" aria-label="3 stars">★</button>
+      <button type="button" class="star-pick" data-val="4" onclick="pickStar(4)" aria-label="4 stars">★</button>
+      <button type="button" class="star-pick" data-val="5" onclick="pickStar(5)" aria-label="5 stars">★</button>
     </div>
-    <input class="review-name-input" id="reviewName" type="text" placeholder="Your name (optional)" maxlength="40">
-    <textarea class="review-input" id="reviewText" placeholder="Tell other parents what you think of Little Screen…" maxlength="300"></textarea>
+    <input class="review-name-input" id="reviewName" type="text" aria-label="Your name (optional)" placeholder="Your name (optional)" maxlength="40">
+    <textarea class="review-input" id="reviewText" aria-label="Your review" placeholder="Tell other parents what you think of Little Screen…" maxlength="300"></textarea>
+    <div id="reviewTurnstile" class="review-turnstile"></div>
     <button class="review-submit" onclick="submitReview()">Submit review</button>
-    <div class="review-thanks" id="reviewThanks">🙏 Thank you! Your review will appear once approved.</div>
+    <div class="form-msg" id="reviewMsg" role="status"></div>
+    <div class="review-thanks" id="reviewThanks">Thank you. Your review will appear once we've read it.</div>
   </div>
 </div>
 
@@ -512,16 +604,13 @@
   <a href="https://www.instagram.com/littlescreenai/?utm_source=instagram&utm_medium=social&utm_campaign=footer" target="_blank" rel="noopener noreferrer" aria-label="Follow Little Screen on Instagram" style="display:flex;align-items:center;justify-content:center;width:36px;height:36px;border:1px solid rgba(225,48,108,0.3);border-radius:50%;transition:background 0.2s;" onmouseover="this.style.background='rgba(225,48,108,0.08)'" onmouseout="this.style.background='transparent'">
     <svg width="18" height="18" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="ig" x1="0%" y1="100%" x2="100%" y2="0%"><stop offset="0%" style="stop-color:#f09433"/><stop offset="25%" style="stop-color:#e6683c"/><stop offset="50%" style="stop-color:#dc2743"/><stop offset="75%" style="stop-color:#cc2366"/><stop offset="100%" style="stop-color:#bc1888"/></linearGradient></defs><path fill="url(#ig)" d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zM12 0C8.741 0 8.333.014 7.053.072 2.695.272.273 2.69.073 7.052.014 8.333 0 8.741 0 12c0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98C8.333 23.986 8.741 24 12 24c3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98C15.668.014 15.259 0 12 0zm0 5.838a6.162 6.162 0 100 12.324 6.162 6.162 0 000-12.324zM12 16a4 4 0 110-8 4 4 0 010 8zm6.406-11.845a1.44 1.44 0 100 2.881 1.44 1.44 0 000-2.881z"/></svg>
   </a>
-  <a href="/top10" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">🏆 Top 10</a>
-  <a href="/cinema" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">🎟️ In Cinemas</a>
-  <a href="/stimulation" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">🌿 Stimulation</a>
+  <a href="/top10" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">Browse films</a>
+  <a href="/cinema" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">In cinemas</a>
+  <a href="/stimulation" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">Stimulation guide</a>
   <a href="/about" style="color:var(--text-muted);font-size:0.78rem;text-decoration:none;transition:color 0.2s;" onmouseover="this.style.color='var(--amber)'" onmouseout="this.style.color='var(--text-muted)'">About</a>
 </div>
 
-<div class="visit-counter" id="visitCounter">
-  <span class="visit-icon">👀</span>
-  <span class="visit-text"></span>
-</div>
+<div id="visitCounter" hidden></div>
 
 <script defer>
 let discoverWant = new Set();
@@ -539,24 +628,25 @@ const AGE_PROMPTS = {
 let allResults = [];
 let watchlist = JSON.parse(localStorage.getItem('ls_watchlist') || '[]');
 
-// Platform links — replace with affiliate URLs once approved per platform
-const PLATFORM_LINKS = {
-  'Netflix':             'https://www.netflix.com',
-  'Disney+':             'https://www.disneyplus.com/en-gb',
-  'Amazon Prime Video':  'https://www.amazon.co.uk/gp/video/storefront',
-  'Apple TV+':           'https://tv.apple.com',
-  'BBC iPlayer':         'https://www.bbc.co.uk/iplayer',
-  'NOW TV':              'https://www.nowtv.com',
-  'Paramount+':          'https://www.paramountplus.com/gb/',
-  'BritBox':             'https://www.britbox.com',
-  'ITVX':                'https://www.itv.com',
-  'Channel 4':           'https://www.channel4.com/stream',
-  'MUBI':                'https://mubi.com/en/gb',
+// Streaming links open each service's own search for this exact title. Kept in
+// step with PLATFORM_SEARCH in src/film-rules.js. Unknown services fall back to
+// the film's TMDB "where to watch" page; no Google or storefront links.
+const PLATFORM_SEARCH = {
+  'Netflix':            q => `https://www.netflix.com/search?q=${q}`,
+  'Disney+':            q => `https://www.disneyplus.com/en-gb/search?q=${q}`,
+  'Amazon Prime Video': q => `https://www.amazon.co.uk/s?k=${q}&i=instant-video`+(AMAZON_TAG?`&tag=${encodeURIComponent(AMAZON_TAG)}`:''),
+  'Apple TV+':          q => `https://tv.apple.com/gb/search?term=${q}`,
+  'BBC iPlayer':        q => `https://www.bbc.co.uk/iplayer/search?q=${q}`,
+  'Channel 4':          q => `https://www.channel4.com/search?q=${q}`,
+  'ITVX':               q => `https://www.itv.com/watch/search?q=${q}`,
+  'MUBI':               q => `https://mubi.com/en/gb/search/films?query=${q}`,
 };
+const AMAZON_TAG=(document.querySelector('meta[name="amazon-associate-tag"]')||{}).content||'';
 
-function platformLink(name) {
-  const url = PLATFORM_LINKS[name] || `https://www.google.com/search?q=watch+${encodeURIComponent(name)}+UK`;
-  return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="platform-link">${name}</a>`;
+function platformLink(name, film) {
+  const make = PLATFORM_SEARCH[name];
+  const url = make && film ? make(encodeURIComponent(film.title)) : (film && film.tmdb_id ? `https://www.themoviedb.org/movie/${film.tmdb_id}/watch?locale=GB` : '');
+  return url ? `<a href="${url}" target="_blank" rel="noopener sponsored" class="platform-link">${name}</a>` : `<span class="platform-link">${name}</span>`;
 }
 
 function normaliseCacheKey(title) {
@@ -570,16 +660,6 @@ function toggleLowStim(){
   updateDiscoverSummary();
 }
 
-// Stars
-(function(){
-  const c = document.getElementById('heroStars');
-  for(let i=0;i<50;i++){
-    const s = document.createElement('div');
-    s.className='star';
-    s.style.cssText=`left:${Math.random()*100}%;top:${Math.random()*100}%;animation-delay:${Math.random()*3}s;animation-duration:${2+Math.random()*3}s;width:${1+Math.random()*2}px;height:${1+Math.random()*2}px`;
-    c.appendChild(s);
-  }
-})();
 
 function switchMode(mode){
   currentMode=mode;
@@ -587,6 +667,7 @@ function switchMode(mode){
   document.getElementById('tabDiscover').classList.toggle('active',mode==='discover');
   document.getElementById('searchMode').style.display=mode==='search'?'block':'none';
   document.getElementById('discoverMode').style.display=mode==='discover'?'block':'none';
+  syncPressed();
 }
 
 // Discover filters
@@ -612,12 +693,20 @@ function toggleDiscover(el,type){
 function updateDiscoverSummary(){
   let parts=[];
   if(discoverAge&&discoverAge!=='any') parts.push('Age: '+AGE_LABELS[discoverAge]);
-  if(lowStimOnly) parts.push('🌿 Low stimulation only');
+  if(lowStimOnly) parts.push('Low stimulation only');
   if(discoverWant.size) parts.push('Want: '+[...discoverWant].map(k=>WANT_LABELS[k]||k).join(', '));
   if(discoverAvoid.size) parts.push('Avoid: '+[...discoverAvoid].map(k=>AVOID_LABELS[k]||k).join(', '));
-  document.getElementById('discoverSummary').textContent=parts.length?parts.join(' · '):'Pick what you want and what to avoid above, then hit Find Films.';
+  document.getElementById('discoverSummary').textContent=parts.length?parts.join(' · '):'Pick what you want and what to avoid above, then tap Find me films.';
+  syncPressed();
 }
 
+function syncPressed(){
+  document.querySelectorAll('.dtag').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active-want')||b.classList.contains('active-avoid')));
+  document.querySelectorAll('.age-btn').forEach(b=>b.setAttribute('aria-pressed',b.classList.contains('active-age')));
+  const l=document.getElementById('lowStimToggle');l.setAttribute('aria-pressed',l.classList.contains('active'));
+  document.getElementById('tabSearch').setAttribute('aria-pressed',(window.currentMode||'search')==='search');
+  document.getElementById('tabDiscover').setAttribute('aria-pressed',(window.currentMode||'search')==='discover');
+}
 function clearDiscoverFilters(){
   discoverWant.clear();discoverAvoid.clear();discoverAge='any';lowStimOnly=false;
   document.querySelectorAll('.dtag').forEach(el=>el.classList.remove('active-want','active-avoid'));
@@ -635,14 +724,14 @@ async function discoverFilms(){
   const lowStimPrompt=lowStimOnly?'\nSTRICT RULE: The user has selected "Low stimulation only". Every film MUST have a stimulation_score of 1 or 2. Do not recommend any film with a stimulation_score of 3 or higher. This is non-negotiable.\n':'';
 
   showLoading('discover');
-  const msgs=['Searching the archives…','Thinking of tiny viewers…','Finding perfect matches…','Almost there…'];
+  const msgs=['Looking through films…','Checking ages…','Checking each film…','Almost there…'];
   let mi=0;
   const msgEl=document.getElementById('loadingMsg');
   const iv=setInterval(()=>{msgEl.textContent=msgs[++mi%msgs.length];},1800);
 
   const fetchFilms=async(attempt)=>{
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'discover',want:[...discoverWant],avoid:[...discoverAvoid],age:discoverAge,lowStim:!!lowStimOnly,attempt})});
-    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||`API error ${res.status}`);}
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw apiError(res,e);}
     const data=await res.json();
     if(!data.text)throw new Error('Empty response from server');
     let films;try{films=JSON.parse(data.text.replace(/```json\n?|```/g,'').trim());}catch{throw new Error('Could not parse film data. Please try again.');}
@@ -668,16 +757,18 @@ async function discoverFilms(){
     }
 
     if(films.length===0){
-      throw new Error('Couldn\'t find films matching all your filters. Try removing one or two preferences.');
+      clearInterval(iv);hideLoading();
+      showError("Nothing matched every filter you picked. Try removing one or two, or turn off Low stimulation only.",{title:'No films matched',extra:'<button class="btn-secondary" onclick="clearDiscoverFilters()">Clear filters</button>'});
+      return;
     }
 
     clearInterval(iv);
     allResults=[...films,...allResults.filter(r=>!films.find(f=>f.title===r.title))];
     hideLoading();
-    renderResults(films,'✨ Recommended for you');
+    renderResults(films,'Films that match');
     if(typeof gtag!=='undefined') gtag('event','discover_films',{want:[...discoverWant].join(','),avoid:[...discoverAvoid].join(','),age:discoverAge,count:films.length});
   }catch(err){
-    clearInterval(iv);hideLoading();showError(err.message||'Something went wrong. Please try again.');
+    clearInterval(iv);hideLoading();showError(err,{retry:discoverFilms});
   }
 }
 
@@ -885,7 +976,7 @@ function showSuggestions(){
     const cachedPoster=posterCache[f.t+'|'+f.y];
     const posterHtml=cachedPoster
       ?`<img loading="lazy" class="ac-poster" src="${cachedPoster}" alt="${f.t}" loading="lazy">`
-      :`<div class="ac-poster-placeholder" id="acposter-${i}">${f.e}</div>`;
+      :`<div class="ac-poster-placeholder" id="acposter-${i}"></div>`;
     return `<div class="autocomplete-item" data-idx="${i}" onmousedown="pickSuggestion('${f.t.replace(/'/g,"\\'")}')" onmouseenter="acActiveIdx=${i};highlightAcItem()">${posterHtml}<span class="ac-title">${highlighted}</span><span class="ac-year">${f.y}</span></div>`;
   }).join('');
   list.classList.add('open');
@@ -940,15 +1031,16 @@ document.addEventListener('click',function(e){if(!e.target.closest('.search-wrap
 
 async function searchFilm(){
   const query=document.getElementById('searchInput').value.trim();
-  if(!query)return;
+  if(!query){document.getElementById('searchInput').focus();return;}
+  closeSuggestions();
   showLoading('search');
-  const msgs=['Checking for scary bits…','Reading between the frames…','Consulting tiny-viewer experts…','Scanning for sad moments…'];
+  const msgs=['Checking for scary bits…','Looking for loud scenes…','Checking the scores…','Scanning for sad moments…'];
   let mi=0;
   const msgEl=document.getElementById('loadingMsg');
   const iv=setInterval(()=>{msgEl.textContent=msgs[++mi%msgs.length];},1800);
   try{
     const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'search',title:query})});
-    if(!res.ok){const e=await res.json().catch(()=>({}));throw new Error(e.error||`API error ${res.status}`);}
+    if(!res.ok){const e=await res.json().catch(()=>({}));throw apiError(res,e);}
     const data=await res.json();
     if(!data.text)throw new Error('Empty response from server');
     let film;try{film=JSON.parse(data.text.replace(/```json\n?|```/g,'').trim());}catch{throw new Error('Could not parse film data. Please try again.');}
@@ -959,11 +1051,10 @@ async function searchFilm(){
       const area=document.getElementById('resultsArea');
       document.getElementById('welcomeState').style.display='none';
       area.innerHTML=`
-        <div style="background:rgba(232,168,56,0.08);border:1.5px solid rgba(232,168,56,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
-          <div style="font-size:2.5rem;margin-bottom:1rem;">🎬</div>
-          <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--amber);margin-bottom:0.75rem;">Film not found</h3>
-          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:1.25rem;">${film.message||'We couldn\'t find that film. Please check the spelling and try again.'}</p>
-          <button onclick="resetAll()" style="background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
+        <div class="state-card" role="status">
+          <h3>We couldn't find that film</h3>
+          <p>${film.message||'Check the spelling, or try the full title (for example "Frozen II" rather than "Frozen 2").'}</p>
+          <div class="state-actions"><button class="btn-primary" onclick="resetAll();document.getElementById('searchInput').focus()">Search again</button></div>
         </div>`;
       return;
     }
@@ -973,21 +1064,23 @@ async function searchFilm(){
       clearInterval(iv);hideLoading();
       const area=document.getElementById('resultsArea');
       document.getElementById('welcomeState').style.display='none';
-      const warnings=(film.warning_tags||[]).map(t=>t.replace(/_/g,' ')).join(', ');
+      const warnings=(film.warning_tags||[]).map(t=>WARN_LABELS[t]).filter(Boolean).join(', ');
       area.innerHTML=`
         <div style="background:rgba(224,122,95,0.08);border:1.5px solid rgba(224,122,95,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
-          <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
-          <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} isn't recommended for toddlers or pre-schoolers</h3>
-          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">Our AI rates this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
+          
+          <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} needs caution for toddlers</h3>
+          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">${film.score_source==='checked'?'We rate':'Our AI rates'} this film ${film.toddler_safe_score}/5 for safety. Not recommended for under 5s.</p>
           ${warnings?`<p style="color:var(--coral);font-size:0.82rem;font-weight:500;">Concerns: ${warnings}</p>`:''}
-          <button onclick="resetAll()" style="margin-top:1.25rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
+          <button onclick="resetAll()" style="margin-top:1.25rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'Nunito',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
         </div>`;
       return;
     }
     clearInterval(iv);
+    setFilmUrl(film.title,film.slug);
     if(!allResults.find(r=>r.title.toLowerCase()===film.title.toLowerCase()))allResults.unshift(film);
     hideLoading();
-    renderResults(allResults,'Results');
+    renderResults(allResults,'Results',{wide:true});
+    const ra=document.getElementById('resultsArea');if(ra&&window.innerWidth<=600)ra.scrollIntoView({behavior:'smooth',block:'start'});
 
     // Fire secondary calls in background — don't await, non-blocking
     loadSimilarFilms(film);
@@ -995,7 +1088,7 @@ async function searchFilm(){
     trackSearch(film.title);
     if(typeof gtag!=='undefined') gtag('event','search_film',{film_title:film.title,safe_score:film.toddler_safe_score,stim_score:film.stimulation_score});
 
-  }catch(err){clearInterval(iv);hideLoading();showError(err.message||'Something went wrong.');}
+  }catch(err){clearInterval(iv);hideLoading();showError(err,{retry:searchFilm});}
 }
 
 async function loadSimilarFilms(film){
@@ -1021,7 +1114,7 @@ function renderSimilarFilms(titles){
   section.id='similarSection';
   section.className='similar-section';
   section.innerHTML=`
-    <span class="similar-label">🎬 You might also like</span>
+    <span class="similar-label">You might also like</span>
     <div class="similar-pills">
       ${titles.map(t=>`<button class="similar-pill" onclick="quickSearch('${t.replace(/'/g,"\\'")}')"><span>${t}</span><span class="pill-arrow">→</span></button>`).join('')}
     </div>`;
@@ -1051,7 +1144,7 @@ function renderCalmAlternative(film){
   section.className='calm-alt-section';
   const heading=document.createElement('div');
   heading.className='calm-alt-heading';
-  heading.textContent='🌿 Looking for something calmer?';
+  heading.textContent='Looking for something calmer?';
   const grid=document.createElement('div');
   grid.className='results-grid';
   grid.appendChild(buildCard(film,0));
@@ -1064,79 +1157,114 @@ function renderCalmAlternative(film){
 const POS_LABELS={happy_ending:'Happy ending',friendship:'Friendship',educational:'Educational',funny:'Funny',moral_lesson:'Moral lesson',gentle_pace:'Gentle pace',music_songs:'Music & songs',animals:'Animals',adventure:'Adventure',nature:'Nature',magic:'Magic & fantasy',short:'Under 60 mins'};
 const WARN_LABELS={death_of_parent:'Parent death',death_of_pet:'Pet death',scary_villain:'Scary villain',loud_intense:'Loud/intense scenes',sad_ending:'Sad ending',separation_anxiety:'Separation themes',nightmares:'Nightmare potential',animal_peril:'Animal in peril',conflict:'Lots of conflict',loud_music:'Jarring music'};
 
-function renderResults(films,heading){
+function renderResults(films,heading,opts){
   const area=document.getElementById('resultsArea');
   document.getElementById('welcomeState').style.display='none';
-  area.innerHTML=`<div class="section-heading">${heading}</div><div class="results-grid" id="resultsGrid"></div>`;
+  // Search results use the wide two-column card on desktop; Discover keeps the grid.
+  area.innerHTML=`<div class="section-heading">${heading}</div><div class="results-grid${opts&&opts.wide?' wide':''}" id="resultsGrid"></div>`;
   const grid=document.getElementById('resultsGrid');
   films.forEach((film,i)=>{grid.appendChild(buildCard(film,i));loadVoteCounts(film.title);});
   updateWatchlistCount();
 }
 
-function buildCard(film,delay){
+function scoreMeter(kind,n){
+  n=Math.max(1,Math.min(5,Number(n)||0));
+  const isStim=kind==='stim';
+  const tone=isStim?(n<=2?'calm':n===3?'mid':'busy'):(n>=4?'calm':n===3?'mid':'busy');
+  const word=isStim
+    ?(n<=2?'Calm and gentle':n===3?'Moderate pace':n===4?'High energy':'Very intense')
+    :(n>=4?'Very safe':n===3?'Generally safe':n===2?'Some concerns':'Not recommended');
+  const name=isStim?'Stimulation':'Safety';
+  const hint=isStim?'1 calm · 5 very busy':'1 not suitable · 5 very safe';
+  const segs=Array.from({length:5},(_,i)=>`<span class="${i<n?'on':''}"></span>`).join('');
+  return `<div class="meter" role="img" aria-label="${name} ${n} out of 5: ${word}. ${isStim?'Lower is calmer.':'Higher is safer.'}">
+    <div class="meter-top" aria-hidden="true"><span class="meter-name">${name}</span><span class="meter-num">${n}/5</span></div>
+    <div class="meter-bar ${tone}${isStim?' stim':''}" aria-hidden="true">${segs}</div>
+    <div class="meter-word ${tone}${isStim?' stim':''}" aria-hidden="true">${word}</div>
+    <div class="meter-hint" aria-hidden="true">${hint}</div>
+  </div>`;
+}
+
+function filmSlug(title){return title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
+
+function buildCard(film,delay,opts){
+  opts=opts||{};
   const card=document.createElement('div');
   card.className='film-card';
   card.style.animationDelay=(delay*0.08)+'s';
   const isSaved=watchlist.some(w=>w.title===film.title);
-  const vCls=film.verdict==='great'?'verdict-great':film.verdict==='good'?'verdict-good':'verdict-caution';
-  const vEmoji=film.verdict==='great'?'✅':film.verdict==='good'?'👍':'⚠️';
-  const vText=film.verdict==='great'?'Great for toddlers':film.verdict==='good'?'Suitable':'Parental caution';
-  const stars=Array.from({length:5},(_,i)=>`<svg class="safe-star ${i<film.toddler_safe_score?'':'empty'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
-  const stimStars=Array.from({length:5},(_,i)=>`<svg class="stim-star ${i<film.stimulation_score?'':'empty'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
-  const stimDisclaimer=film.stimulation_score>=4?`<div class="stim-disclaimer high">⚡ High stimulation — bright colours, fast scene changes. May be overwhelming for sensitive or very young toddlers.</div>`:film.stimulation_score<=2?`<div class="stim-disclaimer low">🌿 Low stimulation — calm visuals and gentle pacing. Great for sensitive or younger toddlers.</div>`:'';
-  const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">✨ ${POS_LABELS[t]||t}</span>`).join('');
-  const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">⚠️ ${WARN_LABELS[t]||t}</span>`).join('');
+  // Verdict, colour and age all come from the server's one rule
+  // (src/film-rules.js), e.g. "Watch together · from 4+".
+  const safeN=Math.round(Number(film.toddler_safe_score))||0;
+  const vKey=film.verdict||(safeN>=4?'great':safeN===3?'good':'caution');
+  const vCls='verdict-'+vKey;
+  const vText=film.badge||{great:'Suitable',good:'Watch together',caution:'Caution'}[vKey];
+  const ageWarn=film.age_warning||'';
+  const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">${POS_LABELS[t]||t}</span>`).join('');
+  const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">${WARN_LABELS[t]||t}</span>`).join('');
   const wlData=JSON.stringify({title:film.title,year:film.year,verdict:film.verdict,emoji:film.emoji}).replace(/"/g,'&quot;');
+  const safeTitle=film.title.replace(/'/g,"\\'");
   const posterContent=film.poster_url
-    ?`<img loading="lazy" src="${film.poster_url}" alt="${film.title.replace(/"/g,'&quot;')}" loading="lazy">`
-    :(film.emoji||'🎬');
+    ?`<img loading="lazy" src="${film.poster_url}" alt="">`
+    :`<span aria-hidden="true"></span>`;
+  const titleHtml=opts.example
+    ?`<div class="card-title">${film.title}</div>`
+    :`<a class="card-title" style="display:block;text-decoration:none" href="/film/${film.slug||filmSlug(film.title)}">${film.title}</a>`;
+  const actions=opts.example
+    ?`<div class="card-actions"><button class="btn-primary" onclick="quickSearch('${safeTitle}')">Check ${film.title} now</button></div>`
+    :`<div class="card-actions">
+        <button class="btn-primary ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'In your list':'Add to my list'}</button>
+        <button class="btn-icon" aria-label="Share ${film.title.replace(/"/g,'&quot;')} on Facebook" onclick="shareFilmFacebook('${safeTitle}','${film.slug||''}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></button>
+        <div class="vote-row" id="votes-${film.title.replace(/[^a-z0-9]/gi,'_')}">
+          <span class="vote-label">Do these scores look right?</span>
+          <button class="vote-btn" aria-label="Yes, the scores look right" onclick="castVote(this,'${safeTitle}','up')">Yes <span class="vote-count-up"></span></button>
+          <button class="vote-btn" aria-label="No, the scores look wrong" onclick="castVote(this,'${safeTitle}','down')">No <span class="vote-count-down"></span></button>
+        </div>
+      </div>`;
   card.innerHTML=`
     <div class="card-header">
       <div class="card-poster">${posterContent}</div>
       <div class="card-meta">
-        <div class="card-title" style="cursor:pointer" onclick="location.href='/film/${film.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}'">${film.title}</div>
+        ${titleHtml}
         <div class="card-year">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
-        <div class="safe-score"><span class="safe-label">Safe score</span><div class="safe-stars">${stars}</div></div>
-        <div class="stim-score"><span class="stim-label">Stimulation</span><div class="stim-stars">${stimStars}</div></div>
-        <span class="safe-verdict ${vCls}">${vEmoji} ${vText}</span>
-        <button class="add-watchlist-btn ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'⭐ In your list':'+ Add to list'}</button>
-        <button class="add-watchlist-btn" style="margin-top:0.4rem;color:#1877F2;border-color:rgba(24,119,242,0.3);display:flex;align-items:center;justify-content:center;gap:0.4rem;" onclick="shareFilmFacebook('${film.title.replace(/'/g,"\\'")}')">\n          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>\n          Share on Facebook\n        </button>
-        <div class="vote-row" id="votes-${film.title.replace(/[^a-z0-9]/gi,'_')}">
-          <span class="vote-label">Agree with rating?</span>
-          <button class="vote-btn" onclick="castVote(this,'${film.title.replace(/'/g,"\\'")}','up')">👍 <span class="vote-count-up"></span></button>
-          <button class="vote-btn" onclick="castVote(this,'${film.title.replace(/'/g,"\\'")}','down')">👎 <span class="vote-count-down"></span></button>
-        </div>
+        <span class="safe-verdict ${vCls}">${vText}</span>${ageWarn?`<div class="age-warn">${ageWarn}</div>`:''}
       </div>
     </div>
+    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}${opts.example?'':`<a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score">${film.score_source==='checked'?'✓ Checked score'+(film.bbfc?' · BBFC '+film.bbfc:''):'AI estimate · how we score'}</a>`}</div>
     <div class="card-body">
-      <p class="card-summary">${film.summary}</p>
-      ${stimDisclaimer}
-      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section"><span class="streaming-label">📺 Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(platformLink).join(' · ')}</span></div>`:''}
+      ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:`<p class="no-worries">No major worries flagged for under-6s.</p>`}
+      ${film.parent_note?`<div class="parent-note" style="margin:0 0 1rem"><div class="parent-note-label">Parent note</div>${film.parent_note}</div>`:''}
+      ${film.why_recommended?`<div class="why-note" style="margin:0 0 1rem"><div class="why-label">Why we picked this</div>${film.why_recommended}</div>`:''}
+      ${film.summary?`<p class="card-summary">${film.summary}</p>`:''}
       ${posTags?`<div class="tags-section"><div class="tags-heading">What's great</div><div class="tags-row">${posTags}</div></div>`:''}
-      ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:''}
-      ${film.parent_note?`<div class="parent-note"><div class="parent-note-label">🎓 Parent note</div>${film.parent_note}</div>`:''}
-      ${film.why_recommended?`<div class="why-note"><div class="why-label">🎯 Why we picked this</div>${film.why_recommended}</div>`:''}
-    </div>`;
+      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section" style="margin:0.75rem 0 0"><span class="streaming-label">Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(p=>platformLink(p,film)).join(' · ')}</span></div>`:''}
+    </div>
+    ${actions}`;
   return card;
 }
 
 function toggleWatchlist(btn,filmData){
   const film=typeof filmData==='string'?JSON.parse(filmData):filmData;
   const idx=watchlist.findIndex(w=>w.title===film.title);
-  if(idx>-1){watchlist.splice(idx,1);btn.textContent='+ Add to list';btn.classList.remove('saved');}
-  else{watchlist.push(film);btn.textContent='⭐ In your list';btn.classList.add('saved');}
+  if(idx>-1){watchlist.splice(idx,1);btn.textContent='Add to my list';btn.classList.remove('saved');}
+  else{watchlist.push(film);btn.textContent='In your list';btn.classList.add('saved');}
   localStorage.setItem('ls_watchlist',JSON.stringify(watchlist));
   updateWatchlistCount();
 }
 
-function updateWatchlistCount(){document.getElementById('watchlistCount').textContent=watchlist.length;}
+function updateWatchlistCount(){document.getElementById('watchlistCount').textContent=watchlist.length;const c=document.getElementById('lsTabCount');if(c){c.textContent=watchlist.length||'';c.classList.toggle('has',watchlist.length>0);}}
 
 function openWatchlist(){
   document.getElementById('watchlistContent').innerHTML=watchlist.length===0
-    ?'<div class="watchlist-empty">Your list is empty. Search or discover films and add them here!</div>'
-    :watchlist.map((item,i)=>`<div class="watchlist-item"><div><div class="watchlist-item-title">${item.emoji||'🎬'} ${item.title}</div><div class="watchlist-item-year">${item.year||''}</div></div><button class="remove-btn" data-idx="${i}" onclick="removeFromWatchlistByIndex(this.dataset.idx)">Remove</button></div>`).join('');
-  document.getElementById('watchlistModal').classList.add('open');
+    ?'<div class="watchlist-empty"><p>Your list is empty. Tap "Add to my list" on any film to save it for later.</p><button class="btn-primary" onclick="closeWatchlist();document.getElementById(\'searchInput\').focus()">Find a film</button></div>'
+    :watchlist.map((item,i)=>`<div class="watchlist-item"><div><div class="watchlist-item-title">${item.title}</div><div class="watchlist-item-year">${item.year||''}</div></div><button class="remove-btn" data-idx="${i}" onclick="removeFromWatchlistByIndex(this.dataset.idx)">Remove</button></div>`).join('');
+  if(lastRemoved){const bar=document.createElement('div');bar.className='undo-bar';bar.innerHTML=`<span>Removed ${lastRemoved.item.title}</span><button onclick="undoRemove()">Undo</button>`;document.getElementById('watchlistContent').prepend(bar);}
+  const m=document.getElementById('watchlistModal');
+  if(!m.classList.contains('open')){lastFocus=document.activeElement;m.classList.add('open');m.querySelector('.modal-close').focus();}
 }
+let lastFocus=null,lastRemoved=null;
+function undoRemove(){if(!lastRemoved)return;watchlist.splice(lastRemoved.idx,0,lastRemoved.item);lastRemoved=null;localStorage.setItem('ls_watchlist',JSON.stringify(watchlist));updateWatchlistCount();openWatchlist();}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.getElementById('watchlistModal').classList.contains('open'))closeWatchlist();});
 
 function removeFromWatchlist(title){
   watchlist=watchlist.filter(w=>w.title!==title);
@@ -1145,12 +1273,13 @@ function removeFromWatchlist(title){
 }
 
 function removeFromWatchlistByIndex(idx){
-  watchlist.splice(Number(idx),1);
+  const item=watchlist.splice(Number(idx),1)[0];
+  lastRemoved=item?{item,idx:Number(idx)}:null;
   localStorage.setItem('ls_watchlist',JSON.stringify(watchlist));
   updateWatchlistCount();openWatchlist();
 }
 
-function closeWatchlist(){document.getElementById('watchlistModal').classList.remove('open');}
+function closeWatchlist(){document.getElementById('watchlistModal').classList.remove('open');lastRemoved=null;if(lastFocus&&lastFocus.focus)lastFocus.focus();}
 
 function showLoading(mode){
   document.getElementById('welcomeState').style.display='none';
@@ -1164,16 +1293,33 @@ function showLoading(mode){
 function hideLoading(){
   document.getElementById('loadingState').classList.remove('active');
   document.getElementById('searchBtn').disabled=false;
-  document.getElementById('searchBtn').textContent='Analyse';
+  document.getElementById('searchBtn').textContent='Check it';
   document.getElementById('discoverBtn').disabled=false;
 }
 
-function showError(msg){
-  document.getElementById('errorState').innerHTML=`<div class="error-card"><p>😕 ${msg}</p></div>`;
+
+function friendlyError(err){
+  if(!navigator.onLine||err instanceof TypeError) return {title:"You're offline",msg:"We couldn't reach Little Screen. Your search is still in the box, so try again when you're connected."};
+  if(err.status===429) return {title:'Lots of parents searching right now',msg:'Give it a few seconds, then try again.'};
+  if(err.status>=500||/parse|Empty response/i.test(err.message||'')) return {title:"We couldn't check that film just now",msg:'Our film checker had a hiccup. Your search is still in the box, so try again in a moment.'};
+  return {title:'Something went wrong',msg:err.message||'Please try again.'};
+}
+function showError(errOrMsg,opts){
+  opts=opts||{};
+  const e=typeof errOrMsg==='string'?{title:opts.title||'Something went wrong',msg:errOrMsg}:friendlyError(errOrMsg);
+  const retry=opts.retry?`<button class="btn-primary" id="retryBtn">Try again</button>`:'';
+  const extra=opts.extra||'';
+  document.getElementById('errorState').innerHTML=`<div class="state-card is-error" role="alert"><h3>${e.title}</h3><p>${e.msg}</p>${retry||extra?`<div class="state-actions">${retry}${extra}</div>`:''}</div>`;
+  if(opts.retry){document.getElementById('retryBtn').addEventListener('click',opts.retry);}
+  if(window.innerWidth<=600)document.getElementById('errorState').scrollIntoView({behavior:'smooth',block:'center'});
   if(allResults.length===0)document.getElementById('welcomeState').style.display='block';
 }
+function apiError(res,e){const x=new Error(e&&e.error||`API error ${res.status}`);x.status=res.status;return x;}
+window.addEventListener('offline',()=>{document.getElementById('offlineBanner').hidden=false;});
+window.addEventListener('online',()=>{document.getElementById('offlineBanner').hidden=true;});
 
 function resetAll(){
+  if(location.pathname.startsWith('/film/')) history.pushState({},'','/');
   document.getElementById('searchInput').value='';
   allResults=[];
   document.getElementById('resultsArea').innerHTML='';
@@ -1236,72 +1382,83 @@ function pickStar(val){
   document.querySelectorAll('.star-pick').forEach((s,i)=>s.classList.toggle('selected',i<val));
 }
 
+// Reviews only appear once there are at least 5 recent approved ones (the API
+// returns an empty list until then), so an empty or thin section never shows.
 async function loadReviews(){
   try{
     const res=await fetch('/api/reviews');
     if(!res.ok)return;
     const reviews=await res.json();
     const container=document.getElementById('reviewCards');
-    if(!container||!reviews.length)return;
+    if(!container||!Array.isArray(reviews)||reviews.length<5)return;
+    const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    document.getElementById('reviewsHeading').hidden=false;
     container.innerHTML=reviews.slice(0,4).map(r=>`
       <div class="review-card">
-        <div class="review-stars">${'⭐'.repeat(r.stars)}</div>
-        <div class="review-text">"${r.text}"</div>
-        <div class="review-author">— ${r.name} · ${r.date}</div>
+        <div class="review-stars" aria-label="${r.stars} out of 5">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div>
+        <div class="review-text">"${esc(r.text)}"</div>
+        <div class="review-author">${esc(r.name)}, ${esc(r.date)}</div>
       </div>`).join('');
   }catch{/* fail silently */}
 }
 
+// Turnstile (spam check) loads only when someone starts a review.
+let tsToken='';
+function startTurnstile(){
+  const box=document.getElementById('reviewTurnstile');
+  const key=(document.querySelector('meta[name="turnstile-site-key"]')||{}).content;
+  if(!box||!key||box.dataset.started)return;
+  box.dataset.started='1';
+  window.onTurnstileLoad=function(){
+    turnstile.render(box,{sitekey:key,size:'flexible',callback:t=>{tsToken=t;},'expired-callback':()=>{tsToken='';},'error-callback':()=>{tsToken='';}});
+  };
+  const sc=document.createElement('script');
+  sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+  sc.async=true;document.head.appendChild(sc);
+}
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#reviewForm'))startTurnstile();});
+
 async function submitReview(){
-  if(!selectedStars){alert('Please pick a star rating first.');return;}
+  const msg=document.getElementById('reviewMsg');
+  const btn=document.querySelector('#reviewForm .review-submit');
+  const say=(t,cls)=>{msg.textContent=t;msg.className='form-msg '+(cls||'');};
+  if(!selectedStars){say('Pick a star rating first.','err');document.querySelector('.star-pick').focus();return;}
   const text=document.getElementById('reviewText').value.trim();
-  if(text.length<10){alert('Please write a little more — minimum 10 characters.');return;}
+  if(text.length<10){say('Write a little more: at least 10 characters.','err');document.getElementById('reviewText').focus();return;}
   const name=document.getElementById('reviewName').value.trim();
+  btn.disabled=true;btn.textContent='Sending…';say('');
   try{
     const res=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({stars:selectedStars,text,name})});
-    if(res.ok){
-      document.getElementById('reviewForm').querySelector('button').style.display='none';
-      document.getElementById('reviewThanks').style.display='block';
-    }
-  }catch{alert('Something went wrong — please try again.');}
+      body:JSON.stringify({stars:selectedStars,text,name,turnstileToken:tsToken})});
+    if(!res.ok)throw apiError(res,await res.json().catch(()=>({})));
+    btn.style.display='none';
+    document.getElementById('reviewThanks').style.display='block';
+  }catch(err){
+    btn.disabled=false;btn.textContent='Submit review';
+    if(window.turnstile){try{turnstile.reset('#reviewTurnstile');}catch{}tsToken='';}
+    if(err.status===403){say('Please tick the check box above the button, then send again.','err');return;}
+    say(err.status===429?"You've sent a few reviews already. Try again later.":"Couldn't send your review. Your text is still here, so try again.",'err');
+  }
 }
 
-// ── UNIQUE VISITOR COUNTER (cookieless, localStorage) ──
-(async function(){
-  try{
-    const visitedKey='ls_unique_visited';
-    const alreadyVisited=localStorage.getItem(visitedKey);
-    let count;
-    if(!alreadyVisited){
-      localStorage.setItem(visitedKey,'1');
-      const res=await fetch('/api/visits',{method:'POST'});
-      const data=await res.json();
-      count=data.count;
-    } else {
-      const res=await fetch('/api/visits');
-      const data=await res.json();
-      count=data.count;
-    }
-    const el=document.getElementById('visitCounter');
-    if(count) el.querySelector('.visit-text').textContent=count.toLocaleString()+' little screens lit up';
-    else el.style.display='none';
-  }catch{
-    document.getElementById('visitCounter').style.display='none';
-  }
-})();
 
-function shareFilmFacebook(title){
-  const text='I just checked "'+title+'" on Little Screen — the AI film guide for parents of toddlers 🎬\n\nhttps://littlescreen.app';
-  
-  // Try Web Share API first (works on mobile)
-  if(navigator.share){
-    navigator.share({title:'Little Screen',text:text}).catch(()=>{});
-  } else {
-    // Fallback: Open Facebook with pre-filled text
-    const fbUrl='https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent('https://littlescreen.app?film='+encodeURIComponent(title));
-    window.open(fbUrl,'_blank','width=600,height=400,noopener,noreferrer');
-  }
+
+// Each searched film gets its own address (/film/<slug>), which is also a
+// server-rendered page with its own title, description and poster preview.
+function filmUrl(title,slug){return 'https://littlescreen.app/film/'+(slug||filmSlug(title));}
+function setFilmUrl(title,slug){
+  const path='/film/'+(slug||filmSlug(title));
+  if(location.pathname===path) return;
+  history.pushState({film:title},'',path);
+  // Single-page navigation: tell GA4 about the new address.
+  if(typeof gtag!=='undefined') gtag('event','page_view',{page_location:location.href,page_title:title+' | Little Screen'});
+}
+window.addEventListener('popstate',()=>{ if(location.pathname==='/'||location.pathname==='') resetAll(); else location.reload(); });
+
+function shareFilmFacebook(title,slug){
+  const url=filmUrl(title,slug);
+  if(typeof gtag!=='undefined') gtag('event','share',{method:'facebook',item_id:slug||filmSlug(title)});
+  window.open('https://www.facebook.com/sharer/sharer.php?u='+encodeURIComponent(url),'_blank','width=600,height=500,noopener,noreferrer');
 }
 
 async function trackSearch(title){
@@ -1326,6 +1483,48 @@ if ('serviceWorker' in navigator) {
   var p=new URLSearchParams(window.location.search);
   var q=p.get('q')||p.get('search');
   if(q){ quickSearch(q); }
+  if(p.get('list')){ openWatchlist(); }
+  if(typeof syncPressed==='function') syncPressed();
+  var ex=document.getElementById('exampleCard');
+  // The example is Paddington's real stored record, the same one its film page
+  // and a search use, so the homepage can never show different scores or tags.
+  if(ex){
+    fetch('/api/film?slug=paddington').then(r=>r.ok?r.json():null).then(f=>{
+      if(f&&f.toddler_safe_score) ex.appendChild(buildCard(f,0,{example:true}));
+      else document.querySelector('.example-label').hidden=true;
+    }).catch(()=>{document.querySelector('.example-label').hidden=true;});
+  }
+})();
+</script>
+<!-- Mobile tab bar (shared across static pages) -->
+<style>
+  .ls-tabbar { display:none; }
+  @media (max-width:600px) {
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(251,245,234,0.97); border-top:1px solid #E9DFCC; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#4A4660; font-family:'Nunito',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
+    .ls-tabbar [aria-current="page"] { color:#9A4F16; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#9A4F16; color:#FBF5EA; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar .ls-count.has { display:flex; }
+    body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+<nav class="ls-tabbar" aria-label="Main">
+  <a href="/" data-tab="/"><span class="ls-ico" aria-hidden="true">🔍</span>Search</a>
+  <a href="/top10" data-tab="/top10"><span class="ls-ico" aria-hidden="true">🏆</span>Top 10</a>
+  <a href="/cinema" data-tab="/cinema"><span class="ls-ico" aria-hidden="true">🎟️</span>Cinema</a>
+  <a href="/stimulation" data-tab="/stimulation"><span class="ls-ico" aria-hidden="true">🌿</span>Guide</a>
+  <a href="/?list=1" data-tab="list" id="lsTabList"><span class="ls-ico" aria-hidden="true">⭐</span>My list<span class="ls-count" id="lsTabCount"></span></a>
+</nav>
+<script>
+(function(){
+  var path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+  document.querySelectorAll('.ls-tabbar [data-tab]').forEach(function(a){ if(a.getAttribute('data-tab')===path) a.setAttribute('aria-current','page'); });
+  try{ var n=JSON.parse(localStorage.getItem('ls_watchlist')||'[]').length; var c=document.getElementById('lsTabCount'); if(n){c.textContent=n;c.classList.add('has');} }catch(e){}
+  if(path==='/' && typeof openWatchlist==='function'){
+    var l=document.getElementById('lsTabList');
+    l.addEventListener('click',function(e){e.preventDefault();openWatchlist();});
+  }
 })();
 </script>
 </body>

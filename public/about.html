@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0d1b2a">
-<title>About Little Screen — AI Film Safety Ratings for Toddlers & Pre-Schoolers Explained</title>
-<meta name="description" content="Little Screen uses AI to rate every film for toddlers and pre-schoolers aged 0–6. Find out how the Safe Score, Stimulation Score, and content warnings work — and why parents trust us.">
+<meta name="theme-color" content="#FBF5EA">
+<title>About Little Screen: how our film scores work</title>
+<meta name="description" content="Little Screen uses AI to rate every film for toddlers and pre-schoolers aged 0–6. Find out how the Safety and Stimulation scores and the content warnings work.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap"></noscript>
 
   <script>
     (function () {
@@ -39,14 +39,14 @@
   </script>
 <style>
   :root {
-    --navy:#0d1b2a;--navy-mid:#162336;--navy-light:#1e3150;
-    --cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;
-    --coral:#e07a5f;--mint:#81b29a;--mint-light:#a8cbb8;
-    --text-light:#c8d8e8;--text-muted:#7a9ab5;
-    --card-bg:#162336;--card-border:#1e3a5f;
+    --navy:#FBF5EA;--navy-mid:#FFFFFF;--navy-light:#F4ECDD;
+    --cream:#2E2A3F;--amber:#9A4F16;--amber-light:#EE9A55;
+    --coral:#B5452F;--mint:#3F6B4F;--mint-light:#3F6B4F;
+    --text-light:#4A4660;--text-muted:#5C5870;
+    --card-bg:#FFFFFF;--card-border:#E9DFCC;
   }
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+  body{background:var(--navy);color:var(--cream);font-family:'Nunito',sans-serif;font-weight:300;min-height:100vh;}
   header{background:var(--navy);border-bottom:1px solid var(--card-border);padding:0 2rem;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;height:64px;}
   .logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--amber);letter-spacing:-0.02em;text-decoration:none;display:flex;align-items:center;gap:0.3rem;}
   .logo .dot{color:var(--coral);}
@@ -97,66 +97,67 @@
 </header>
 
 <div class="main">
-  <h1>How <em>Little Screen</em> works</h1>
-  <p class="intro">Little Screen is a free AI-powered film guide built for parents of toddlers and pre-schoolers. Before you press play, we tell you exactly what's in a film — and whether it's right for your little one.</p>
+  <h1>How Little Screen works</h1>
+  <p class="intro">Little Screen is a free film guide for parents of toddlers and pre-schoolers. For any film it tells you how scary it is, how fast and loud it is, and the youngest age we'd suggest.</p>
 
   <div class="section">
-    <h2>🤖 How the analysis works</h2>
-    <p>When you search for a film or use Discover by Mood, Little Screen uses a large language model to analyse the film from a parent's perspective. The AI has been trained on a vast amount of information about films, and we prompt it specifically to consider content through the eyes of a parent of a 0–6 year old.</p>
-    <p>We then enrich every result with verified data from <strong>The Movie Database (TMDB)</strong> — so runtimes, poster images, and UK streaming availability are accurate rather than estimated.</p>
+    <h2>How it works</h2>
+    <p>For 50 popular films, we set both scores ourselves, starting from the BBFC's advice, and explain each one on the film's page. For any other film, an AI model scores it against the same rules, and the page says so. The AI only writes the scores and a short summary; the label you see (Suitable, Watch together or Caution) and the suggested age are worked out from the Safety score by fixed rules.</p>
+    <p>Running times, posters and UK streaming services come from <strong>The Movie Database (TMDB)</strong>, not from the AI.</p>
   </div>
 
   <div class="section">
-    <h2>⭐ Understanding the Safe Score</h2>
+    <h2>The Safety score</h2>
     <div class="score-card">
-      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Great for toddlers</strong> — Gentle, age-appropriate, minimal concerns. Ideal for independent viewing.</div></div>
-      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>Great</strong> — Very suitable with minor things to be aware of. The vast majority of toddler-friendly films land here.</div></div>
-      <div class="score-row"><div class="score-badge">3</div><div class="score-desc"><strong>Good</strong> — Generally suitable but worth watching alongside younger or more sensitive children.</div></div>
-      <div class="score-row"><div class="score-badge">2</div><div class="score-desc"><strong>Caution</strong> — Some content parents should be aware of. May be fine for older pre-schoolers but not younger toddlers.</div></div>
-      <div class="score-row"><div class="score-badge">1</div><div class="score-desc"><strong>Caution</strong> — Significant concerns for this age group. Best watched with a parent present.</div></div>
+      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Suitable.</strong> Nothing likely to upset a toddler. (The Gruffalo, Room on the Broom)</div></div>
+      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>Suitable.</strong> Brief, quickly resolved peril or a sad moment. Most gentle films for young children score 4. (Paddington 2, Toy Story 2)</div></div>
+      <div class="score-row"><div class="score-badge">3</div><div class="score-desc"><strong>Watch together.</strong> A frightening villain, a death, or a tense scene. Fine for many children with an adult beside them. (Frozen, Finding Nemo)</div></div>
+      <div class="score-row"><div class="score-badge">2</div><div class="score-desc"><strong>Caution. Not recommended for under 5s.</strong> Sustained peril or an upsetting death on screen. (The Lion King, Tangled)</div></div>
+      <div class="score-row"><div class="score-badge">1</div><div class="score-desc"><strong>Caution. Not recommended for under 5s.</strong> Not suitable for this age group.</div></div>
     </div>
   </div>
 
   <div class="section">
-    <h2>⚡ Understanding the Stimulation Score</h2>
-    <p>The Stimulation Score measures how visually and aurally intense a film is — fast cuts, loud music, bright flashing colours, and high-energy scenes. This matters because high-stimulation content before nap or bedtime can make settling harder, and very young or sensory-sensitive children can find it overwhelming.</p>
+    <h2>The Stimulation score</h2>
+    <p>The Stimulation score is about how a film feels to watch: how often it cuts, how loud it is, how bright and busy the picture is. Many parents find busy films harder to settle after, especially near bedtime. <a href="/stimulation">What the research says</a>.</p>
     <div class="score-card">
-      <div class="score-row"><div class="score-badge mint">1</div><div class="score-desc"><strong>Very calm</strong> — Extremely slow pace, minimal scene changes. (e.g. In the Night Garden, Miffy)</div></div>
-      <div class="score-row"><div class="score-badge mint">2</div><div class="score-desc"><strong>Gentle</strong> — Slow to moderate pace, calm visuals. (e.g. My Neighbour Totoro, Winnie the Pooh, Paddington)</div></div>
-      <div class="score-row"><div class="score-badge mint">3</div><div class="score-desc"><strong>Moderate</strong> — Some action but not overwhelming. (e.g. Finding Nemo, Shaun the Sheep, Peter Rabbit)</div></div>
-      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>High</strong> — Fast cuts, bright colours, loud music, high energy. (e.g. Paw Patrol, Trolls, Minions, Cars)</div></div>
-      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Very high</strong> — Very intense, very loud, overwhelming for young children.</div></div>
+      <div class="score-row"><div class="score-badge mint">1</div><div class="score-desc"><strong>Very calm.</strong> Slow, few cuts, soft sound. (My Neighbour Totoro, Winnie the Pooh)</div></div>
+      <div class="score-row"><div class="score-badge mint">2</div><div class="score-desc"><strong>Gentle.</strong> Steady pace with short busy moments. (Paddington 2, Finding Nemo, Shaun the Sheep Movie)</div></div>
+      <div class="score-row"><div class="score-badge mint">3</div><div class="score-desc"><strong>Moderate.</strong> Loud set pieces balanced by quiet scenes. (Frozen, Toy Story, Coco)</div></div>
+      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>High energy.</strong> Frequent action, fast cuts, loud music. (PAW Patrol: The Movie, Encanto, Sing)</div></div>
+      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Very intense.</strong> Near-constant action or music, very fast cuts. (Trolls, The Super Mario Bros. Movie)</div></div>
     </div>
-    <div class="example-box"><p><strong>Tip:</strong> Use the 🌿 Low Stimulation filter in Discover by Mood to find only score 1–2 films — ideal for wind-down time or very young toddlers.</p></div>
+    <p style="margin-top:0.75rem"><a href="/how-we-score">Full scoring rules and the 50 films we've checked</a></p>
+    <div class="example-box"><p><strong>Tip:</strong> Use the Low stimulation filter in Discover by Mood to see only films that score 1 or 2.</p></div>
   </div>
 
   <div class="section">
-    <h2>❓ Frequently asked questions</h2>
+    <h2>Questions parents ask</h2>
     <div class="faq-item">
       <div class="faq-q">Is Little Screen free to use?</div>
-      <div class="faq-a">Yes, completely free. We may earn a small commission if you click through to a streaming platform and sign up — this doesn't affect our recommendations.</div>
+      <div class="faq-a">Yes, completely free. Some streaming links may earn us a small commission. That never changes a score.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">How accurate are the scores?</div>
-      <div class="faq-a">The AI is very good at assessing films it has detailed knowledge of — particularly well-known titles. For more obscure films it may have less information. We always recommend reading the Parent Note and Heads Up tags alongside the scores. If you think a score is wrong, use the thumbs up/down to let us know.</div>
+      <div class="faq-a">Checked scores are our own judgement against published rules. AI estimates are less reliable, especially for lesser-known films, so read the parent note and the warnings too. If a score looks wrong, tell us with the buttons on the film's page.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">Are streaming platform listings accurate?</div>
-      <div class="faq-a">Platform availability is sourced from TMDB's watch provider data for the UK. Catalogues change frequently — always check the platform directly before settling the kids down.</div>
+      <div class="faq-a">Platform availability is sourced from TMDB's watch provider data for the UK. Catalogues change often, so check the service before you settle down.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">What age range is Little Screen designed for?</div>
-      <div class="faq-a">Primarily 0–6 years — babies, toddlers, and pre-schoolers. Use the age filter in Discover by Mood to get results tuned for your child's specific age group.</div>
+      <div class="faq-a">Babies to six-year-olds. Use the age filter in Discover by mood to narrow it down.</div>
     </div>
     <div class="faq-item">
       <div class="faq-q">Can I suggest a film that's not in the search?</div>
-      <div class="faq-a">You can search for any film title — if it's not in our predictive list, just type it and hit Analyse. The AI will look it up for you.</div>
+      <div class="faq-a">Yes. Type any title, even if it isn't suggested, and press Search.</div>
     </div>
   </div>
 </div>
 
 <footer>
-  <p>🎬 <a href="/">Little Screen</a> — Films your little one will love · <a href="/">Back to search</a></p>
+  <p><a href="/">Little Screen</a>: a film guide for parents of toddlers and pre-schoolers · <a href="/stimulation">Stimulation guide</a> · <a href="/privacy">Privacy</a></p>
 </footer>
 
 <script>
@@ -167,5 +168,36 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
+<!-- Mobile tab bar (shared across static pages) -->
+<style>
+  .ls-tabbar { display:none; }
+  @media (max-width:600px) {
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(251,245,234,0.97); border-top:1px solid #E9DFCC; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#4A4660; font-family:'Nunito',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
+    .ls-tabbar [aria-current="page"] { color:#9A4F16; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#9A4F16; color:#FBF5EA; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar .ls-count.has { display:flex; }
+    body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+<nav class="ls-tabbar" aria-label="Main">
+  <a href="/" data-tab="/"><span class="ls-ico" aria-hidden="true">🔍</span>Search</a>
+  <a href="/top10" data-tab="/top10"><span class="ls-ico" aria-hidden="true">🏆</span>Top 10</a>
+  <a href="/cinema" data-tab="/cinema"><span class="ls-ico" aria-hidden="true">🎟️</span>Cinema</a>
+  <a href="/stimulation" data-tab="/stimulation"><span class="ls-ico" aria-hidden="true">🌿</span>Guide</a>
+  <a href="/?list=1" data-tab="list" id="lsTabList"><span class="ls-ico" aria-hidden="true">⭐</span>My list<span class="ls-count" id="lsTabCount"></span></a>
+</nav>
+<script>
+(function(){
+  var path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+  document.querySelectorAll('.ls-tabbar [data-tab]').forEach(function(a){ if(a.getAttribute('data-tab')===path) a.setAttribute('aria-current','page'); });
+  try{ var n=JSON.parse(localStorage.getItem('ls_watchlist')||'[]').length; var c=document.getElementById('lsTabCount'); if(n){c.textContent=n;c.classList.add('has');} }catch(e){}
+  if(path==='/' && typeof openWatchlist==='function'){
+    var l=document.getElementById('lsTabList');
+    l.addEventListener('click',function(e){e.preventDefault();openWatchlist();});
+  }
+})();
+</script>
 </body>
 </html>

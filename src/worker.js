@@ -1,8 +1,19 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Little Screen – Cloudflare Worker
 // Static pages live in public/; this Worker runs first and falls back to them.
-// This Worker handles /api/*, /film/:slug, /admin, /privacy, /og-image.png and /favicon.ico.
+// This Worker handles /api/*, /film/:slug, /admin, /privacy, /how-we-score, /og-image.png and /favicon.ico.
+// Hand-checked scores live in src/fixed-scores.js and override the AI.
 // ─────────────────────────────────────────────────────────────────────────────
+
+import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
+import { applySiteChrome } from "./site-chrome.js";
+import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
+import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
+import { handleHowWeScore } from "./how-we-score.js";
+import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
+import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
+import { loadSeoFilms, displayTitle } from "./seo.js";
+import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
@@ -18,7 +29,7 @@ var ALLOWED_TMDB_SIZES = new Set(["w92","w154","w185","w300","w342","w500","w780
 
 var CACHE_TTL_MS     = 7 * 24 * 60 * 60 * 1_000;
 var CINEMA_CACHE_TTL = 60 * 60;
-var CINEMA_CACHE_KEY = "cinema:gb:now_playing";
+var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v4"; // v2: family genres only, synopsis-based scores
 
 var PROVIDER_NAME_MAP = {
   "Disney Plus":          "Disney+",
@@ -91,6 +102,7 @@ var RATE_LIMIT_CONFIG = {
   visits:  { max: 120, windowSecs: 60  },
   chat:    { max: 20,  windowSecs: 60  },
   searches:{ max: 10,  windowSecs: 60  },
+  scenes:  { max: 10,  windowSecs: 600 },
 };
 
 function getClientIP(request) {
@@ -257,8 +269,14 @@ async function generateGemini(env, prompt, opts = {}) {
     const res  = await fetch(url, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(opts.json ? { generationConfig: { responseMimeType: "application/json" } } : {}) }),
+      body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(opts.json || opts.schema ? { generationConfig: { responseMimeType: "application/json", ...(opts.schema ? { responseJsonSchema: opts.schema } : {}) } } : {}) }),
     });
+    if (!res.ok && res.status === 400 && opts.schema) {
+      // Model or API version doesn't accept the schema: fall back to plain JSON
+      // mode. normaliseFilm() still enforces the same rules on our side.
+      console.warn("[gemini] schema rejected, retrying without it");
+      return generateGemini(env, prompt, { json: true });
+    }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       console.error("[gemini] HTTP", res.status, body.slice(0, 600));
@@ -325,8 +343,8 @@ __name(enrichWithTMDB, "enrichWithTMDB");
 // built here on the server, so this endpoint can't be used as a general
 // AI proxy on our Gemini key.
 
-var CHAT_POSITIVE_TAGS = ["happy_ending","friendship","educational","funny","moral_lesson","gentle_pace","music_songs","animals","adventure","nature","magic","short"];
-var CHAT_WARNING_TAGS  = ["death_of_parent","death_of_pet","scary_villain","loud_intense","sad_ending","separation_anxiety","nightmares","animal_peril","conflict","loud_music"];
+var CHAT_POSITIVE_TAGS = Object.keys(POSITIVE_TAGS);
+var CHAT_WARNING_TAGS  = Object.keys(WARNING_TAGS);
 var CHAT_AGE_PROMPTS = {
   "0-2": "Target age: 0-2 years (babies/very young toddlers). Choose extremely simple, slow-paced films with minimal plot, repetitive elements, very gentle stimulation. Prioritise stimulation_score of 1-2.",
   "2-4": "Target age: 2-4 years (toddlers). Simple relatable stories, short runtime preferred, gentle pace. Avoid complex plots.",
@@ -336,13 +354,16 @@ var CHAT_AGE_PROMPTS = {
 var CHAT_TAG_LISTS =
   "Valid positive_tags: " + CHAT_POSITIVE_TAGS.join(", ") + "\n" +
   "Valid warning_tags: " + CHAT_WARNING_TAGS.join(", ");
-var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE — be accurate and honest, do not default to 3:
-1 = Extremely calm, minimal scene changes, slow pace (e.g. In the Night Garden, Miffy, Guess How Much I Love You)
-2 = Gentle and calm, slow to moderate pace (e.g. My Neighbour Totoro, Winnie the Pooh, The Gruffalo, Paddington)
-3 = Moderate pace, some action but not overwhelming (e.g. Finding Nemo, Shaun the Sheep, Peter Rabbit)
-4 = Fast cuts, bright colours, loud music, high energy (e.g. Paw Patrol, Trolls, Cocomelon, Minions, Cars)
-5 = Very intense, very fast cuts, very loud and overwhelming (e.g. Transformers, very action-heavy superhero films)`;
-var CHAT_FILM_SHAPE = '{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary. If stimulation_score is 4-5 add a disclaimer sentence warning parents the film has high visual/audio stimulation (bright colours, fast scene changes, loud music). If stimulation_score is 1-2 add a positive note that the film has a calm, gentle pace ideal for sensitive or younger toddlers.>","streaming_platforms":["<UK platform>"],"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}';
+var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE (pace, noise and visual intensity, not content). Be accurate and honest; do not default to 3. Anchors are films we have checked by hand:
+1 = Very calm: slow, few cuts, soft sound (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh (2011), In the Night Garden)
+2 = Gentle: steady pace, short busy moments (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie, WALL-E)
+3 = Moderate: some loud set pieces balanced by quiet scenes (e.g. Frozen, Toy Story, Monsters, Inc., Coco)
+4 = High energy: frequent action, fast cuts, loud music (e.g. PAW Patrol: The Movie, Encanto, Sing, Minions, Cars, Moana)
+5 = Very intense: near-constant action or music, very fast cuts, saturated colour (e.g. Trolls, Trolls World Tour, The Super Mario Bros. Movie)`;
+// No "verdict" here on purpose: the verdict, its label and any age warning are
+// derived from toddler_safe_score in normaliseFilm() (src/film-rules.js).
+var CHAT_FILM_SHAPE = '{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<at most 2 plain sentences on what happens>","streaming_platforms":["<UK platform>"],"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}';
+var CHAT_RULES = SAFETY_RUBRIC + "\n" + WRITING_RULES + "\nOnly use tags from the valid lists; leave a list empty rather than invent a tag.";
 
 function cleanTitle(value) {
   return String(value || "").replace(/[\u0000-\u001f"`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
@@ -375,9 +396,10 @@ IMPORTANT: If this film does not exist or you are not confident it is a real fil
 Otherwise, return ONLY valid JSON in this shape (placeholders in angle brackets; score THIS film on its own merits, the placeholders are not defaults):
 ${CHAT_FILM_SHAPE}
 ${CHAT_TAG_LISTS}
-toddler_safe_score 1-5. verdict: "great"(4-5),"good"(3),"caution"(1-2). emoji: one relevant emoji. Be honest but not alarmist. streaming_platforms: current UK streaming platforms only, empty array if unsure.
+${CHAT_RULES}
+emoji: one relevant emoji. Be honest but not alarmist. streaming_platforms: current UK streaming platforms only, empty array if unsure.
 ${CHAT_STIM_GUIDE}`;
-    return { prompt, cacheKey: chatCacheKey(title), queryTitle: title };
+    return { prompt, queryTitle: title, schema: filmJsonSchema() };
   }
 
   if (type === "discover") {
@@ -401,18 +423,19 @@ A parent wants film recommendations with these preferences:
 - WANTS TO AVOID: ${avoidList}
 ${agePrompt ? `- AGE GUIDANCE: ${agePrompt}` : ""}
 ${runtimePrompt}${lowStimPrompt}
-Recommend up to 8 well-known films that genuinely suit toddlers and pre-schoolers (ages 0-5) and match the preferences. Only include films that genuinely match — if fewer than 8 fit the criteria well, return only those that do. Choose varied films — not all from the same studio.
+Recommend up to 8 well-known films that genuinely suit toddlers and pre-schoolers (ages 0-5) and match the preferences. Only include films that genuinely match. If fewer than 8 fit well, return only those that do. Choose varied films — not all from the same studio.
 
-Return ONLY valid JSON — an array of between 1 and ${maxFilms} objects, each in this shape (placeholders in angle brackets; score each film on its own merits):
+Return ONLY valid JSON: an array of between 1 and ${maxFilms} objects, each in this shape (placeholders in angle brackets; score each film on its own merits):
 
 [${CHAT_FILM_SHAPE.slice(0, -1)},"why_recommended":"<one sentence why this matches the preferences>"}]
 
 ${CHAT_TAG_LISTS}
 
-Rules: toddler_safe_score 1-5. verdict: "great"(4-5),"good"(3),"caution"(1-2). If avoidList contains tags, none of those warning_tags should appear. Be honest. streaming_platforms: current UK streaming platforms only, empty array if unsure.
+${CHAT_RULES}
+If avoidList contains tags, none of those warning_tags should appear. Be honest. streaming_platforms: current UK streaming platforms only, empty array if unsure.
 
 ${CHAT_STIM_GUIDE}`;
-    return { prompt };
+    return { prompt, schema: { type: "array", items: filmJsonSchema({ withWhy: true }) } };
   }
 
   if (type === "similar") {
@@ -420,7 +443,7 @@ ${CHAT_STIM_GUIDE}`;
     if (!title) return { error: "title is required" };
     const year = cleanYear(body.year);
     const prompt = `You are a children's film expert. Given the film "${title}"${year ? ` (${year})` : ""}, suggest exactly 3 similar films that toddlers and pre-schoolers would also enjoy.
-Return ONLY a valid JSON array of 3 strings — just the film titles. Example: ["Film One","Film Two","Film Three"]
+Return ONLY a valid JSON array of 3 strings: just the film titles. Example: ["Film One","Film Two","Film Three"]
 Choose films with a similar tone, style or theme. Do not include "${title}" itself.`;
     return { prompt };
   }
@@ -431,10 +454,13 @@ Choose films with a similar tone, style or theme. Do not include "${title}" itse
     const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 The parent just searched for "${title}" which has high visual/audio stimulation. Recommend ONE alternative film that covers similar themes but has a much calmer, gentler pace (stimulation_score of 1 or 2). Do not suggest "${title}" itself.
 Return ONLY valid JSON in this shape (placeholders in angle brackets):
-{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary mentioning it is a calmer alternative>","streaming_platforms":[],"toddler_safe_score":<1-5>,"stimulation_score":<1 or 2>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}
+{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<at most 2 plain sentences on what happens>","streaming_platforms":[],"toddler_safe_score":<1-5>,"stimulation_score":<1 or 2>,"positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}
 ${CHAT_TAG_LISTS}
-stimulation_score MUST be 1 or 2. 1=Extremely calm (e.g. In the Night Garden, Miffy). 2=Gentle pace (e.g. My Neighbour Totoro, Winnie the Pooh, Paddington). streaming_platforms: current UK streaming platforms only.`;
-    return { prompt };
+${CHAT_RULES}
+stimulation_score MUST be 1 or 2. 1=Very calm (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh). 2=Gentle pace (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie). streaming_platforms: current UK streaming platforms only.`;
+    const schema = filmJsonSchema();
+    schema.properties.stimulation_score = { type: "integer", minimum: 1, maximum: 2 };
+    return { prompt, schema };
   }
 
   if (type === "analyse") {
@@ -443,16 +469,154 @@ stimulation_score MUST be 1 or 2. 1=Extremely calm (e.g. In the Night Garden, Mi
     const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 Analyse the film: "${title}"
 Return ONLY valid JSON in this shape (placeholders in angle brackets; score THIS film on its own merits, the placeholders are not defaults):
-{"title":"${title}","toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>"}
+{"title":"${title}","toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>"}
 ${CHAT_TAG_LISTS}
-toddler_safe_score: 5 = no concerns for a 2-4 year old, 1 = significant concerns. Be honest.
+${CHAT_RULES}
 ${CHAT_STIM_GUIDE}`;
-    return { prompt, queryTitle: title };
+    return { prompt, queryTitle: title, schema: filmJsonSchema({ withMeta: false }) };
   }
 
   return { error: "Unknown request type" };
 }
 __name(buildChatRequest, "buildChatRequest");
+
+// ── One record per film ────────────────────────────────────────────────────
+// Every part of the site gets a film through getFilm() / resolveListedFilm(),
+// which read and write the single stored record in src/film-store.js.
+
+async function tmdbFacts(env, match) {
+  const TMDB_KEY = env.TMDB_API_KEY;
+  const facts = {
+    tmdb_id:             match.id,
+    title:               match.title,
+    year:                match.release_date ? Number(match.release_date.slice(0, 4)) || null : null,
+    poster_url:          match.poster_path ? `${TMDB_IMG_W342}${match.poster_path}` : null,
+    overview:            match.overview || "",
+    runtime_mins:        null,
+    streaming_platforms: [],
+  };
+  if (!TMDB_KEY) return facts;
+  try {
+    const [dRes, pRes] = await Promise.all([
+      fetch(`${TMDB_BASE}/movie/${match.id}?api_key=${TMDB_KEY}&language=en-GB`),
+      fetch(`${TMDB_BASE}/movie/${match.id}/watch/providers?api_key=${TMDB_KEY}`),
+    ]);
+    if (dRes.ok) {
+      const d = await dRes.json();
+      facts.runtime_mins = Number.isInteger(d.runtime) && d.runtime > 0 ? d.runtime : null;
+      if (d.overview) facts.overview = d.overview;
+    }
+    if (pRes.ok) {
+      const pd = await pRes.json();
+      facts.streaming_platforms = (pd.results?.GB?.flatrate || [])
+        .map((p) => PROVIDER_NAME_MAP[p.provider_name] || p.provider_name)
+        .filter((n) => !/\bchannel\b|with ads/i.test(n))
+        .filter((v, i, a) => a.indexOf(v) === i);
+    }
+  } catch {}
+  return facts;
+}
+__name(tmdbFacts, "tmdbFacts");
+
+// The model writes scores, tags and prose only; facts come from TMDB.
+async function aiAnalyse(env, facts) {
+  const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
+Analyse the film: "${cleanTitle(facts.title)}" (${facts.year || ""})
+TMDB synopsis, to identify the right film: ${String(facts.overview || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 800)}
+Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
+Score THIS film on its own merits; the placeholders are not defaults.
+${CHAT_TAG_LISTS}
+${CHAT_RULES}
+${CHAT_STIM_GUIDE}`;
+  const text = await generateGemini(env, prompt, { schema: filmJsonSchema({ withMeta: false }) });
+  if (typeof text !== "string") {
+    if (text?.error && String(text.error).includes("429")) await setGeminiQuotaExhausted(env);
+    return {};
+  }
+  try { return normaliseFilm(JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim())); } catch { return {}; }
+}
+__name(aiAnalyse, "aiAnalyse");
+
+function hasValidScores(f) {
+  return f && Number.isInteger(f.toddler_safe_score) && Number.isInteger(f.stimulation_score);
+}
+__name(hasValidScores, "hasValidScores");
+
+// Returns the presented film for a TMDB match (and the slug it was asked for),
+// creating and storing the record if this is the first time anyone asked.
+// `draft` is an optional model answer we already have (Discover, calm card),
+// used instead of a fresh analysis.
+async function getFilm(env, { slug, match, draft }) {
+  let rec = slug ? await readFilmBySlug(env, slug) : null;
+  if (!rec && match) rec = await readFilmById(env, match.id);
+  if (rec) {
+    if (slug && slug !== rec.slug) await linkSlug(env, slug, rec.tmdb_id);
+    return presentFilm(rec, slug);
+  }
+  if (!match) return null;
+  const facts = await tmdbFacts(env, match);
+  facts.slug = slug || slugify(facts.title);
+  const checked = getFixedScore(facts.title, facts.year) || getFixedScore(facts.slug, facts.year);
+  let ai;
+  if (checked) ai = applyFixedScore({ ...facts }, facts.slug);
+  else if (draft && hasValidScores(normaliseFilm(draft))) ai = draft;
+  else ai = await aiAnalyse(env, facts);
+  const saved = await writeFilm(env, facts, ai);
+  const { overview, ...shown } = facts;
+  return presentFilm(saved || { ...shown, ...normaliseFilm(ai), runtime_mins: facts.runtime_mins }, facts.slug);
+}
+__name(getFilm, "getFilm");
+
+// A film named by the model in a list (Discover, calmer alternative): only
+// kept if TMDB knows it, and then shown from its stored record.
+async function resolveListedFilm(env, item) {
+  if (!item || typeof item !== "object" || !item.title) return null;
+  // The model's year can be off by one, so fall back to a title-only match.
+  const match = (item.year && await searchTMDBMovie(env, item.title, item.year)) || await searchTMDBMovie(env, item.title);
+  if (!match) return null;
+  const film = await getFilm(env, { match, draft: item });
+  if (!hasValidScores(film)) return null;
+  return item.why_recommended ? { ...film, why_recommended: normaliseFilm({ why_recommended: item.why_recommended }).why_recommended } : film;
+}
+__name(resolveListedFilm, "resolveListedFilm");
+
+// Discover filters are applied here, in code, against the stored record. The
+// model suggests films; it never decides whether one passes a filter.
+var AGE_MAX = { "0-2": 2, "2-4": 4, "4-6": 6 };
+function passesDiscoverFilters(film, body) {
+  const avoid = (Array.isArray(body?.avoid) ? body.avoid : []).filter((t) => CHAT_WARNING_TAGS.includes(t));
+  if (avoid.some((t) => (film.warning_tags || []).includes(t))) return false;
+  if (body?.lowStim && !(film.stimulation_score <= 2)) return false;
+  if (Array.isArray(body?.want) && body.want.includes("short") && !(film.runtime_mins && film.runtime_mins < 60)) return false;
+  if (AGE_MAX[body?.age] && !(film.suggested_age <= AGE_MAX[body.age])) return false;
+  return true;
+}
+__name(passesDiscoverFilters, "passesDiscoverFilters");
+
+// GET /api/film?slug=paddington: the stored record (used by the homepage example card).
+async function handleFilmApi(req, env) {
+  const slug = slugify(new URL(req.url).searchParams.get("slug") || "");
+  if (!slug) return jsonResponse({ error: "slug is required" }, req, { status: 400 });
+  let film = await readFilmBySlug(env, slug);
+  if (film) return jsonResponse(presentFilm(film, slug), req, { headers: { "Cache-Control": "public, max-age=300" } });
+  if (!(await checkRateLimit(env, req, "chat"))) return jsonResponse({ error: "Too many requests" }, req, { status: 429 });
+  const match = await searchTMDBMovie(env, slugToTitle(slug));
+  if (!match) return jsonResponse({ error: "not_found" }, req, { status: 404 });
+  film = await getFilm(env, { slug, match });
+  if (!hasValidScores(film)) return jsonResponse({ error: "Scores not ready" }, req, { status: 503 });
+  return jsonResponse(film, req);
+}
+__name(handleFilmApi, "handleFilmApi");
+
+// Lay hand-checked scores (src/fixed-scores.js) over AI results, for one film
+// or a list. Applied on the way out, so cached AI results are corrected too.
+// normaliseFilm() then derives the verdict, label and age warning from the
+// final Safety score and drops any tag that isn't on the fixed lists.
+function withCheckedScores(result) {
+  const one = (f) => normaliseFilm(applyFixedScore(normaliseFilm(f)));
+  return Array.isArray(result) ? result.map(one) : one(result);
+}
+__name(withCheckedScores, "withCheckedScores");
 
 async function handleChat(req, env) {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
@@ -461,19 +625,34 @@ async function handleChat(req, env) {
     const body = await req.json().catch(() => null);
     const built = buildChatRequest(body);
     if (built.error) return jsonResponse({ error: built.error }, req, { status: 400 });
-    const { prompt, cacheKey, queryTitle } = built;
+    const { prompt, cacheKey, queryTitle, schema } = built;
     if (cacheKey) {
       const cached = await getCached(env, cacheKey);
-      if (cached) return jsonResponse({ text: JSON.stringify(cached), cached: true }, req);
+      if (cached) return jsonResponse({ text: JSON.stringify(withCheckedScores(cached)), cached: true }, req);
+    }
+    if (body?.type === "search" && queryTitle) {
+      const known = await readFilmBySlug(env, slugify(queryTitle));
+      if (known) return jsonResponse({ text: JSON.stringify(presentFilm(known)), cached: true }, req);
     }
     const validatedMatch = queryTitle ? await searchTMDBMovie(env, queryTitle) : null;
+    // A title TMDB recognises is always answered from its stored record.
+    if (body?.type === "search" && validatedMatch) {
+      const film = await getFilm(env, { match: validatedMatch });
+      if (hasValidScores(film)) return jsonResponse({ text: JSON.stringify(film) }, req);
+      const quota = await isGeminiQuotaExhausted(env);
+      return jsonResponse({ error: quota ? "We've hit our daily AI limit. Please try again after 8am UK time tomorrow." : "Our film guide is having trouble right now. Please try again in a minute." }, req, { status: 502 });
+    }
     const promptWithValidation = validatedMatch
       ? `${prompt}\n\nTMDB VALIDATION: The film definitely exists. Use these canonical details when answering: title="${validatedMatch.title}", year=${validatedMatch.release_date?.slice(0, 4) || "unknown"}. Do not return not_found for this query.`
       : prompt;
-    let text = await generateGemini(env, promptWithValidation, { json: true });
+    // A search for an unconfirmed title must be able to answer "not_found", which
+    // the film schema can't express, so the schema is used only once TMDB has
+    // confirmed the film exists (or for request types with no title lookup).
+    const useSchema = schema && (body?.type !== "search" || !!validatedMatch);
+    let text = await generateGemini(env, promptWithValidation, useSchema ? { schema } : { json: true });
     if (!text || typeof text === "object") {
       let errMsg = (text && text.error) ? text.error : "No text response from model";
-      if (errMsg.includes("429")) errMsg = "We've hit our daily AI limit — please try again after 8am UK time tomorrow. Sorry for the inconvenience!";
+      if (errMsg.includes("429")) errMsg = "We've hit our daily AI limit. Please try again after 8am UK time tomorrow.";
       else errMsg = "Our film guide is having trouble right now. Please try again in a minute.";
       return jsonResponse({ error: errMsg }, req, { status: 502 });
     }
@@ -484,18 +663,19 @@ async function handleChat(req, env) {
       let parsed = JSON.parse(cleaned);
       if (validatedMatch && parsed?.error === "not_found") {
         const retryPrompt = `${promptWithValidation}\n\nRetry instruction: the film is confirmed to exist. Return the film analysis JSON now.`;
-        text   = await generateGemini(env, retryPrompt, { json: true });
+        text   = await generateGemini(env, retryPrompt, schema ? { schema } : { json: true });
         parsed = JSON.parse(String(text).replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
       }
       if (Array.isArray(parsed) && parsed.every((x) => x && typeof x === "object")) {
-        const enriched = await Promise.all(
-          parsed.map(async (item) => {
-            const canonicalMatch = item?.year ? await searchTMDBMovie(env, item.title || queryTitle, item.year) : null;
-            return enrichWithTMDB(env, item, canonicalMatch || undefined);
-          })
-        );
-        parsedResult = enriched;
-        enrichedText = JSON.stringify(enriched);
+        const resolved = (await Promise.all(parsed.slice(0, 12).map((item) => resolveListedFilm(env, item)))).filter(Boolean);
+        const seen = new Set();
+        const films = resolved.filter((f) => !seen.has(f.tmdb_id) && seen.add(f.tmdb_id))
+          .filter((f) => body?.type !== "discover" || passesDiscoverFilters(f, body));
+        return jsonResponse({ text: JSON.stringify(films) }, req);
+      } else if (body?.type === "calm" && parsed && typeof parsed === "object" && !parsed.error) {
+        const film = await resolveListedFilm(env, parsed);
+        if (!film || film.stimulation_score > 2) return jsonResponse({ text: "null" }, req);
+        return jsonResponse({ text: JSON.stringify(film) }, req);
       } else if (parsed && typeof parsed === "object" && !Array.isArray(parsed) && !parsed.error) {
         const canonicalMatch = parsed?.year ? await searchTMDBMovie(env, parsed.title || queryTitle, parsed.year) : validatedMatch;
         const enriched = await enrichWithTMDB(env, parsed, canonicalMatch || undefined);
@@ -506,6 +686,7 @@ async function handleChat(req, env) {
       }
     } catch {}
     if (cacheKey && parsedResult && typeof parsedResult.toddler_safe_score === "number") await setCache(env, cacheKey, parsedResult);
+    if (parsedResult) enrichedText = JSON.stringify(withCheckedScores(parsedResult));
     return jsonResponse({ text: enrichedText }, req);
   } catch (err) {
     return jsonResponse({ error: "Something went wrong. Please try again." }, req, { status: 500 });
@@ -540,13 +721,31 @@ async function setGeminiQuotaExhausted(env) {
   try { await env.FILM_CACHE.put("quota:gemini_exhausted", "1", { expirationTtl: ttl }); } catch {}
 }
 
-async function aiScoreFilm(env, title, year) {
+// New releases: the model may not know the film (or may confuse it with
+// another), so it only sees what we give it: the TMDB overview and, where
+// TMDB has one, the BBFC rating. Too little text → no score at all.
+var CINEMA_MIN_OVERVIEW_CHARS = 120;
+
+async function aiScoreFilm(env, title, year, source = {}) {
   if (await isGeminiQuotaExhausted(env)) return {};
-  const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
-Analyse the film: "${title}" (${year})
-Return ONLY valid JSON, no markdown:
-{"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). stimulation_score is about pace, noise and visual intensity, not content: 1 = very calm and slow (e.g. In the Night Garden, My Neighbour Totoro), 2 = gentle (e.g. Paddington), 3 = moderate, 4 = high energy, fast cuts and loud music (e.g. Paw Patrol, Trolls), 5 = very intense. Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
+  const overview = String(source.overview || "").trim();
+  if (overview.length < CINEMA_MIN_OVERVIEW_CHARS) return { not_enough_info: true };
+  const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
+You are given source material about a new cinema release. Analyse ONLY the source material below. Do not use anything you think you know about this film or any other film with a similar title, and do not invent scenes, characters or details that are not in the source.
+Give your best judgement from the overview, title, genres and rating. A synopsis is expected to be short. Only if the overview says almost nothing about the story (for example a single tagline), return {"not_enough_info": true} and nothing else.
+
+SOURCE MATERIAL
+Title: ${cleanTitle(title)} (${year || "year unknown"})
+BBFC rating: ${source.certification || "unknown"}
+Genres: ${(source.genres || []).join(", ") || "unknown"}
+Overview: ${overview.replace(/[\u0000-\u001f]/g, " ").slice(0, 1200)}
+END OF SOURCE MATERIAL
+
+Otherwise return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences, using only facts in the overview>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence; say it is based on the published synopsis>","emoji":"<one emoji>"}
+${CHAT_TAG_LISTS}
+${SAFETY_RUBRIC}
+${WRITING_RULES}
+${CHAT_STIM_GUIDE}`;
   const result = await generateGemini(env, prompt, { json: true });
   if (!result) return {};
   if (typeof result === "object" && result.error) {
@@ -557,7 +756,12 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
     return {};
   }
   try {
-    return JSON.parse(result.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+    const parsed = JSON.parse(result.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+    if (parsed?.not_enough_info) return { not_enough_info: true };
+    const film = normaliseFilm(parsed);
+    // Both scores must be valid, or we show "Not enough info yet" instead.
+    if (!film.toddler_safe_score || !film.stimulation_score) return { not_enough_info: true };
+    return { ...film, score_basis: "synopsis" };
   } catch {
     return {};
   }
@@ -583,10 +787,21 @@ async function handleCinema(req, env) {
   }
 
   try {
-    const res = await fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=en-GB&region=GB&page=1`);
-    if (!res.ok) throw new Error("TMDB error");
-    const data   = await res.json();
-    const movies = (data.results || []).slice(0, 24);
+    // Two pages of UK now-playing, kept only if TMDB files them as Family or
+    // Animation. A U/PG certificate alone lets in re-released adult classics
+    // (It's a Wonderful Life is a U).
+    const FAMILY_GENRES = new Set([10751, 16]);
+    const pages = await Promise.all([1, 2].map((pg) =>
+      fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=en-GB&region=GB&page=${pg}`).then((r) => (r.ok ? r.json() : { results: [] }))
+    ));
+    if (!pages.some((d) => d.results?.length)) throw new Error("TMDB error");
+    const seen   = new Set();
+    const movies = pages.flatMap((d) => d.results || [])
+      .filter((m) => !seen.has(m.id) && seen.add(m.id))
+      .filter((m) => (m.genre_ids || []).some((g) => FAMILY_GENRES.has(g)))
+      // New releases only: re-released classics (It's a Wonderful Life) are out.
+      .filter((m) => parseInt(String(m.release_date || "0").slice(0, 4)) >= new Date().getUTCFullYear() - 1)
+      .slice(0, 24);
 
     const enriched = (
       await Promise.all(
@@ -604,8 +819,14 @@ async function handleCinema(req, env) {
             .map((d) => String(d.certification).trim().toUpperCase())
             .find((v) => v) || "";
           if (!ALLOWED_CERTS.includes(cert)) return null;
+          // Animation alone isn't a children's film (Ray Gunn is an animated PG noir):
+          // it must be filed as Family, or be animated and rated U.
+          const ids = m.genre_ids || [];
+          if (!ids.includes(10751) && !(ids.includes(16) && cert === "U")) return null;
           const year     = m.release_date ? parseInt(m.release_date.split("-")[0]) : 0;
-          const aiScores = await aiScoreFilm(env, m.title, year);
+          const genres   = (detail.genres || []).map((g) => g.name);
+          const overview = detail.overview || m.overview || "";
+          const aiScores = await aiScoreFilm(env, m.title, year, { overview, certification: cert, genres });
           return {
             tmdb_id:       m.id,
             title:         m.title,
@@ -613,6 +834,7 @@ async function handleCinema(req, env) {
             runtime_mins:  detail.runtime || null,
             poster_url:    m.poster_path ? `${TMDB_IMG_W500}${m.poster_path}` : null,
             certification: cert,
+            overview:      overview.slice(0, 400),
             quota_limited: _geminiQuotaExhausted && Object.keys(aiScores).length === 0,
             ...aiScores,
           };
@@ -738,23 +960,61 @@ __name(getAllReviews, "getAllReviews");
 
 // ── /api/reviews ───────────────────────────────────────────────────────────
 
+var REVIEWS_MIN_SHOWN = 5;
+
+// Cloudflare Turnstile on the review forms. The site key is a plain var
+// (TURNSTILE_SITE_KEY) and the secret a Worker secret (TURNSTILE_SECRET_KEY).
+// Until the secret is set, reviews are accepted without the check (they all
+// go to moderation anyway) so a deploy can't break the form.
+async function verifyTurnstile(env, req, token) {
+  if (!env.TURNSTILE_SECRET_KEY) { console.warn("[turnstile] TURNSTILE_SECRET_KEY not set; skipping check"); return true; }
+  if (!token || typeof token !== "string" || token.length > 2048) return false;
+  try {
+    const form = new FormData();
+    form.append("secret", env.TURNSTILE_SECRET_KEY);
+    form.append("response", token);
+    const ip = req.headers.get("CF-Connecting-IP");
+    if (ip) form.append("remoteip", ip);
+    const res  = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+    const data = await res.json();
+    return data.success === true;
+  } catch (err) {
+    console.error("[turnstile] verify failed", err?.message || err);
+    return false;
+  }
+}
+__name(verifyTurnstile, "verifyTurnstile");
+
 async function handleReviews(req, env) {
   try {
     await migrateReviewsIfNeeded(env);
     if (req.method === "GET") {
-      return jsonResponse(await getApprovedReviews(env), req);
+      // Reviews are only shown once there are enough recent ones to be useful:
+      // at least REVIEWS_MIN_SHOWN approved reviews from the last 12 months
+      // (for one film with ?film=, otherwise for the site as a whole).
+      const film   = cleanTitle(new URL(req.url).searchParams.get("film") || "").toLowerCase();
+      const cutoff = Date.now() - 365 * 24 * 60 * 60 * 1000;
+      const recent = (await getApprovedReviews(env))
+        .filter((r) => (Date.parse(r.date) || r.id) >= cutoff)
+        .filter((r) => (film ? (r.filmTitle || "").toLowerCase() === film : !r.filmTitle))
+        .sort((a, b) => b.id - a.id)
+        .map(({ id, name, stars, text, date }) => ({ id, name, stars, text, date }));
+      return jsonResponse(recent.length >= REVIEWS_MIN_SHOWN ? recent : [], req);
     }
     if (req.method === "POST") {
       const allowed = await checkRateLimit(env, req, "reviews");
       if (!allowed) return jsonResponse({ error: "Too many review submissions. Please wait a moment." }, req, { status: 429 });
-      const { name, stars, text } = await req.json();
+      const { name, stars, text, filmTitle, turnstileToken } = await req.json();
       if (!stars || !text || text.trim().length < 10)
         return jsonResponse({ error: "Stars and review text required (min 10 chars)" }, req, { status: 400 });
+      if (!(await verifyTurnstile(env, req, turnstileToken)))
+        return jsonResponse({ error: "Please complete the check and try again." }, req, { status: 403 });
       const newReview = {
         id:       Date.now(),
         name:     (name || "Anonymous Parent").slice(0, 40),
         stars:    Math.min(5, Math.max(1, parseInt(stars))),
         text:     text.slice(0, 300),
+        ...(cleanTitle(filmTitle) ? { filmTitle: cleanTitle(filmTitle) } : {}),
         date:     new Date().toISOString().split("T")[0],
         approved: false,
       };
@@ -770,6 +1030,50 @@ async function handleReviews(req, env) {
   }
 }
 __name(handleReviews, "handleReviews");
+
+// ── /api/scene-times ───────────────────────────────────────────────────────
+// Parents send the time a scene starts. GET ?slug= returns the agreed times;
+// POST { slug, moment, type, time, turnstileToken } adds one; DELETE ?slug=
+// with the admin Bearer key clears a film's times (for abuse).
+async function handleSceneTimes(req, env) {
+  const url = new URL(req.url);
+  try {
+    if (req.method === "GET" || req.method === "DELETE") {
+      const slug = String(url.searchParams.get("slug") || "").toLowerCase().slice(0, 80);
+      const rec = await readFilmBySlug(env, slug);
+      if (!rec?.tmdb_id) return jsonResponse({ error: "Film not found" }, req, { status: 404 });
+      if (req.method === "DELETE") {
+        if (!getAdminKey(req, env).valid) return jsonResponse({ error: "Unauthorised" }, req, { status: 401 });
+        await clearSceneTimes(env, rec.tmdb_id);
+        return jsonResponse({ ok: true }, req);
+      }
+      return jsonResponse({ agreed: agreedTimes(await readSceneTimes(env, rec.tmdb_id)) }, req, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
+    if (!(await checkRateLimit(env, req, "scenes")))
+      return jsonResponse({ error: "Too many times sent. Please wait a few minutes." }, req, { status: 429 });
+    const body = await req.json().catch(() => ({}));
+    const slug = String(body.slug || "").toLowerCase().slice(0, 80);
+    const rec = await readFilmBySlug(env, slug);
+    if (!rec?.tmdb_id) return jsonResponse({ error: "Film not found" }, req, { status: 404 });
+    const markers = sceneMarkersFor(rec, slug);
+    const m = String(body.moment || "");
+    const isListed = markers?.moments?.some((x) => x.id === m);
+    if (m !== "other" && !isListed) return jsonResponse({ error: "Unknown moment" }, req, { status: 400 });
+    const type = String(body.type || "");
+    if (m === "other" && !SCENE_TYPES[type]) return jsonResponse({ error: "Unknown scene type" }, req, { status: 400 });
+    const t = parseTime(body.time);
+    const maxSecs = (Number.isInteger(rec.runtime_mins) && rec.runtime_mins > 0 ? rec.runtime_mins + 1 : 300) * 60;
+    if (t == null || t < 0 || t > maxSecs) return jsonResponse({ error: "Time is outside the film" }, req, { status: 400 });
+    if (!(await verifyTurnstile(env, req, body.turnstileToken)))
+      return jsonResponse({ error: "Please complete the check and try again." }, req, { status: 403 });
+    await addSceneTime(env, rec.tmdb_id, { m, type, t }, getClientIP(req));
+    return jsonResponse({ success: true }, req);
+  } catch (err) {
+    return jsonResponse({ error: "Internal server error" }, req, { status: 500 });
+  }
+}
+__name(handleSceneTimes, "handleSceneTimes");
 
 // ── /api/admin-reviews ─────────────────────────────────────────────────────
 
@@ -851,8 +1155,10 @@ async function handleSearches(req, env) {
         const raw = await env.SEARCHES.get(k.name);
         return raw ? JSON.parse(raw) : null;
       }));
+      // Ranking only: raw search counts are not published (they were low enough
+      // to read as a signal of low traction).
       const sorted = entries.filter(Boolean).sort((a, b) => b.count - a.count).slice(0, 10);
-      return jsonResponse(sorted, req);
+      return jsonResponse(sorted.map((e, i) => ({ rank: i + 1, title: e.title })), req);
     }
     return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
   } catch (err) {
@@ -1117,7 +1423,7 @@ var SECURITY_HEADERS = {
   "X-Content-Type-Options": "nosniff",
   "Referrer-Policy":        "strict-origin-when-cross-origin",
   "Permissions-Policy":     "camera=(), microphone=(), geolocation=()",
-  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
 };
 
 function applySecurityHeaders(response) {
@@ -1147,41 +1453,41 @@ function handleAdminPage() {
 <meta name="google-adsense-account" content="ca-pub-9242512126873187">
 <meta name="robots" content="noindex, nofollow">
 <title>Little Screen \u00b7 Admin</title>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0e1117;--surface:#161b26;--surface2:#1d2535;--border:#2a3348;--brand:#4f9cf9;--brand-dim:#1e3a5f;--green:#34d399;--green-dim:#0d2e22;--red:#f87171;--red-dim:#2e0f0f;--amber:#fbbf24;--amber-dim:#2e1f00;--text:#e2e8f0;--text-muted:#64748b;--text-dim:#94a3b8;--star:#fbbf24;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,0.4);}
+  :root{--bg:#FBF5EA;--surface:#FFFFFF;--surface2:#F4ECDD;--border:#E9DFCC;--brand:#4A6A90;--brand-dim:#E9DFCC;--green:#3F6B4F;--green-dim:#E1ECE4;--red:#B5452F;--red-dim:#F6DDD6;--amber:#9A4F16;--amber-dim:#FBE3CC;--text:#2E2A3F;--text-muted:#6B6780;--text-dim:#5C5870;--star:#9A4F16;--radius:12px;--shadow:0 4px 24px rgba(0,0,0,0.4);}
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
+  body{font-family:'Nunito',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;}
   #login-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#1a2744 0%,var(--bg) 70%);}
   .login-card{background:var(--surface);border:1px solid var(--border);border-radius:20px;padding:48px 40px;width:100%;max-width:400px;box-shadow:var(--shadow);animation:fadeUp .5s ease both;}
   .login-logo{text-align:center;margin-bottom:32px;}.login-logo .icon{font-size:40px;display:block;margin-bottom:8px;}
-  .login-logo h1{font-family:'DM Serif Display',serif;font-size:26px;color:var(--text);letter-spacing:-.5px;}
+  .login-logo h1{font-family:'Fraunces',serif;font-size:26px;color:var(--text);letter-spacing:-.5px;}
   .login-logo p{font-size:13px;color:var(--text-muted);margin-top:4px;letter-spacing:.08em;text-transform:uppercase;}
   .field{margin-bottom:20px;}.field label{display:block;font-size:12px;font-weight:600;color:var(--text-dim);text-transform:uppercase;letter-spacing:.08em;margin-bottom:8px;}
-  .field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;font-family:'DM Sans',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s;}
+  .field input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:10px;padding:13px 16px;font-family:'Nunito',sans-serif;font-size:15px;color:var(--text);outline:none;transition:border-color .2s;}
   .field input:focus{border-color:var(--brand);}
-  .btn-primary{width:100%;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;}
+  .btn-primary{width:100%;background:var(--brand);color:#fff;border:none;border-radius:10px;padding:14px;font-family:'Nunito',sans-serif;font-size:15px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;}
   .btn-primary:hover{opacity:.9;}.btn-primary:active{transform:scale(.98);}
   .login-error{margin-top:16px;padding:12px 16px;background:var(--red-dim);border:1px solid var(--red);border-radius:8px;font-size:13px;color:var(--red);display:none;}
   #app{display:none;}
   header{background:var(--surface);border-bottom:1px solid var(--border);padding:0 32px;height:60px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;}
-  .header-left{display:flex;align-items:center;gap:12px;}.header-left .logo{font-family:'DM Serif Display',serif;font-size:20px;color:var(--text);}
+  .header-left{display:flex;align-items:center;gap:12px;}.header-left .logo{font-family:'Fraunces',serif;font-size:20px;color:var(--text);}
   .header-left .pill{background:var(--brand-dim);color:var(--brand);font-size:11px;font-weight:600;padding:3px 10px;border-radius:100px;text-transform:uppercase;letter-spacing:.08em;}
-  .btn-logout{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-family:'DM Sans',sans-serif;font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .2s;}
+  .btn-logout{background:transparent;border:1px solid var(--border);border-radius:8px;padding:7px 14px;font-family:'Nunito',sans-serif;font-size:13px;color:var(--text-muted);cursor:pointer;transition:all .2s;}
   .btn-logout:hover{border-color:var(--red);color:var(--red);}
   .main{max-width:900px;margin:0 auto;padding:40px 24px;}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:36px;}
   .stat-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:20px 24px;animation:fadeUp .4s ease both;}
   .stat-card:nth-child(2){animation-delay:.05s;}.stat-card:nth-child(3){animation-delay:.1s;}
   .stat-label{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:var(--text-muted);margin-bottom:8px;}
-  .stat-value{font-family:'DM Serif Display',serif;font-size:32px;color:var(--text);line-height:1;}
+  .stat-value{font-family:'Fraunces',serif;font-size:32px;color:var(--text);line-height:1;}
   .tabs{display:flex;gap:4px;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:4px;margin-bottom:24px;width:fit-content;}
-  .tab{padding:8px 20px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);border:none;background:transparent;font-family:'DM Sans',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;}
+  .tab{padding:8px 20px;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;color:var(--text-muted);border:none;background:transparent;font-family:'Nunito',sans-serif;transition:all .2s;display:flex;align-items:center;gap:8px;}
   .tab.active{background:var(--surface2);color:var(--text);}
   .tab .badge{background:var(--amber);color:#000;font-size:11px;font-weight:700;padding:1px 7px;border-radius:100px;}
   .reviews-list{display:flex;flex-direction:column;gap:16px;}
   .review-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:24px;animation:fadeUp .35s ease both;transition:border-color .2s;}
-  .review-card:hover{border-color:#3a4560;}.review-card.pending{border-left:3px solid var(--amber);}.review-card.approved{border-left:3px solid var(--green);}
+  .review-card:hover{border-color:#E9DFCC;}.review-card.pending{border-left:3px solid var(--amber);}.review-card.approved{border-left:3px solid var(--green);}
   .review-top{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:12px;}
   .reviewer-info{display:flex;align-items:center;gap:12px;}
   .avatar{width:40px;height:40px;border-radius:50%;background:var(--brand-dim);color:var(--brand);font-weight:700;font-size:16px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
@@ -1191,7 +1497,7 @@ function handleAdminPage() {
   .status-badge.pending{background:var(--amber-dim);color:var(--amber);}.status-badge.approved{background:var(--green-dim);color:var(--green);}
   .review-text{font-size:15px;color:var(--text-dim);line-height:1.6;margin-bottom:20px;}
   .review-actions{display:flex;gap:10px;}
-  .btn-approve,.btn-reject,.btn-delete{border:none;border-radius:8px;padding:8px 18px;font-family:'DM Sans',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;gap:6px;}
+  .btn-approve,.btn-reject,.btn-delete{border:none;border-radius:8px;padding:8px 18px;font-family:'Nunito',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:opacity .2s,transform .1s;display:flex;align-items:center;gap:6px;}
   .btn-approve{background:var(--green-dim);color:var(--green);}.btn-reject{background:var(--amber-dim);color:var(--amber);}.btn-delete{background:var(--red-dim);color:var(--red);margin-left:auto;}
   .btn-approve:hover,.btn-reject:hover,.btn-delete:hover{opacity:.8;}.btn-approve:active,.btn-reject:active,.btn-delete:active{transform:scale(.97);}
   .empty{text-align:center;padding:64px 24px;color:var(--text-muted);}.empty .icon{font-size:40px;margin-bottom:16px;}.empty p{font-size:15px;}
@@ -1273,22 +1579,22 @@ function handlePrivacyPage() {
 <title>Privacy Policy \u00b7 Little Screen</title>
 <meta name="description" content="Little Screen privacy policy. Learn how we handle your data in accordance with UK GDPR.">
 <link rel="canonical" href="${SEO_SITE_URL}/privacy">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.7;}
-  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
-  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
-  .back{font-size:14px;color:#64748b;text-decoration:none;}.back:hover{color:#4f9cf9;}
+  body{font-family:'Nunito',sans-serif;background:#FBF5EA;color:#2E2A3F;line-height:1.7;}
+  header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F;text-decoration:none;}
+  .back{font-size:14px;color:#6B6780;text-decoration:none;}.back:hover{color:#4A6A90;}
   .content{max-width:720px;margin:0 auto;padding:56px 24px;}
-  h1{font-family:'DM Serif Display',serif;font-size:40px;color:#e2e8f0;margin-bottom:8px;letter-spacing:-0.5px;}
-  .updated{font-size:13px;color:#64748b;margin-bottom:48px;}
-  h2{font-size:18px;font-weight:600;color:#e2e8f0;margin:36px 0 12px;}
-  p{font-size:15px;color:#94a3b8;margin-bottom:16px;}
-  ul{font-size:15px;color:#94a3b8;margin:0 0 16px 24px;}ul li{margin-bottom:8px;}
-  a{color:#4f9cf9;text-decoration:none;}a:hover{text-decoration:underline;}
-  .rule{border:none;border-top:1px solid #2a3348;margin:40px 0;}
-  footer{text-align:center;padding:32px;font-size:13px;color:#64748b;}
+  h1{font-family:'Fraunces',serif;font-size:40px;color:#2E2A3F;margin-bottom:8px;letter-spacing:-0.5px;}
+  .updated{font-size:13px;color:#6B6780;margin-bottom:48px;}
+  h2{font-size:18px;font-weight:600;color:#2E2A3F;margin:36px 0 12px;}
+  p{font-size:15px;color:#5C5870;margin-bottom:16px;}
+  ul{font-size:15px;color:#5C5870;margin:0 0 16px 24px;}ul li{margin-bottom:8px;}
+  a{color:#4A6A90;text-decoration:none;}a:hover{text-decoration:underline;}
+  .rule{border:none;border-top:1px solid #E9DFCC;margin:40px 0;}
+  footer{text-align:center;padding:32px;font-size:13px;color:#6B6780;}
 </style>
 </head>
 <body>
@@ -1380,13 +1686,15 @@ var ROUTES = {
   "/api/reviews":       handleReviews,
   "/api/admin-reviews": handleAdminReviews,
   "/api/searches":      handleSearches,
+  "/api/film":          handleFilmApi,
   "/api/visits":        handleVisits,
   "/api/votes":         handleVotes,
   "/api/stats":         handleStats,
+  "/api/health":        handleHealth,
+  "/api/scene-times":   handleSceneTimes,
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
-  "/favicon.ico":       handleFavicon,
-  "/og-image.png":      handleOgImage,
+  "/how-we-score":      handleHowWeScore,
 };
 
 // ── /film/:slug ────────────────────────────────────────────────────────────
@@ -1407,13 +1715,13 @@ function titleToSlug(title) {
 __name(titleToSlug, "titleToSlug");
 
 function verdictColor(verdict) {
-  if (!verdict) return "#4f9cf9";
+  // Same colours as the homepage verdict badges (DESIGN.md: mint = calm/good, amber = OK, coral = caution).
+  if (!verdict) return "#9A4F16";
   const v = verdict.toLowerCase();
-  if (v === "great")   return "#34d399";
-  if (v === "good")    return "#4f9cf9";
-  if (v === "caution") return "#fbbf24";
-  if (v === "avoid")   return "#f87171";
-  return "#4f9cf9";
+  if (v === "great")   return "#3F6B4F";
+  if (v === "good")    return "#9A4F16";
+  if (v === "caution" || v === "avoid") return "#B5452F";
+  return "#9A4F16";
 }
 __name(verdictColor, "verdictColor");
 
@@ -1421,116 +1729,65 @@ function scoreCircles(score, color) {
   const n = Math.round(score || 0);
   let out = "";
   for (let i = 1; i <= 5; i++) {
-    out += `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;background:${i <= n ? color : "#2a3348"};"></span>`;
+    out += `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;margin-right:4px;background:${i <= n ? color : "#E9DFCC"};"></span>`;
   }
   return out;
 }
 __name(scoreCircles, "scoreCircles");
 
+// "Checked score" panel (hand-set scores with reasons) or "AI estimate" note,
+// both linking to /how-we-score. Fields come from src/fixed-scores.js.
+function scoreSourceBlock(film) {
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const link = `<a href="/how-we-score" style="color:#4A6A90;text-decoration:none;white-space:nowrap">How we score →</a>`;
+  if (film.score_source !== "checked") {
+    return `<p style="margin-top:14px;font-size:13px;color:#5C5870;line-height:1.5">AI estimate: these scores have not been checked by hand yet. ${link}</p>`;
+  }
+  const moments = Array.isArray(film.scary_moments) ? film.scary_moments : film.scary_moments ? [film.scary_moments] : [];
+  const reviewed = film.reviewed ? new Date(film.reviewed).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  return `<div style="margin-top:16px;padding:14px 16px;border:1px solid rgba(52,211,153,0.35);border-radius:12px;background:rgba(52,211,153,0.06);font-size:14px;line-height:1.55;color:#4A4660">
+      <div style="font-weight:600;color:#3F6B4F;margin-bottom:6px">✓ Checked score${reviewed ? ` <span style="font-weight:400;color:#5C5870">· reviewed ${esc(reviewed)}</span>` : ""}</div>
+      ${film.bbfc ? `<p style="margin:0 0 8px"><strong>BBFC ${esc(film.bbfc)}</strong>${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}</p>` : ""}
+      ${film.safe_reason ? `<p style="margin:0 0 6px"><strong>Why safety ${esc(film.toddler_safe_score)}/5:</strong> ${esc(film.safe_reason)}</p>` : ""}
+      ${film.stim_reason ? `<p style="margin:0 0 6px"><strong>Why stimulation ${esc(film.stimulation_score)}/5:</strong> ${esc(film.stim_reason)}</p>` : ""}
+      ${moments.length ? `<p style="margin:0 0 6px"><strong>Moments to watch for:</strong> ${moments.map(esc).join("; ")}.</p>` : ""}
+      ${film.min_age ? `<p style="margin:0 0 6px"><strong>Our suggested age:</strong> ${esc(film.min_age)}+</p>` : ""}
+      <p style="margin:6px 0 0">${link}</p>
+    </div>`;
+}
+__name(scoreSourceBlock, "scoreSourceBlock");
+
 async function handleFilmPage(request, env, slug) {
-  const FILM_PAGE_CACHE_KEY = `film-page:${slug}`;
-  const FILM_PAGE_TTL_MS    = 7 * 24 * 60 * 60 * 1_000;
-
-  // 1. Check cache
-  let film = null;
-  try {
-    const raw = await env.FILM_CACHE.get(FILM_PAGE_CACHE_KEY);
-    if (raw) {
-      const { data, expires } = JSON.parse(raw);
-      if (Date.now() < expires) film = data;
-    }
-  } catch {}
-
-  // 2. Fetch fresh if not cached
-  if (!film) {
-    const searchTitle = slugToTitle(slug);
-    const TMDB_KEY    = env.TMDB_API_KEY;
-    const GEMINI_KEY  = env.GEMINI_API_KEY;
-    const MODEL       = env.GEMINI_MODEL || "gemini-2.0-flash-lite";
-
-    // TMDB search
+  // One stored record per film (src/film-store.js): the same one search,
+  // Discover and the homepage use. Created here on first visit.
+  let film = await readFilmBySlug(env, slug);
+  if (film) {
+    film = presentFilm(film, slug);
+  } else {
     let tmdbMatch = null;
-    if (TMDB_KEY) {
+    if (env.TMDB_API_KEY) {
       try {
-        const res  = await fetch(`${TMDB_BASE}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(searchTitle)}&language=en-GB&include_adult=false`);
-        const data = await res.json();
-        tmdbMatch  = pickBestMovieMatch(searchTitle, data.results || [], null);
+        // Try the checked title (with and without its year), then its aliases,
+        // so UK titles like Zootropolis still find TMDB's entry.
+        const fx = getFixedScore(slug);
+        const names = [...new Set([fx?.title || displayTitle(slug), ...(fx?.aliases || []).map(slugToTitle)])];
+        for (const name of names) {
+          tmdbMatch = (fx?.year && await searchTMDBMovie(env, name, fx.year)) || await searchTMDBMovie(env, name);
+          if (tmdbMatch) break;
+        }
       } catch {}
     }
-
     if (!tmdbMatch) {
       return new Response("Film not found", { status: 404, headers: { "Content-Type": "text/plain" } });
     }
-
-    // TMDB details + providers
-    let detail = {}, providers = [];
-    if (TMDB_KEY) {
-      try {
-        const [dRes, pRes] = await Promise.all([
-          fetch(`${TMDB_BASE}/movie/${tmdbMatch.id}?api_key=${TMDB_KEY}&language=en-GB`),
-          fetch(`${TMDB_BASE}/movie/${tmdbMatch.id}/watch/providers?api_key=${TMDB_KEY}`),
-        ]);
-        if (dRes.ok) detail = await dRes.json();
-        if (pRes.ok) {
-          const pd = await pRes.json();
-          const gb = pd.results?.GB?.flatrate || [];
-          providers = gb
-            .map(p => PROVIDER_NAME_MAP[p.provider_name] || p.provider_name)
-            .filter((n) => !/\bchannel\b|with ads/i.test(n))
-            .filter((v, i, a) => a.indexOf(v) === i);
-        }
-      } catch {}
-    }
-
-    // AI scores
-    let aiScores = {};
-    if (GEMINI_KEY && tmdbMatch) {
-      const year = tmdbMatch.release_date?.slice(0,4) || "";
-      const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
-Analyse the film: "${tmdbMatch.title}" (${year})
-Return ONLY valid JSON, no markdown:
-{"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). stimulation_score is about pace, noise and visual intensity, not content: 1 = very calm and slow (e.g. In the Night Garden, My Neighbour Totoro), 2 = gentle (e.g. Paddington, The Gruffalo short film), 3 = moderate, 4 = high energy, fast cuts and loud music (e.g. Paw Patrol, Trolls), 5 = very intense. Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-        });
-        if (res.ok) {
-          const gd   = await res.json();
-          const text = (gd?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
-          aiScores   = JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
-        }
-      } catch {}
-    }
-
-    film = {
-      slug,
-      title:               tmdbMatch.title || slugToTitle(slug),
-      year:                tmdbMatch.release_date ? parseInt(tmdbMatch.release_date.slice(0,4)) : null,
-      runtime_mins:        detail.runtime || null,
-      poster_url:          tmdbMatch.poster_path ? `${TMDB_IMG_W342}${tmdbMatch.poster_path}` : null,
-      tmdb_id:             tmdbMatch.id,
-      streaming_platforms: providers,
-      ...aiScores,
-    };
-
-    // Cache it (only when AI scores are present, so failures are never cached)
-    if (typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1) try {
-      await env.FILM_CACHE.put(
-        FILM_PAGE_CACHE_KEY,
-        JSON.stringify({ data: film, expires: Date.now() + FILM_PAGE_TTL_MS }),
-        { expirationTtl: 7 * 24 * 60 * 60 + 60 }
-      );
-    } catch {}
+    film = await getFilm(env, { slug, match: tmdbMatch });
   }
+  film.slug = film.slug || slug;
 
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
     const t = String(film.title || slugToTitle(slug)).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:sans-serif;background:#0e1117;color:#e2e8f0;padding:40px;text-align:center"><h1 style="font-size:24px">${t}</h1><p style="margin:16px 0;color:#94a3b8">Scores for this film are temporarily unavailable. Please try again in a few minutes.</p><p><a style="color:#4f9cf9" href="/">Search another film on Little Screen</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
+    return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:system-ui,sans-serif;background:#FBF5EA;color:#2E2A3F;padding:48px 20px;text-align:center;line-height:1.6"><h1 style="font-size:24px;font-family:Georgia,serif">${t}</h1><p style="margin:12px auto 20px;color:#4A4660;max-width:420px">We couldn't load the scores for this film just now. This is usually temporary, so try again in a minute.</p><p><a style="display:inline-block;background:#9A4F16;color:#FBF5EA;font-weight:600;border-radius:40px;padding:12px 24px;text-decoration:none" href="">Try again</a></p><p style="margin-top:16px"><a style="color:#9A4F16" href="/">Search another film</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
   }
 
   // 3. Build meta
@@ -1538,11 +1795,15 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
   const stimScore = film.stimulation_score  || 0;
   const verdict   = film.verdict  || "good";
   const vColor    = verdictColor(verdict);
-  const metaTitle = `${film.title} – Is it safe for toddlers? | Little Screen`;
-  const streamStr = film.streaming_platforms?.length
-    ? ` Available on ${film.streaming_platforms.join(", ")}.`
-    : "";
-  const metaDesc  = `Is ${film.title} suitable for toddlers? Safety score ${safeScore}/5, stimulation ${stimScore}/5. ${film.summary || ""}${streamStr}`.slice(0, 160);
+  const seo       = filmSeoMeta({ ...film, slug: film.slug || slug });
+  const metaTitle = seo.title.replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const metaDesc  = seo.description;
+  let seoSections = "";
+  try { seoSections = await filmSeoSections(env, { ...film, slug: film.slug || slug }); } catch {}
+  const sceneMarkers = sceneMarkersFor(film, slug);
+  let sceneSection = "";
+  try { sceneSection = sceneSectionHtml(film, sceneMarkers, film.tmdb_id ? await readSceneTimes(env, film.tmdb_id) : [], env.TURNSTILE_SITE_KEY); } catch {}
+  if (sceneMarkers) film.scary_moments = []; // the scenes section lists them, with positions
 
   const positiveTags = Array.isArray(film.positive_tags) ? film.positive_tags : [];
   const warningTags  = Array.isArray(film.warning_tags)  ? film.warning_tags  : [];
@@ -1557,7 +1818,8 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
     ...(film.poster_url ? { "image": film.poster_url } : {}),
     "url": `${SEO_SITE_URL}/film/${film.slug}`,
     "audience": { "@type": "PeopleAudience", "audienceType": "Parents of toddlers and pre-schoolers" },
-  });
+    ...(film.bbfc ? { "contentRating": `BBFC ${film.bbfc}` } : {}),
+  }).replace(/</g, "\\u003c");
 
   // 4. Render HTML
   const html = `<!DOCTYPE html>
@@ -1573,67 +1835,74 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
 <meta property="og:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta property="og:description" content="${metaDesc.replace(/"/g, "&quot;")}">
 <meta property="og:url"         content="${SEO_SITE_URL}/film/${film.slug}">
-${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : ""}
+<meta property="og:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
+<meta name="twitter:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
 <meta name="twitter:card"        content="summary_large_image">
 <meta name="twitter:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta name="twitter:description" content="${metaDesc.replace(/"/g, "&quot;")}">
 <script type="application/ld+json">${jsonLD}</script>
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+${seo.ldHtml}
+${FILM_GA_SNIPPET}
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;min-height:100vh;}
-  a{color:#4f9cf9;text-decoration:none;}a:hover{text-decoration:underline;}
-  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
-  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
-  .back{font-size:14px;color:#64748b;text-decoration:none;transition:color .2s;}.back:hover{color:#4f9cf9;text-decoration:none;}
+  body{font-family:'Nunito',sans-serif;background:#FBF5EA;color:#2E2A3F;min-height:100vh;}
+  a{color:#4A6A90;text-decoration:none;}a:hover{text-decoration:underline;}
+  header{background:#FFFFFF;border-bottom:1px solid #E9DFCC;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'Fraunces',serif;font-size:22px;color:#2E2A3F;text-decoration:none;}
+  .back{font-size:14px;color:#6B6780;text-decoration:none;transition:color .2s;}.back:hover{color:#4A6A90;text-decoration:none;}
   .page{max-width:860px;margin:0 auto;padding:40px 24px 80px;}
   .hero{display:grid;grid-template-columns:200px 1fr;gap:32px;margin-bottom:40px;}
   @media(max-width:600px){.hero{grid-template-columns:1fr;}.poster{max-width:160px;}}
-  .poster{width:100%;border-radius:12px;overflow:hidden;background:#161b26;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:48px;}
+  .poster{width:100%;border-radius:12px;overflow:hidden;background:#FFFFFF;aspect-ratio:2/3;display:flex;align-items:center;justify-content:center;font-size:48px;}
   .poster img{width:100%;height:100%;object-fit:cover;border-radius:12px;}
   .hero-info{display:flex;flex-direction:column;gap:12px;padding-top:4px;}
-  .film-title{font-family:'DM Serif Display',serif;font-size:36px;color:#e2e8f0;line-height:1.1;letter-spacing:-0.5px;}
-  .film-meta{font-size:14px;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;}
-  .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
+  .film-title{font-family:'Fraunces',serif;font-size:36px;color:#2E2A3F;line-height:1.1;letter-spacing:-0.5px;}
+  .film-meta{font-size:14px;color:#6B6780;display:flex;gap:12px;flex-wrap:wrap;}
+  .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#B5452F;}
+  .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:14px;font-weight:600;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
   .streaming{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
-  .stream-pill{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:5px 12px;font-size:13px;color:#94a3b8;}
-  .section{background:#161b26;border:1px solid #2a3348;border-radius:14px;padding:24px;margin-bottom:20px;}
-  .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:16px;}
+  a.stream-pill{text-decoration:none;}
+  .stream-pill{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:5px 12px;font-size:13px;color:#5C5870;}
+  .section{background:#FFFFFF;border:1px solid #E9DFCC;border-radius:14px;padding:24px;margin-bottom:20px;}
+  .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#6B6780;margin-bottom:16px;}
   .scores{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
   @media(max-width:500px){.scores{grid-template-columns:1fr;}}
-  .score-label{font-size:14px;font-weight:500;color:#e2e8f0;margin-bottom:8px;}
-  .score-sub{font-size:12px;color:#64748b;margin-top:4px;}
-  .summary{font-size:15px;color:#94a3b8;line-height:1.7;}
+  .score-label{font-size:14px;font-weight:500;color:#2E2A3F;margin-bottom:8px;}
+  .score-sub{font-size:12px;color:#6B6780;margin-top:4px;}
+  .summary{font-size:15px;color:#5C5870;line-height:1.7;}
   .tags{display:flex;flex-wrap:wrap;gap:8px;}
   .tag{padding:5px 12px;border-radius:8px;font-size:13px;font-weight:500;}
-  .tag-pos{background:#0d2e22;color:#34d399;border:1px solid #1a4a35;}
-  .tag-warn{background:#2e1f00;color:#fbbf24;border:1px solid #4a3300;}
-  .parent-note{font-size:15px;color:#94a3b8;line-height:1.6;font-style:italic;border-left:3px solid #4f9cf9;padding-left:16px;}
+  .tag-pos{background:#E1ECE4;color:#3F6B4F;border:1px solid #E1ECE4;}
+  .tag-warn{background:#FBE3CC;color:#9A4F16;border:1px solid #FBE3CC;}
+  .parent-note{font-size:15px;color:#5C5870;line-height:1.6;font-style:italic;border-left:3px solid #4A6A90;padding-left:16px;}
   .votes-row{display:flex;align-items:center;gap:16px;}
-  .vote-btn{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;color:#e2e8f0;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
-  .vote-btn:hover{border-color:#4f9cf9;color:#4f9cf9;}
+  .vote-btn{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;color:#2E2A3F;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
+  .vote-btn:hover{border-color:#4A6A90;color:#4A6A90;}
   .review-list{display:flex;flex-direction:column;gap:16px;margin-top:8px;}
-  .review-card{background:#1d2535;border:1px solid #2a3348;border-radius:10px;padding:16px 20px;}
+  .review-card{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:16px 20px;}
   .review-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-  .review-name{font-weight:600;font-size:14px;color:#e2e8f0;}
-  .review-stars{color:#fbbf24;font-size:14px;}
-  .review-text{font-size:14px;color:#94a3b8;line-height:1.6;}
-  .review-form{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #2a3348;}
-  .form-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#64748b;margin-bottom:4px;display:block;}
-  .form-input{width:100%;background:#0e1117;border:1px solid #2a3348;border-radius:8px;padding:10px 14px;font-family:'DM Sans',sans-serif;font-size:14px;color:#e2e8f0;outline:none;transition:border-color .2s;}
-  .form-input:focus{border-color:#4f9cf9;}
+  .review-name{font-weight:600;font-size:14px;color:#2E2A3F;}
+  .review-stars{color:#9A4F16;font-size:14px;}
+  .review-text{font-size:14px;color:#5C5870;line-height:1.6;}
+  .review-form{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #E9DFCC;}
+  .form-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6B6780;margin-bottom:4px;display:block;}
+  .form-input{width:100%;background:#FBF5EA;border:1px solid #E9DFCC;border-radius:8px;padding:10px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:#2E2A3F;outline:none;transition:border-color .2s;}
+  .form-input:focus{border-color:#4A6A90;}
   .star-select{display:flex;gap:6px;margin-bottom:4px;}
-  .star-btn{font-size:22px;background:none;border:none;cursor:pointer;color:#2a3348;transition:color .15s;line-height:1;}
-  .star-btn.active{color:#fbbf24;}
-  .submit-btn{background:#4f9cf9;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;align-self:flex-start;}
+  .star-btn{font-size:22px;background:none;border:none;cursor:pointer;color:#E9DFCC;transition:color .15s;line-height:1;}
+  .star-btn.active{color:#9A4F16;}
+  .submit-btn{background:#4A6A90;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;align-self:flex-start;}
   .submit-btn:hover{opacity:.85;}
-  .no-reviews{font-size:14px;color:#64748b;text-align:center;padding:24px 0;}
+  .no-reviews{font-size:14px;color:#6B6780;text-align:center;padding:24px 0;}
   .cta{text-align:center;padding:40px 24px 0;}
-  .cta-link{display:inline-flex;align-items:center;gap:8px;background:#1d2535;border:1px solid #2a3348;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:500;color:#e2e8f0;text-decoration:none;transition:border-color .2s;}
-  .cta-link:hover{border-color:#4f9cf9;text-decoration:none;}
-  footer{text-align:center;padding:32px 24px;font-size:13px;color:#64748b;border-top:1px solid #161b26;margin-top:40px;}
+  .cta-link{display:inline-flex;align-items:center;gap:8px;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:500;color:#2E2A3F;text-decoration:none;transition:border-color .2s;}
+  .cta-link:hover{border-color:#4A6A90;text-decoration:none;}
+  footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF;margin-top:40px;}
   .empty-poster{font-size:56px;opacity:.4;}
+${SCENE_CSS}
 </style>
+${FILM_THEME_HEAD}
 </head>
 <body>
 <header>
@@ -1642,13 +1911,14 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 </header>
 
 <div class="page">
+  <nav style="font-size:13px;color:#6B6780;margin-bottom:16px"><a style="color:#6B6780" href="/">Home</a> › <a style="color:#6B6780" href="/films">Film guides</a> › ${String(film.title).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))}</nav>
 
   <!-- Hero -->
   <div class="hero">
     <div class="poster">
       ${film.poster_url
         ? `<img src="${film.poster_url}" alt="${film.title} poster" loading="lazy">`
-        : `<span class="empty-poster">${film.emoji || "🎬"}</span>`}
+        : `<span class="empty-poster"></span>`}
     </div>
     <div class="hero-info">
       <h1 class="film-title">${film.title}</h1>
@@ -1656,11 +1926,11 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
         ${film.year ? `<span>${film.year}</span>` : ""}
         ${film.runtime_mins ? `<span>${film.runtime_mins} mins</span>` : ""}
       </div>
-      ${verdict ? `<div><span class="verdict-badge">${film.emoji || ""} ${verdict.charAt(0).toUpperCase() + verdict.slice(1)} for toddlers</span></div>` : ""}
+      ${film.badge ? `<div><span class="verdict-badge">${film.badge}</span>${film.age_warning ? ` <span class="age-warning">${film.age_warning}</span>` : ""}</div>` : ""}
       ${film.streaming_platforms?.length ? `
       <div>
         <div class="streaming">
-          ${film.streaming_platforms.map(p => `<span class="stream-pill">${p}</span>`).join("")}
+          ${film.streaming_platforms.map(p => { const u = platformUrl(p, film.title, film.tmdb_id, env.AMAZON_ASSOCIATE_TAG); return u ? `<a class="stream-pill" href="${u.replace(/"/g, "&quot;")}" target="_blank" rel="noopener sponsored">${p}</a>` : `<span class="stream-pill">${p}</span>`; }).join("")}
         </div>
       </div>` : ""}
     </div>
@@ -1668,59 +1938,53 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 
   <!-- Scores -->
   <div class="section">
-    <div class="section-title">Toddler Scores</div>
-    <div class="scores">
-      <div>
-        <div class="score-label">🛡 Safety</div>
-        <div>${scoreCircles(safeScore, "#34d399")}</div>
-        <div class="score-sub">${safeScore}/5 — ${safeScore >= 4 ? "Very safe" : safeScore === 3 ? "Generally safe" : safeScore === 2 ? "Some concerns" : "Not recommended"}</div>
-      </div>
-      <div>
-        <div class="score-label">⚡ Stimulation</div>
-        <div>${scoreCircles(stimScore, "#fbbf24")}</div>
-        <div class="score-sub">${stimScore}/5 — ${stimScore <= 2 ? "Calm & gentle" : stimScore === 3 ? "Moderate pace" : stimScore === 4 ? "High energy" : "Very intense"}</div>
-      </div>
-    </div>
+    <div class="section-title">Toddler scores</div>
+    ${filmScoreMeters(safeScore, stimScore)}
+    ${scoreSourceBlock(film)}
   </div>
 
-  <!-- Summary -->
-  ${film.summary ? `
-  <div class="section">
-    <div class="section-title">Parent Summary</div>
-    <p class="summary">${film.summary}</p>
-  </div>` : ""}
+  ${sceneSection}
 
   <!-- Parent note -->
   ${film.parent_note ? `
   <div class="section">
-    <div class="section-title">Parent Note</div>
+    <div class="section-title">Parent note</div>
     <p class="parent-note">${film.parent_note}</p>
   </div>` : ""}
 
   <!-- Tags -->
   ${positiveTags.length || warningTags.length ? `
   <div class="section">
-    <div class="section-title">Content Guide</div>
+    <div class="section-title">Content guide</div>
     <div class="tags">
-      ${positiveTags.map(t => `<span class="tag tag-pos">✓ ${t}</span>`).join("")}
-      ${warningTags.map(t => `<span class="tag tag-warn">⚠ ${t}</span>`).join("")}
+      ${positiveTags.map(t => `<span class="tag tag-pos">${POSITIVE_TAGS[t]}</span>`).join("")}
+      ${warningTags.map(t => `<span class="tag tag-warn">${WARNING_TAGS[t]}</span>`).join("")}
     </div>
   </div>` : ""}
 
+  <!-- Summary -->
+  ${film.summary ? `
+  <div class="section">
+    <div class="section-title">Parent summary</div>
+    <p class="summary">${film.summary}</p>
+  </div>` : ""}
+
+  ${seoSections}
+
   <!-- Votes -->
   <div class="section">
-    <div class="section-title">Parent Votes</div>
+    <div class="section-title">Parent votes</div>
     <div class="votes-row">
-      <button class="vote-btn" onclick="vote('up')" id="btn-up">👍 <span id="count-up">—</span></button>
-      <button class="vote-btn" onclick="vote('down')" id="btn-down">👎 <span id="count-down">—</span></button>
-      <span id="vote-msg" style="font-size:13px;color:#64748b;"></span>
+      <button class="vote-btn" onclick="vote('up')" id="btn-up" aria-label="Yes, the scores look right">Scores look right <span id="count-up">—</span></button>
+      <button class="vote-btn" onclick="vote('down')" id="btn-down" aria-label="No, the scores look wrong">Scores look wrong <span id="count-down">—</span></button>
+      <span id="vote-msg" style="font-size:13px;color:#6B6780;"></span>
     </div>
   </div>
 
   <!-- Reviews -->
   <div class="section">
-    <div class="section-title">Parent Reviews</div>
-    <div id="reviews-list"><p class="no-reviews">Loading reviews…</p></div>
+    <div class="section-title">Parent reviews</div>
+    <div id="reviews-list"></div>
     <div class="review-form">
       <div>
         <label class="form-label">Your rating</label>
@@ -1740,19 +2004,21 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
         <label class="form-label">Your review</label>
         <textarea class="form-input" id="review-text" rows="3" placeholder="What did your toddler think? Any tips for other parents?" maxlength="300" style="resize:vertical;"></textarea>
       </div>
+      ${env.TURNSTILE_SITE_KEY ? `<div class="cf-turnstile" data-sitekey="${String(env.TURNSTILE_SITE_KEY).replace(/[^\w-]/g, "")}" data-size="flexible"></div>
+      <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
       <button class="submit-btn" onclick="submitReview()">Submit review</button>
-      <span id="review-msg" style="font-size:13px;color:#64748b;"></span>
+      <span id="review-msg" style="font-size:13px;color:#6B6780;"></span>
     </div>
   </div>
 
   <!-- CTA -->
   <div class="cta">
-    <a class="cta-link" href="/">🔍 Search another film on Little Screen</a>
+    <a class="cta-link" href="/">Search another film</a>
   </div>
 
 </div>
 
-<footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/privacy" style="color:#64748b;">Privacy Policy</a></footer>
+<footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/privacy" style="color:#6B6780;">Privacy Policy</a></footer>
 
 <script>
   const FILM_TITLE = ${JSON.stringify(film.title)};
@@ -1793,16 +2059,11 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
   // Load reviews
   async function loadReviews() {
     try {
-      const r = await fetch('/api/reviews');
-      const all = await r.json();
-      const filmReviews = all.filter(rv =>
-        rv.filmTitle && rv.filmTitle.toLowerCase() === FILM_TITLE.toLowerCase()
-      );
+      // The API returns reviews for this film only once there are 5 recent ones.
+      const r = await fetch('/api/reviews?film=' + encodeURIComponent(FILM_TITLE));
+      const filmReviews = await r.json();
       const list = document.getElementById('reviews-list');
-      if (!filmReviews.length) {
-        list.innerHTML = '<p class="no-reviews">No reviews yet — be the first!</p>';
-        return;
-      }
+      if (!Array.isArray(filmReviews) || filmReviews.length < 5) return;
       list.innerHTML = '<div class="review-list">' + filmReviews.map(rv => \`
         <div class="review-card">
           <div class="review-header">
@@ -1834,8 +2095,10 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
       const r = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || 'Anonymous', stars: selectedStar, text, filmTitle: FILM_TITLE })
+        body: JSON.stringify({ name: name || 'Anonymous', stars: selectedStar, text, filmTitle: FILM_TITLE,
+          turnstileToken: (document.querySelector('[name="cf-turnstile-response"]') || {}).value || '' })
       });
+      if (window.turnstile) { try { turnstile.reset(); } catch {} }
       if (r.ok) {
         msg.textContent = 'Thanks! Your review will appear after moderation.';
         document.getElementById('review-text').value = '';
@@ -1843,9 +2106,9 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
         setStar(0);
         selectedStar = 0;
       } else {
-        msg.textContent = 'Something went wrong — please try again.';
+        msg.textContent = r.status === 403 ? 'Please tick the check box, then send again.' : 'Something went wrong. Please try again.';
       }
-    } catch { msg.textContent = 'Something went wrong — please try again.'; }
+    } catch { msg.textContent = 'Something went wrong. Please try again.'; }
   }
 
   function esc(s) {
@@ -1855,6 +2118,7 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
   loadVotes();
   loadReviews();
 </script>
+${MOBILE_TABBAR}
 </body>
 </html>`;
 
@@ -1863,6 +2127,252 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
   });
 }
 __name(handleFilmPage, "handleFilmPage");
+
+// Adds links to the SEO film guides on the static pages, so they are crawlable
+// from the homepage without changing the files in public/.
+function addGuideLinks(pathname, response, env = {}) {
+  if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
+  const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
+  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
+  const tsKey  = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
+  const amzTag = String(env.AMAZON_ASSOCIATE_TAG || "").replace(/[^\w-]/g, "");
+  return new HTMLRewriter()
+    .on("head", { element(el) {
+      if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true });
+      if (amzTag) el.append(`<meta name="amazon-associate-tag" content="${amzTag}">`, { html: true });
+    } })
+    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#5C5870">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .transform(response);
+}
+__name(addGuideLinks, "addGuideLinks");
+
+// Homepage "Films we've checked ourselves" grid (item 20), rendered on the
+// server from the same records as the film pages. Memoised per isolate.
+var _checkedGrid = { html: "", at: 0 };
+async function checkedGridHtml(env) {
+  if (_checkedGrid.html && Date.now() - _checkedGrid.at < 10 * 60 * 1000) return _checkedGrid.html;
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const order = Object.keys(FIXED_SCORES);
+  const { films } = await loadSeoFilms(env);
+  const checked = films.filter((f) => f.score_source === "checked")
+    .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
+  const html = checked.map((f) => `<li><a href="/film/${esc(f.slug)}">${f.poster_url
+    ? `<img loading="lazy" src="${esc(f.poster_url.replace("/w342/", "/w185/"))}" alt="" width="185" height="278">`
+    : '<span class="ph"></span>'}<div class="t">${esc(f.title)}</div><div class="b">${esc(f.badge || "")}</div></a></li>`).join("");
+  _checkedGrid = { html, at: Date.now() };
+  return html;
+}
+__name(checkedGridHtml, "checkedGridHtml");
+
+function fillCheckedGrid(response, html) {
+  if (!html) return response;
+  return new HTMLRewriter()
+    .on("#checkedSection", { element(el) { el.removeAttribute("hidden"); } })
+    .on("#checkedGrid", { element(el) { el.setInnerContent(html, { html: true }); } })
+    .transform(response);
+}
+__name(fillCheckedGrid, "fillCheckedGrid");
+
+// /stimulation: the example films and both lists are filled from the checked
+// scores (src/fixed-scores.js), the same record each film page uses, so the
+// guide can never disagree with a film's own page.
+function fillStimulationPage(response) {
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const films = Object.entries(FIXED_SCORES).map(([slug, f]) => ({ slug, ...f }));
+  const byStim = (test) => films.filter((f) => test(f.stimulation_score));
+  const examples = { "1": byStim((n) => n === 1), "2": byStim((n) => n === 2), "3": byStim((n) => n === 3), "4-5": byStim((n) => n >= 4) };
+  const item = (f) => `<li><a href="/film/${esc(f.slug)}"><span class="score-dot ${f.stimulation_score <= 2 ? "low" : f.stimulation_score >= 4 ? "high" : "med"}">${f.stimulation_score}</span><span class="film-name">${esc(f.title)}</span><span class="film-note">${esc(f.stim_reason || "")}</span></a></li>`;
+  return new HTMLRewriter()
+    .on("[data-examples]", { element(el) {
+      const list = examples[el.getAttribute("data-examples")] || [];
+      el.setInnerContent(list.slice(0, 4).map((f) => esc(f.title) + (el.getAttribute("data-examples") === "4-5" ? ` (${f.stimulation_score})` : "")).join(", "), { html: true });
+    } })
+    .on('ul[data-list="low"]',  { element(el) { el.setInnerContent(byStim((n) => n <= 2).slice(0, 12).map(item).join(""), { html: true }); } })
+    .on('ul[data-list="high"]', { element(el) { el.setInnerContent(byStim((n) => n >= 4).sort((a, b) => b.stimulation_score - a.stimulation_score).slice(0, 8).map(item).join(""), { html: true }); } })
+    .transform(response);
+}
+__name(fillStimulationPage, "fillStimulationPage");
+
+// Generates (and caches) film pages that the SEO lists need but nobody has visited yet.
+function warmFilmPages(request, env) {
+  return async (slugs) => {
+    for (const slug of slugs) {
+      try { await handleFilmPage(request, env, slug); } catch {}
+    }
+  };
+}
+__name(warmFilmPages, "warmFilmPages");
+
+// ── Daily health check ─────────────────────────────────────────────────────
+// Runs from the Cron Trigger in wrangler.jsonc. It exercises the real paths a
+// parent uses (search, a film page, In Cinemas) plus a direct, uncached Gemini
+// call, because cached results can hide a dead AI model for days. On failure it
+// emails ALERT_EMAIL_TO through the ALERT_EMAIL send_email binding, and it
+// sends one "recovered" email when a failing site passes again (and one
+// "set up" email on the very first run, to prove delivery works). The last result
+// is kept in KV and served (without details) at /api/health.
+
+var HEALTH_KEY        = "health:last";
+var HEALTH_FILM       = "Paddington";
+var HEALTH_FILM_SLUG  = "paddington";
+var HEALTH_ORIGIN     = "https://littlescreen.app";
+
+function validScore(v) {
+  return typeof v === "number" && v >= 1 && v <= 5;
+}
+__name(validScore, "validScore");
+
+async function healthCheck(name, fn) {
+  const started = Date.now();
+  try {
+    const detail = await fn();
+    return { name, ok: true, ms: Date.now() - started, detail: String(detail || "ok").slice(0, 300) };
+  } catch (err) {
+    return { name, ok: false, ms: Date.now() - started, detail: String(err?.message || err).slice(0, 300) };
+  }
+}
+__name(healthCheck, "healthCheck");
+
+async function runHealthChecks(env, ctx) {
+  const internal = (path, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    headers.set("CF-Connecting-IP", "health-check");
+    return worker_default.fetch(new Request(HEALTH_ORIGIN + path, { ...init, headers }), env, ctx);
+  };
+
+  const checks = await Promise.all([
+    healthCheck("Home page", async () => {
+      const res = await internal("/");
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const html = await res.text();
+      if (!/little screen/i.test(html)) throw new Error("Page loaded but doesn't mention Little Screen");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("Gemini scoring (uncached)", async () => {
+      const prompt = `Score the children's film "${HEALTH_FILM}" (2014) for parents of toddlers. Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>}`;
+      const out = await generateGemini(env, prompt, { json: true });
+      if (!out) throw new Error("No response from Gemini (missing key or network error)");
+      if (typeof out === "object") throw new Error(out.error || "Gemini error");
+      const parsed = JSON.parse(out.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+      if (!validScore(parsed.toddler_safe_score) || !validScore(parsed.stimulation_score)) {
+        throw new Error(`Scores missing or out of range: ${JSON.stringify(parsed).slice(0, 150)}`);
+      }
+      return `model ${env.GEMINI_MODEL}, safe ${parsed.toddler_safe_score}, stim ${parsed.stimulation_score}`;
+    }),
+    healthCheck("TMDB lookup", async () => {
+      const match = await searchTMDBMovie(env, HEALTH_FILM);
+      if (!match) throw new Error(`TMDB found no match for ${HEALTH_FILM}`);
+      return `${match.title} (${match.release_date?.slice(0, 4) || "?"})`;
+    }),
+    healthCheck("Search", async () => {
+      const res = await internal("/api/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ type: "search", title: HEALTH_FILM }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${body.error || ""}`);
+      const film = JSON.parse(body.text || "{}");
+      if (!validScore(film.toddler_safe_score) || !validScore(film.stimulation_score)) {
+        throw new Error(`Scores empty or 0: safe=${film.toddler_safe_score} stim=${film.stimulation_score}`);
+      }
+      return `${film.title || HEALTH_FILM}: safe ${film.toddler_safe_score}, stim ${film.stimulation_score}${body.cached ? " (cached)" : ""}`;
+    }),
+    healthCheck("Film page", async () => {
+      const res = await internal(`/film/${HEALTH_FILM_SLUG}`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status} for /film/${HEALTH_FILM_SLUG}`);
+      const html = await res.text();
+      if (/temporarily unavailable/i.test(html)) throw new Error("Page says scores are temporarily unavailable");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("In Cinemas", async () => {
+      const res = await internal("/api/cinema");
+      const data = await res.json().catch(() => null);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${data?.error || ""}`);
+      if (!Array.isArray(data)) throw new Error("Response is not a list of films");
+      if (data.length === 0) throw new Error("No U/PG films returned");
+      const scored = data.filter((f) => validScore(f.toddler_safe_score) && validScore(f.stimulation_score)).length;
+      if (scored === 0) throw new Error(`${data.length} films listed but none have scores`);
+      return `${data.length} films, ${scored} scored`;
+    }),
+  ]);
+
+  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
+}
+__name(runHealthChecks, "runHealthChecks");
+
+function healthReportText(result) {
+  const lines = result.checks.map((c) => `${c.ok ? "PASS" : "FAIL"}  ${c.name} (${c.ms} ms): ${c.detail}`);
+  return `Little Screen health check, ${result.at}\n\n${lines.join("\n")}\n\nSite: ${HEALTH_ORIGIN}\nWorker logs: Cloudflare dashboard > Workers > littlescreen > Logs\n`;
+}
+__name(healthReportText, "healthReportText");
+
+async function sendHealthEmail(env, subject, text) {
+  if (!env.ALERT_EMAIL || !env.ALERT_EMAIL_TO) {
+    console.warn("[health] no ALERT_EMAIL binding or ALERT_EMAIL_TO; not emailing:", subject);
+    return false;
+  }
+  try {
+    await env.ALERT_EMAIL.send({
+      from:    { email: env.ALERT_EMAIL_FROM || "alerts@littlescreen.app", name: "Little Screen monitor" },
+      to:      env.ALERT_EMAIL_TO,
+      subject,
+      text,
+    });
+    return true;
+  } catch (err) {
+    console.error("[health] email failed", err?.code || "", err?.message || err);
+    return false;
+  }
+}
+__name(sendHealthEmail, "sendHealthEmail");
+
+async function runHealthAndAlert(env, ctx, { forceEmail = false } = {}) {
+  const result = await runHealthChecks(env, ctx);
+  let previous = null;
+  try { previous = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  const failed = result.checks.filter((c) => !c.ok).map((c) => c.name);
+  let emailed = false;
+  if (!result.ok) {
+    emailed = await sendHealthEmail(env, `Little Screen is failing: ${failed.join(", ")}`, healthReportText(result));
+  } else if (previous && previous.ok === false) {
+    emailed = await sendHealthEmail(env, "Little Screen has recovered", healthReportText(result));
+  } else if (!previous) {
+    // First run: confirms that alerts can reach the inbox.
+    emailed = await sendHealthEmail(env, "Little Screen monitoring is set up: all checks passing", healthReportText(result));
+  } else if (forceEmail) {
+    emailed = await sendHealthEmail(env, "Little Screen health check: all passing (test email)", healthReportText(result));
+  }
+  result.emailed = emailed;
+  console.log("[health]", result.ok ? "PASS" : `FAIL: ${failed.join(", ")}`, JSON.stringify(result.checks));
+  try { await env.VISITS.put(HEALTH_KEY, JSON.stringify(result)); } catch {}
+  return result;
+}
+__name(runHealthAndAlert, "runHealthAndAlert");
+
+// GET /api/health: last stored result, without details (cheap, public).
+// POST /api/health with the admin Bearer key: run the checks now and return
+// full details; add ?email=1 to send the report even when everything passes.
+async function handleHealth(req, env, ctx) {
+  if (req.method === "POST") {
+    if (!getAdminKey(req, env).valid) return jsonResponse({ error: "Unauthorised" }, req, { status: 401 });
+    const forceEmail = new URL(req.url).searchParams.get("email") === "1";
+    const result = await runHealthAndAlert(env, ctx, { forceEmail });
+    return jsonResponse(result, req, { status: result.ok ? 200 : 503 });
+  }
+  if (req.method !== "GET") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
+  let last = null;
+  try { last = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  if (!last) return jsonResponse({ ok: null, message: "No health check has run yet" }, req);
+  return jsonResponse({
+    ok: last.ok,
+    at: last.at,
+    checks: last.checks.map((c) => ({ name: c.name, ok: c.ok })),
+  }, req, { status: last.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+}
+__name(handleHealth, "handleHealth");
 
 var worker_default = {
   async fetch(request, env, ctx) {
@@ -1873,14 +2383,32 @@ var worker_default = {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
     let response;
+    if (/^\/top10(\.html)?\/?$/.test(url.pathname)) {
+      // Top 10 now lives on Browse films (four-link nav).
+      return applySecurityHeaders(Response.redirect(`${url.origin}/films#popular`, 301));
+    }
     if (url.pathname.startsWith("/film/") && url.pathname.length > 6) {
       const slug = url.pathname.slice(6).replace(/\/+$/, "").toLowerCase();
       response = await handleFilmPage(request, env, slug);
+    } else if (LIST_PAGES[url.pathname.replace(/\/+$/, "")]) {
+      response = await handleListPage(request, env, ctx, url.pathname.replace(/\/+$/, ""), warmFilmPages(request, env));
+    } else if (url.pathname === "/films" || url.pathname === "/films/") {
+      response = await handleFilmsIndex(request, env, ctx, warmFilmPages(request, env));
+    } else if (url.pathname === "/sitemap.xml") {
+      response = await handleSitemap(request, env);
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
+      if (!handler) response = addGuideLinks(url.pathname, response, env);
+      if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);
+      if (!handler && /^\/(index(\.html)?)?$/.test(url.pathname)) {
+        try { response = fillCheckedGrid(response, await checkedGridHtml(env)); } catch {}
+      }
     }
-    return applySecurityHeaders(response);
+    return applySecurityHeaders(applySiteChrome(response, url.pathname));
+  },
+  async scheduled(controller, env, ctx) {
+    await runHealthAndAlert(env, ctx);
   },
 };
 

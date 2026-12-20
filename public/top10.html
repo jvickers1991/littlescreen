@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#0d1b2a">
+<meta name="theme-color" content="#FBF5EA">
 <title>Top 10 Most Searched Films for Toddlers | Little Screen</title>
 <meta name="description" content="See the top 10 most searched films on Little Screen — the AI film guide for parents of toddlers and pre-schoolers.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap"></noscript>
 
   <script>
     (function () {
@@ -38,9 +38,9 @@
     })();
   </script>
 <style>
-  :root{--navy:#0d1b2a;--navy-light:#1e3150;--cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;--coral:#e07a5f;--mint:#81b29a;--text-light:#c8d8e8;--text-muted:#7a9ab5;--card-bg:#162336;--card-border:#1e3a5f;}
+  :root{--navy:#FBF5EA;--navy-light:#F4ECDD;--cream:#2E2A3F;--amber:#9A4F16;--amber-light:#EE9A55;--coral:#B5452F;--mint:#3F6B4F;--text-light:#4A4660;--text-muted:#5C5870;--card-bg:#FFFFFF;--card-border:#E9DFCC;}
   *{margin:0;padding:0;box-sizing:border-box;}
-  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+  body{background:var(--navy);color:var(--cream);font-family:'Nunito',sans-serif;font-weight:300;min-height:100vh;}
   header{background:var(--navy);border-bottom:1px solid var(--card-border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
   .logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--amber);text-decoration:none;display:flex;align-items:center;gap:0.3rem;}
   .logo .dot{color:var(--coral);}
@@ -66,7 +66,7 @@
   .chart-bar-wrap{width:100px;flex-shrink:0;}
   .chart-bar{height:6px;background:rgba(232,168,56,0.15);border-radius:3px;overflow:hidden;}
   .chart-bar-fill{height:100%;background:var(--amber);border-radius:3px;transition:width 1s ease;}
-  .search-cta{display:inline-flex;align-items:center;gap:0.5rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.5rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:'DM Sans',sans-serif;flex-shrink:0;}
+  .search-cta{display:inline-flex;align-items:center;gap:0.5rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.5rem 1rem;font-size:0.82rem;font-weight:600;cursor:pointer;font-family:'Nunito',sans-serif;flex-shrink:0;}
   .empty{text-align:center;padding:3rem;color:var(--text-muted);}
   .loading{text-align:center;padding:3rem;color:var(--text-muted);font-size:0.9rem;}
   footer{text-align:center;padding:2rem;color:var(--text-muted);font-size:0.78rem;border-top:1px solid var(--card-border);}
@@ -94,7 +94,7 @@
   <div class="chart" id="chart"><div class="loading">Loading chart…</div></div>
 </div>
 <footer>
-  <p>🎬 <a href="/">Little Screen</a> — AI film guide for parents of toddlers & pre-schoolers</p>
+  <p><a href="/">Little Screen</a>: a film guide for parents of toddlers and pre-schoolers</p>
 </footer>
 <script defer>
 async function loadChart(){
@@ -107,18 +107,14 @@ async function loadChart(){
       chart.innerHTML='<div class="empty">No searches tracked yet — be the first! <a href="/" style="color:var(--amber)">Search a film →</a></div>';
       return;
     }
-    const max=data[0].count||1;
+    const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     chart.innerHTML=data.map((item,i)=>`
       <a class="chart-row" href="/?q=${encodeURIComponent(item.title)}">
         <div class="rank ${i<3?'top3':''}">${i+1}</div>
         <div class="chart-info">
-          <div class="chart-title">${item.title}</div>
-          <div class="chart-count">${item.count.toLocaleString()} search${item.count===1?'':'es'}</div>
+          <div class="chart-title">${esc(item.title)}</div>
         </div>
-        <div class="chart-bar-wrap">
-          <div class="chart-bar"><div class="chart-bar-fill" style="width:${Math.round((item.count/max)*100)}%"></div></div>
-        </div>
-        <button class="search-cta">Analyse →</button>
+        <span class="search-cta">Check it</span>
       </a>`).join('');
   }catch{
     chart.innerHTML='<div class="empty">Couldn\'t load the chart right now. <a href="/" style="color:var(--amber)">Search a film →</a></div>';
@@ -137,5 +133,36 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
+<!-- Mobile tab bar (shared across static pages) -->
+<style>
+  .ls-tabbar { display:none; }
+  @media (max-width:600px) {
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(251,245,234,0.97); border-top:1px solid #E9DFCC; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#4A4660; font-family:'Nunito',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
+    .ls-tabbar [aria-current="page"] { color:#9A4F16; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#9A4F16; color:#FBF5EA; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar .ls-count.has { display:flex; }
+    body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+<nav class="ls-tabbar" aria-label="Main">
+  <a href="/" data-tab="/"><span class="ls-ico" aria-hidden="true">🔍</span>Search</a>
+  <a href="/top10" data-tab="/top10"><span class="ls-ico" aria-hidden="true">🏆</span>Top 10</a>
+  <a href="/cinema" data-tab="/cinema"><span class="ls-ico" aria-hidden="true">🎟️</span>Cinema</a>
+  <a href="/stimulation" data-tab="/stimulation"><span class="ls-ico" aria-hidden="true">🌿</span>Guide</a>
+  <a href="/?list=1" data-tab="list" id="lsTabList"><span class="ls-ico" aria-hidden="true">⭐</span>My list<span class="ls-count" id="lsTabCount"></span></a>
+</nav>
+<script>
+(function(){
+  var path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+  document.querySelectorAll('.ls-tabbar [data-tab]').forEach(function(a){ if(a.getAttribute('data-tab')===path) a.setAttribute('aria-current','page'); });
+  try{ var n=JSON.parse(localStorage.getItem('ls_watchlist')||'[]').length; var c=document.getElementById('lsTabCount'); if(n){c.textContent=n;c.classList.add('has');} }catch(e){}
+  if(path==='/' && typeof openWatchlist==='function'){
+    var l=document.getElementById('lsTabList');
+    l.addEventListener('click',function(e){e.preventDefault();openWatchlist();});
+  }
+})();
+</script>
 </body>
 </html>
