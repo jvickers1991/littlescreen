@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
-import { normaliseFilm, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
+import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
@@ -1737,6 +1737,7 @@ ${FILM_GA_SNIPPET}
   .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#e07a5f;}
   .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
   .streaming{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
+  a.stream-pill{text-decoration:none;}
   .stream-pill{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:5px 12px;font-size:13px;color:#94a3b8;}
   .section{background:#161b26;border:1px solid #2a3348;border-radius:14px;padding:24px;margin-bottom:20px;}
   .section-title{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.1em;color:#64748b;margin-bottom:16px;}
@@ -1803,7 +1804,7 @@ ${FILM_THEME_HEAD}
       ${film.streaming_platforms?.length ? `
       <div>
         <div class="streaming">
-          ${film.streaming_platforms.map(p => `<span class="stream-pill">${p}</span>`).join("")}
+          ${film.streaming_platforms.map(p => { const u = platformUrl(p, film.title, film.tmdb_id, env.AMAZON_ASSOCIATE_TAG); return u ? `<a class="stream-pill" href="${u.replace(/"/g, "&quot;")}" target="_blank" rel="noopener sponsored">${p}</a>` : `<span class="stream-pill">${p}</span>`; }).join("")}
         </div>
       </div>` : ""}
     </div>
@@ -2006,9 +2007,13 @@ function addGuideLinks(pathname, response, env = {}) {
   const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
   const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
-  const tsKey = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
+  const tsKey  = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
+  const amzTag = String(env.AMAZON_ASSOCIATE_TAG || "").replace(/[^\w-]/g, "");
   return new HTMLRewriter()
-    .on("head", { element(el) { if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true }); } })
+    .on("head", { element(el) {
+      if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true });
+      if (amzTag) el.append(`<meta name="amazon-associate-tag" content="${amzTag}">`, { html: true });
+    } })
     .on("nav.header-nav", { element(el) { el.append('<a href="/films">📚 Film guides</a>', { html: true }); } })
     .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#94a3b8">Parent film guides${footerLinks}</p>`, { html: true }); } })
     .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })

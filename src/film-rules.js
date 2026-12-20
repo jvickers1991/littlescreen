@@ -170,3 +170,25 @@ export function filmJsonSchema({ withMeta = true, withWhy = false } = {}) {
   if (withWhy) { props.why_recommended = { type: "string" }; required.push("why_recommended"); }
   return { type: "object", properties: props, required };
 }
+
+// ── Streaming links ──────────────────────────────────────────────────────────
+// TMDB tells us which UK services carry a film but not the film's address on
+// each service, so each link opens that service's own search for the exact
+// title (never Google, never a generic storefront). Services we don't have a
+// search address for use the film's TMDB "where to watch" page instead.
+// Amazon links carry the Associates tag when AMAZON_ASSOCIATE_TAG is set.
+export const PLATFORM_SEARCH = {
+  "Netflix":            (q) => `https://www.netflix.com/search?q=${q}`,
+  "Disney+":            (q) => `https://www.disneyplus.com/en-gb/search?q=${q}`,
+  "Amazon Prime Video": (q, tag) => `https://www.amazon.co.uk/s?k=${q}&i=instant-video${tag ? `&tag=${encodeURIComponent(tag)}` : ""}`,
+  "Apple TV+":          (q) => `https://tv.apple.com/gb/search?term=${q}`,
+  "BBC iPlayer":        (q) => `https://www.bbc.co.uk/iplayer/search?q=${q}`,
+  "Channel 4":          (q) => `https://www.channel4.com/search?q=${q}`,
+  "ITVX":               (q) => `https://www.itv.com/watch/search?q=${q}`,
+  "MUBI":               (q) => `https://mubi.com/en/gb/search/films?query=${q}`,
+};
+export function platformUrl(name, title, tmdbId, amazonTag) {
+  const make = PLATFORM_SEARCH[name];
+  if (make && title) return make(encodeURIComponent(title), amazonTag);
+  return tmdbId ? `https://www.themoviedb.org/movie/${tmdbId}/watch?locale=GB` : null;
+}

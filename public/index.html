@@ -611,24 +611,25 @@ const AGE_PROMPTS = {
 let allResults = [];
 let watchlist = JSON.parse(localStorage.getItem('ls_watchlist') || '[]');
 
-// Platform links — replace with affiliate URLs once approved per platform
-const PLATFORM_LINKS = {
-  'Netflix':             'https://www.netflix.com',
-  'Disney+':             'https://www.disneyplus.com/en-gb',
-  'Amazon Prime Video':  'https://www.amazon.co.uk/gp/video/storefront',
-  'Apple TV+':           'https://tv.apple.com',
-  'BBC iPlayer':         'https://www.bbc.co.uk/iplayer',
-  'NOW TV':              'https://www.nowtv.com',
-  'Paramount+':          'https://www.paramountplus.com/gb/',
-  'BritBox':             'https://www.britbox.com',
-  'ITVX':                'https://www.itv.com',
-  'Channel 4':           'https://www.channel4.com/stream',
-  'MUBI':                'https://mubi.com/en/gb',
+// Streaming links open each service's own search for this exact title. Kept in
+// step with PLATFORM_SEARCH in src/film-rules.js. Unknown services fall back to
+// the film's TMDB "where to watch" page; no Google or storefront links.
+const PLATFORM_SEARCH = {
+  'Netflix':            q => `https://www.netflix.com/search?q=${q}`,
+  'Disney+':            q => `https://www.disneyplus.com/en-gb/search?q=${q}`,
+  'Amazon Prime Video': q => `https://www.amazon.co.uk/s?k=${q}&i=instant-video`+(AMAZON_TAG?`&tag=${encodeURIComponent(AMAZON_TAG)}`:''),
+  'Apple TV+':          q => `https://tv.apple.com/gb/search?term=${q}`,
+  'BBC iPlayer':        q => `https://www.bbc.co.uk/iplayer/search?q=${q}`,
+  'Channel 4':          q => `https://www.channel4.com/search?q=${q}`,
+  'ITVX':               q => `https://www.itv.com/watch/search?q=${q}`,
+  'MUBI':               q => `https://mubi.com/en/gb/search/films?query=${q}`,
 };
+const AMAZON_TAG=(document.querySelector('meta[name="amazon-associate-tag"]')||{}).content||'';
 
-function platformLink(name) {
-  const url = PLATFORM_LINKS[name] || `https://www.google.com/search?q=watch+${encodeURIComponent(name)}+UK`;
-  return `<a href="${url}" target="_blank" rel="noopener noreferrer" class="platform-link">${name}</a>`;
+function platformLink(name, film) {
+  const make = PLATFORM_SEARCH[name];
+  const url = make && film ? make(encodeURIComponent(film.title)) : (film && film.tmdb_id ? `https://www.themoviedb.org/movie/${film.tmdb_id}/watch?locale=GB` : '');
+  return url ? `<a href="${url}" target="_blank" rel="noopener sponsored" class="platform-link">${name}</a>` : `<span class="platform-link">${name}</span>`;
 }
 
 function normaliseCacheKey(title) {
@@ -1228,7 +1229,7 @@ function buildCard(film,delay,opts){
       ${film.why_recommended?`<div class="why-note" style="margin:0 0 1rem"><div class="why-label">Why we picked this</div>${film.why_recommended}</div>`:''}
       ${film.summary?`<p class="card-summary">${film.summary}</p>`:''}
       ${posTags?`<div class="tags-section"><div class="tags-heading">What's great</div><div class="tags-row">${posTags}</div></div>`:''}
-      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section" style="margin:0.75rem 0 0"><span class="streaming-label">Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(platformLink).join(' · ')}</span></div>`:''}
+      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section" style="margin:0.75rem 0 0"><span class="streaming-label">Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(p=>platformLink(p,film)).join(' · ')}</span></div>`:''}
     </div>
     ${actions}`;
   return card;
