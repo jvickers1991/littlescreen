@@ -1854,8 +1854,8 @@ ${FILM_THEME_HEAD}
 
   <!-- Reviews -->
   <div class="section">
-    <div class="section-title">Parent Reviews</div>
-    <div id="reviews-list"><p class="no-reviews">Loading reviews…</p></div>
+    <div class="section-title">Parent reviews</div>
+    <div id="reviews-list"></div>
     <div class="review-form">
       <div>
         <label class="form-label">Your rating</label>
@@ -1875,6 +1875,8 @@ ${FILM_THEME_HEAD}
         <label class="form-label">Your review</label>
         <textarea class="form-input" id="review-text" rows="3" placeholder="What did your toddler think? Any tips for other parents?" maxlength="300" style="resize:vertical;"></textarea>
       </div>
+      ${env.TURNSTILE_SITE_KEY ? `<div class="cf-turnstile" data-sitekey="${String(env.TURNSTILE_SITE_KEY).replace(/[^\w-]/g, "")}" data-size="flexible"></div>
+      <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
       <button class="submit-btn" onclick="submitReview()">Submit review</button>
       <span id="review-msg" style="font-size:13px;color:#64748b;"></span>
     </div>
@@ -1928,16 +1930,11 @@ ${FILM_THEME_HEAD}
   // Load reviews
   async function loadReviews() {
     try {
-      const r = await fetch('/api/reviews');
-      const all = await r.json();
-      const filmReviews = all.filter(rv =>
-        rv.filmTitle && rv.filmTitle.toLowerCase() === FILM_TITLE.toLowerCase()
-      );
+      // The API returns reviews for this film only once there are 5 recent ones.
+      const r = await fetch('/api/reviews?film=' + encodeURIComponent(FILM_TITLE));
+      const filmReviews = await r.json();
       const list = document.getElementById('reviews-list');
-      if (!filmReviews.length) {
-        list.innerHTML = '<p class="no-reviews">No reviews yet — be the first!</p>';
-        return;
-      }
+      if (!Array.isArray(filmReviews) || filmReviews.length < 5) return;
       list.innerHTML = '<div class="review-list">' + filmReviews.map(rv => \`
         <div class="review-card">
           <div class="review-header">
@@ -1969,8 +1966,10 @@ ${FILM_THEME_HEAD}
       const r = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || 'Anonymous', stars: selectedStar, text, filmTitle: FILM_TITLE })
+        body: JSON.stringify({ name: name || 'Anonymous', stars: selectedStar, text, filmTitle: FILM_TITLE,
+          turnstileToken: (document.querySelector('[name="cf-turnstile-response"]') || {}).value || '' })
       });
+      if (window.turnstile) { try { turnstile.reset(); } catch {} }
       if (r.ok) {
         msg.textContent = 'Thanks! Your review will appear after moderation.';
         document.getElementById('review-text').value = '';
@@ -1978,9 +1977,9 @@ ${FILM_THEME_HEAD}
         setStar(0);
         selectedStar = 0;
       } else {
-        msg.textContent = 'Something went wrong — please try again.';
+        msg.textContent = r.status === 403 ? 'Please tick the check box, then send again.' : 'Something went wrong. Please try again.';
       }
-    } catch { msg.textContent = 'Something went wrong — please try again.'; }
+    } catch { msg.textContent = 'Something went wrong. Please try again.'; }
   }
 
   function esc(s) {
@@ -2002,12 +2001,14 @@ __name(handleFilmPage, "handleFilmPage");
 
 // Adds links to the SEO film guides on the static pages, so they are crawlable
 // from the homepage without changing the files in public/.
-function addGuideLinks(pathname, response) {
+function addGuideLinks(pathname, response, env = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
   const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
+  const tsKey = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
   return new HTMLRewriter()
+    .on("head", { element(el) { if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true }); } })
     .on("nav.header-nav", { element(el) { el.append('<a href="/films">📚 Film guides</a>', { html: true }); } })
     .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#94a3b8">Parent film guides${footerLinks}</p>`, { html: true }); } })
     .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
@@ -2215,7 +2216,7 @@ var worker_default = {
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
-      if (!handler) response = addGuideLinks(url.pathname, response);
+      if (!handler) response = addGuideLinks(url.pathname, response, env);
     }
     return applySecurityHeaders(response);
   },

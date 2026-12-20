@@ -560,6 +560,7 @@
 </div>
 
 <div class="review-section" id="reviewSection">
+  <h2 class="section-heading" id="reviewsHeading" hidden>What parents say</h2>
   <div id="reviewCards" class="review-cards"></div>
   <div class="review-form" id="reviewForm">
     <div class="review-form-title">💬 Leave a review</div>
@@ -572,6 +573,7 @@
     </div>
     <input class="review-name-input" id="reviewName" type="text" aria-label="Your name (optional)" placeholder="Your name (optional)" maxlength="40">
     <textarea class="review-input" id="reviewText" aria-label="Your review" placeholder="Tell other parents what you think of Little Screen…" maxlength="300"></textarea>
+    <div id="reviewTurnstile" class="review-turnstile"></div>
     <button class="review-submit" onclick="submitReview()">Submit review</button>
     <div class="form-msg" id="reviewMsg" role="status"></div>
     <div class="review-thanks" id="reviewThanks">🙏 Thank you! Your review will appear once approved.</div>
@@ -1371,21 +1373,41 @@ function pickStar(val){
   document.querySelectorAll('.star-pick').forEach((s,i)=>s.classList.toggle('selected',i<val));
 }
 
+// Reviews only appear once there are at least 5 recent approved ones (the API
+// returns an empty list until then), so an empty or thin section never shows.
 async function loadReviews(){
   try{
     const res=await fetch('/api/reviews');
     if(!res.ok)return;
     const reviews=await res.json();
     const container=document.getElementById('reviewCards');
-    if(!container||!reviews.length)return;
+    if(!container||!Array.isArray(reviews)||reviews.length<5)return;
+    const esc=t=>String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    document.getElementById('reviewsHeading').hidden=false;
     container.innerHTML=reviews.slice(0,4).map(r=>`
       <div class="review-card">
-        <div class="review-stars">${'⭐'.repeat(r.stars)}</div>
-        <div class="review-text">"${r.text}"</div>
-        <div class="review-author">— ${r.name} · ${r.date}</div>
+        <div class="review-stars" aria-label="${r.stars} out of 5">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div>
+        <div class="review-text">"${esc(r.text)}"</div>
+        <div class="review-author">${esc(r.name)}, ${esc(r.date)}</div>
       </div>`).join('');
   }catch{/* fail silently */}
 }
+
+// Turnstile (spam check) loads only when someone starts a review.
+let tsToken='';
+function startTurnstile(){
+  const box=document.getElementById('reviewTurnstile');
+  const key=(document.querySelector('meta[name="turnstile-site-key"]')||{}).content;
+  if(!box||!key||box.dataset.started)return;
+  box.dataset.started='1';
+  window.onTurnstileLoad=function(){
+    turnstile.render(box,{sitekey:key,size:'flexible',callback:t=>{tsToken=t;},'expired-callback':()=>{tsToken='';},'error-callback':()=>{tsToken='';}});
+  };
+  const sc=document.createElement('script');
+  sc.src='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstileLoad';
+  sc.async=true;document.head.appendChild(sc);
+}
+document.addEventListener('focusin',e=>{if(e.target.closest&&e.target.closest('#reviewForm'))startTurnstile();});
 
 async function submitReview(){
   const msg=document.getElementById('reviewMsg');
@@ -1398,12 +1420,14 @@ async function submitReview(){
   btn.disabled=true;btn.textContent='Sending…';say('');
   try{
     const res=await fetch('/api/reviews',{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({stars:selectedStars,text,name})});
+      body:JSON.stringify({stars:selectedStars,text,name,turnstileToken:tsToken})});
     if(!res.ok)throw apiError(res,await res.json().catch(()=>({})));
     btn.style.display='none';
     document.getElementById('reviewThanks').style.display='block';
   }catch(err){
     btn.disabled=false;btn.textContent='Submit review';
+    if(window.turnstile){try{turnstile.reset('#reviewTurnstile');}catch{}tsToken='';}
+    if(err.status===403){say('Please tick the check box above the button, then send again.','err');return;}
     say(err.status===429?"You've sent a few reviews already. Try again later.":"Couldn't send your review. Your text is still here, so try again.",'err');
   }
 }
