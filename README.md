@@ -36,7 +36,17 @@ The browser never sends a prompt. It sends a typed request and the Worker builds
 
 Anything else gets a 400. Rate limit: 20 requests a minute per IP.
 
+## Daily health check
+
+A Cron Trigger (08:30 UTC) runs `runHealthChecks` in `src/worker.js`: the home page, an uncached Gemini scoring call, a TMDB lookup, a real `/api/chat` search, `/film/paddington` and `/api/cinema`. A check fails on an error or on empty or 0 scores.
+
+- Failure: an email to `ALERT_EMAIL_TO` (a Worker secret, a verified Email Routing destination) from `alerts@littlescreen.app` via the `ALERT_EMAIL` send_email binding. One "recovered" email follows when it passes again, and the very first run sends a "set up" email.
+- `GET /api/health`: the last result, pass/fail only.
+- `POST /api/health` with `Authorization: Bearer <ADMIN_SECRET_KEY>`: run now with full details; `?email=1` emails the report even when it passes.
+
 ## Other config outside this repo
+
+- Email Routing is enabled on the zone (Cloudflare MX, SPF and DKIM records); needed for the alert emails.
 
 - Zone redirect rule: `www.littlescreen.app` → `https://littlescreen.app` (301, keeps path and query).
 - Zone minimum TLS 1.2.
