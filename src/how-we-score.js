@@ -94,6 +94,7 @@ export function handleHowWeScore() {
     <div><span>${dots(2, "#34d399")}</span><span><b>Some concerns.</b> Sustained peril or an upsetting death on screen. Better for 5+. <i>The Lion King, Tangled</i></span></div>
     <div><span>${dots(1, "#34d399")}</span><span><b>Not recommended</b> for under-5s.</span></div>
   </div>
+  <p>The label you see on each film comes straight from this score: <b>4 or 5 is "Suitable"</b>, <b>3 is "Watch together"</b>, and <b>1 or 2 is "Caution"</b> with "Not recommended for under 5s". The AI never writes the label itself.</p>
 
   <h2>⚡ Stimulation score</h2>
   <p>Stimulation is not about content. It is about how hard a film works your child's senses. Many parents notice that fast, loud films can leave toddlers wired or overwhelmed, especially near bedtime. We look at four things:</p>
