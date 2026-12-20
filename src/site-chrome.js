@@ -74,10 +74,14 @@ const CHROME_SCRIPT = `<script>
 })();
 </script>`;
 
+// Quiet support link added to every page's footer (or a small footer where a
+// page has none).
+const SUPPORT_LINK = `<a class="ls-support" href="https://buymeacoffee.com/littlescreen" target="_blank" rel="noopener" style="color:inherit">Support Little Screen ☕</a>`;
+
 export function applySiteChrome(response, pathname) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   if (pathname.startsWith("/admin")) return response;
-  let headerDone = false, tabDone = false;
+  let headerDone = false, tabDone = false, footerDone = false;
   return new HTMLRewriter()
     // Drop the old per-page font links and favicons; ours go in below.
     .on('link[href*="fonts.googleapis.com/css"]', { element(el) { el.remove(); } })
@@ -91,8 +95,14 @@ export function applySiteChrome(response, pathname) {
       if (tabDone) { el.remove(); return; }
       tabDone = true; el.replace(siteTabbar(pathname), { html: true });
     } })
+    .on("footer", { element(el) {
+      if (footerDone) return;
+      footerDone = true;
+      el.onEndTag((end) => { end.before(`<p style="margin-top:8px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</p>`, { html: true }); });
+    } })
     .on("body", { element(el) {
       el.onEndTag((end) => {
+        if (!footerDone) end.before(`<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</footer>`, { html: true });
         if (!tabDone) end.before(siteTabbar(pathname), { html: true });
         end.before(CHROME_SCRIPT, { html: true });
       });

@@ -5,6 +5,7 @@
 
 import { FIXED_SCORES, FIXED_SCORES_REVIEWED } from "./fixed-scores.js";
 import { FILM_GA_SNIPPET } from "./seo.js";
+import { MOBILE_TABBAR } from "./film-theme.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
@@ -136,8 +137,10 @@ ${FILM_GA_SNIPPET}
   <h2>All ${count} checked films</h2>
   <p>Sorted from calmest to most stimulating. Tap a film for the reasons behind its scores.</p>
   ${checkedTable()}
+  <p style="margin-top:28px;font-size:14px;color:#6B6780">Little Screen is free, with no ads and no sign-up. If it's helped you, you can <a href="https://buymeacoffee.com/littlescreen" target="_blank" rel="noopener">buy us a coffee ☕</a>.</p>
 </main>
 <footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/stimulation">Screen stimulation guide</a> &nbsp;&middot;&nbsp; <a href="/privacy">Privacy Policy</a></footer>
+${MOBILE_TABBAR}
 </body>
 </html>`;
   return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
