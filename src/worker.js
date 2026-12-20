@@ -1,9 +1,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Little Screen – Cloudflare Worker
 // Static pages live in public/; this Worker runs first and falls back to them.
-// This Worker handles /api/*, /film/:slug, /admin, /privacy, /og-image.png and /favicon.ico.
+// This Worker handles /api/*, /film/:slug, /admin, /privacy, /how-we-score, /og-image.png and /favicon.ico.
+// Hand-checked scores live in src/fixed-scores.js and override the AI.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
+import { handleHowWeScore } from "./how-we-score.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
@@ -338,12 +341,12 @@ var CHAT_AGE_PROMPTS = {
 var CHAT_TAG_LISTS =
   "Valid positive_tags: " + CHAT_POSITIVE_TAGS.join(", ") + "\n" +
   "Valid warning_tags: " + CHAT_WARNING_TAGS.join(", ");
-var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE — be accurate and honest, do not default to 3:
-1 = Extremely calm, minimal scene changes, slow pace (e.g. In the Night Garden, Miffy, Guess How Much I Love You)
-2 = Gentle and calm, slow to moderate pace (e.g. My Neighbour Totoro, Winnie the Pooh, The Gruffalo, Paddington)
-3 = Moderate pace, some action but not overwhelming (e.g. Finding Nemo, Shaun the Sheep, Peter Rabbit)
-4 = Fast cuts, bright colours, loud music, high energy (e.g. Paw Patrol, Trolls, Cocomelon, Minions, Cars)
-5 = Very intense, very fast cuts, very loud and overwhelming (e.g. Transformers, very action-heavy superhero films)`;
+var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE (pace, noise and visual intensity, not content) — be accurate and honest, do not default to 3. Anchors are films we have checked by hand:
+1 = Very calm: slow, few cuts, soft sound (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh (2011), In the Night Garden)
+2 = Gentle: steady pace, short busy moments (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie, WALL-E)
+3 = Moderate: some loud set pieces balanced by quiet scenes (e.g. Frozen, Toy Story, Monsters, Inc., Coco)
+4 = High energy: frequent action, fast cuts, loud music (e.g. PAW Patrol: The Movie, Encanto, Sing, Minions, Cars, Moana)
+5 = Very intense: near-constant action or music, very fast cuts, saturated colour (e.g. Trolls, Trolls World Tour, The Super Mario Bros. Movie)`;
 var CHAT_FILM_SHAPE = '{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary. If stimulation_score is 4-5 add a disclaimer sentence warning parents the film has high visual/audio stimulation (bright colours, fast scene changes, loud music). If stimulation_score is 1-2 add a positive note that the film has a calm, gentle pace ideal for sensitive or younger toddlers.>","streaming_platforms":["<UK platform>"],"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}';
 
 function cleanTitle(value) {
@@ -435,7 +438,7 @@ The parent just searched for "${title}" which has high visual/audio stimulation.
 Return ONLY valid JSON in this shape (placeholders in angle brackets):
 {"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary mentioning it is a calmer alternative>","streaming_platforms":[],"toddler_safe_score":<1-5>,"stimulation_score":<1 or 2>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}
 ${CHAT_TAG_LISTS}
-stimulation_score MUST be 1 or 2. 1=Extremely calm (e.g. In the Night Garden, Miffy). 2=Gentle pace (e.g. My Neighbour Totoro, Winnie the Pooh, Paddington). streaming_platforms: current UK streaming platforms only.`;
+stimulation_score MUST be 1 or 2. 1=Very calm (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh). 2=Gentle pace (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie). streaming_platforms: current UK streaming platforms only.`;
     return { prompt };
   }
 
@@ -456,6 +459,13 @@ ${CHAT_STIM_GUIDE}`;
 }
 __name(buildChatRequest, "buildChatRequest");
 
+// Lay hand-checked scores (src/fixed-scores.js) over AI results, for one film
+// or a list. Applied on the way out, so cached AI results are corrected too.
+function withCheckedScores(result) {
+  return Array.isArray(result) ? result.map((f) => applyFixedScore(f)) : applyFixedScore(result);
+}
+__name(withCheckedScores, "withCheckedScores");
+
 async function handleChat(req, env) {
   if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
   try {
@@ -466,7 +476,7 @@ async function handleChat(req, env) {
     const { prompt, cacheKey, queryTitle } = built;
     if (cacheKey) {
       const cached = await getCached(env, cacheKey);
-      if (cached) return jsonResponse({ text: JSON.stringify(cached), cached: true }, req);
+      if (cached) return jsonResponse({ text: JSON.stringify(withCheckedScores(cached)), cached: true }, req);
     }
     const validatedMatch = queryTitle ? await searchTMDBMovie(env, queryTitle) : null;
     const promptWithValidation = validatedMatch
@@ -508,6 +518,7 @@ async function handleChat(req, env) {
       }
     } catch {}
     if (cacheKey && parsedResult && typeof parsedResult.toddler_safe_score === "number") await setCache(env, cacheKey, parsedResult);
+    if (parsedResult) enrichedText = JSON.stringify(withCheckedScores(parsedResult));
     return jsonResponse({ text: enrichedText }, req);
   } catch (err) {
     return jsonResponse({ error: "Something went wrong. Please try again." }, req, { status: 500 });
@@ -548,7 +559,8 @@ async function aiScoreFilm(env, title, year) {
 Analyse the film: "${title}" (${year})
 Return ONLY valid JSON, no markdown:
 {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). stimulation_score is about pace, noise and visual intensity, not content: 1 = very calm and slow (e.g. In the Night Garden, My Neighbour Totoro), 2 = gentle (e.g. Paddington), 3 = moderate, 4 = high energy, fast cuts and loud music (e.g. Paw Patrol, Trolls), 5 = very intense. Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
+Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). ${CHAT_STIM_GUIDE}
+Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
   const result = await generateGemini(env, prompt, { json: true });
   if (!result) return {};
   if (typeof result === "object" && result.error) {
@@ -1387,6 +1399,7 @@ var ROUTES = {
   "/api/stats":         handleStats,
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
+  "/how-we-score":      handleHowWeScore,
   "/favicon.ico":       handleFavicon,
   "/og-image.png":      handleOgImage,
 };
@@ -1428,6 +1441,28 @@ function scoreCircles(score, color) {
   return out;
 }
 __name(scoreCircles, "scoreCircles");
+
+// "Checked score" panel (hand-set scores with reasons) or "AI estimate" note,
+// both linking to /how-we-score. Fields come from src/fixed-scores.js.
+function scoreSourceBlock(film) {
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const link = `<a href="/how-we-score" style="color:#4f9cf9;text-decoration:none;white-space:nowrap">How we score →</a>`;
+  if (film.score_source !== "checked") {
+    return `<p style="margin-top:14px;font-size:13px;color:#94a3b8;line-height:1.5">🤖 AI estimate: these scores have not been checked by hand yet. ${link}</p>`;
+  }
+  const moments = Array.isArray(film.scary_moments) ? film.scary_moments : film.scary_moments ? [film.scary_moments] : [];
+  const reviewed = film.reviewed ? new Date(film.reviewed).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
+  return `<div style="margin-top:16px;padding:14px 16px;border:1px solid rgba(52,211,153,0.35);border-radius:12px;background:rgba(52,211,153,0.06);font-size:14px;line-height:1.55;color:#cbd5e1">
+      <div style="font-weight:600;color:#34d399;margin-bottom:6px">✓ Checked score${reviewed ? ` <span style="font-weight:400;color:#94a3b8">· reviewed ${esc(reviewed)}</span>` : ""}</div>
+      ${film.bbfc ? `<p style="margin:0 0 8px"><strong>BBFC ${esc(film.bbfc)}</strong>${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}</p>` : ""}
+      ${film.safe_reason ? `<p style="margin:0 0 6px"><strong>Why safety ${esc(film.toddler_safe_score)}/5:</strong> ${esc(film.safe_reason)}</p>` : ""}
+      ${film.stim_reason ? `<p style="margin:0 0 6px"><strong>Why stimulation ${esc(film.stimulation_score)}/5:</strong> ${esc(film.stim_reason)}</p>` : ""}
+      ${moments.length ? `<p style="margin:0 0 6px"><strong>Moments to watch for:</strong> ${moments.map(esc).join("; ")}.</p>` : ""}
+      ${film.min_age ? `<p style="margin:0 0 6px"><strong>Our suggested age:</strong> ${esc(film.min_age)}+</p>` : ""}
+      <p style="margin:6px 0 0">${link}</p>
+    </div>`;
+}
+__name(scoreSourceBlock, "scoreSourceBlock");
 
 async function handleFilmPage(request, env, slug) {
   const FILM_PAGE_CACHE_KEY = `film-page:${slug}`;
@@ -1486,13 +1521,15 @@ async function handleFilmPage(request, env, slug) {
 
     // AI scores
     let aiScores = {};
-    if (GEMINI_KEY && tmdbMatch) {
+    const checked = getFixedScore(tmdbMatch.title, tmdbMatch.release_date?.slice(0, 4)) || getFixedScore(slug, tmdbMatch.release_date?.slice(0, 4));
+    if (GEMINI_KEY && tmdbMatch && !checked) {
       const year = tmdbMatch.release_date?.slice(0,4) || "";
       const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 Analyse the film: "${tmdbMatch.title}" (${year})
 Return ONLY valid JSON, no markdown:
 {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). stimulation_score is about pace, noise and visual intensity, not content: 1 = very calm and slow (e.g. In the Night Garden, My Neighbour Totoro), 2 = gentle (e.g. Paddington, The Gruffalo short film), 3 = moderate, 4 = high energy, fast cuts and loud music (e.g. Paw Patrol, Trolls), 5 = very intense. Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
+Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). ${CHAT_STIM_GUIDE}
+Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
       try {
         const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`;
         const res = await fetch(url, {
@@ -1518,6 +1555,7 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
       streaming_platforms: providers,
       ...aiScores,
     };
+    if (checked) film = applyFixedScore(film, slug);
 
     // Cache it (only when AI scores are present, so failures are never cached)
     if (typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1) try {
@@ -1528,6 +1566,9 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
       );
     } catch {}
   }
+
+  // 2a. Hand-checked scores override the AI's, whether fresh or cached
+  film = applyFixedScore(film, slug);
 
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
@@ -1687,6 +1728,7 @@ ${FILM_GA_SNIPPET}
         <div class="score-sub">${stimScore}/5 — ${stimScore <= 2 ? "Calm & gentle" : stimScore === 3 ? "Moderate pace" : stimScore === 4 ? "High energy" : "Very intense"}</div>
       </div>
     </div>
+    ${scoreSourceBlock(film)}
   </div>
 
   <!-- Summary -->

@@ -185,6 +185,9 @@
   .safe-star.empty { color:var(--card-border); }
   .stim-score { display:flex; align-items:center; gap:0.4rem; margin-bottom:0.5rem; }
   .stim-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); }
+  .score-src { display:inline-block; font-size:0.7rem; color:var(--text-muted); text-decoration:none; margin-bottom:0.5rem; }
+  .score-src:hover { color:var(--amber); }
+  .score-src.checked { color:var(--mint); }
   .stim-stars { display:flex; gap:2px; }
   .stim-star { width:14px; height:14px; color:var(--coral); }
   .stim-star.empty { color:var(--card-border); }
@@ -978,7 +981,7 @@ async function searchFilm(){
         <div style="background:rgba(224,122,95,0.08);border:1.5px solid rgba(224,122,95,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
           <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
           <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} isn't recommended for toddlers or pre-schoolers</h3>
-          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">Our AI rates this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
+          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">${film.score_source==='checked'?'We rate':'Our AI rates'} this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
           ${warnings?`<p style="color:var(--coral);font-size:0.82rem;font-weight:500;">Concerns: ${warnings}</p>`:''}
           <button onclick="resetAll()" style="margin-top:1.25rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
         </div>`;
@@ -1098,6 +1101,7 @@ function buildCard(film,delay){
         <div class="card-year">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
         <div class="safe-score"><span class="safe-label">Safe score</span><div class="safe-stars">${stars}</div></div>
         <div class="stim-score"><span class="stim-label">Stimulation</span><div class="stim-stars">${stimStars}</div></div>
+        <a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score" title="How we score">${film.score_source==='checked'?'✓ Checked score · BBFC '+(film.bbfc||''):'AI estimate · how we score'}</a>
         <span class="safe-verdict ${vCls}">${vEmoji} ${vText}</span>
         <button class="add-watchlist-btn ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'⭐ In your list':'+ Add to list'}</button>
         <button class="add-watchlist-btn" style="margin-top:0.4rem;color:#1877F2;border-color:rgba(24,119,242,0.3);display:flex;align-items:center;justify-content:center;gap:0.4rem;" onclick="shareFilmFacebook('${film.title.replace(/'/g,"\\'")}')">\n          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>\n          Share on Facebook\n        </button>

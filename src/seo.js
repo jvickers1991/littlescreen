@@ -232,9 +232,9 @@ export var LIST_PAGES = {
     h1: "Popular kids' films that can be too scary for toddlers",
     title: "Kids' films that can be too scary for toddlers | Little Screen",
     description: "Well-known children's films with scary scenes, villains or sad moments that can upset under-5s, and the age we'd suggest for each.",
-    intro: "These are much-loved family films that still score 3 or less for toddler safety, usually because of a frightening villain, a parent's death or long scenes of peril. Most are fine a bit later; tap a film to see which scenes to watch out for.",
-    filter: (f) => f.toddler_safe_score <= 3,
-    sort: (a, b) => a.toddler_safe_score - b.toddler_safe_score || a.title.localeCompare(b.title),
+    intro: "These are much-loved family films we'd hold back until age 4 or later, usually because of a frightening villain, a parent's death or long scenes of peril. Most are fine a bit later; tap a film to see which scenes to watch out for and the age we'd suggest.",
+    filter: (f) => suggestedMinAge(f) >= 4,
+    sort: (a, b) => suggestedMinAge(b) - suggestedMinAge(a) || a.toddler_safe_score - b.toddler_safe_score || a.title.localeCompare(b.title),
   },
 };
 for (const age of [2, 3, 4, 5]) {
