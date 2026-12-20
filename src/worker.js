@@ -4,6 +4,8 @@
 // This Worker handles /api/*, /film/:slug, /admin, /privacy, /og-image.png and /favicon.ico.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
+
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 
@@ -1538,11 +1540,11 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
   const stimScore = film.stimulation_score  || 0;
   const verdict   = film.verdict  || "good";
   const vColor    = verdictColor(verdict);
-  const metaTitle = `${film.title} – Is it safe for toddlers? | Little Screen`;
-  const streamStr = film.streaming_platforms?.length
-    ? ` Available on ${film.streaming_platforms.join(", ")}.`
-    : "";
-  const metaDesc  = `Is ${film.title} suitable for toddlers? Safety score ${safeScore}/5, stimulation ${stimScore}/5. ${film.summary || ""}${streamStr}`.slice(0, 160);
+  const seo       = filmSeoMeta({ ...film, slug: film.slug || slug });
+  const metaTitle = seo.title.replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const metaDesc  = seo.description;
+  let seoSections = "";
+  try { seoSections = await filmSeoSections(env, { ...film, slug: film.slug || slug }); } catch {}
 
   const positiveTags = Array.isArray(film.positive_tags) ? film.positive_tags : [];
   const warningTags  = Array.isArray(film.warning_tags)  ? film.warning_tags  : [];
@@ -1557,7 +1559,8 @@ Score THIS film on its own merits; the placeholders above are not defaults. todd
     ...(film.poster_url ? { "image": film.poster_url } : {}),
     "url": `${SEO_SITE_URL}/film/${film.slug}`,
     "audience": { "@type": "PeopleAudience", "audienceType": "Parents of toddlers and pre-schoolers" },
-  });
+    ...(film.bbfc ? { "contentRating": `BBFC ${film.bbfc}` } : {}),
+  }).replace(/</g, "\\u003c");
 
   // 4. Render HTML
   const html = `<!DOCTYPE html>
@@ -1578,6 +1581,8 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 <meta name="twitter:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta name="twitter:description" content="${metaDesc.replace(/"/g, "&quot;")}">
 <script type="application/ld+json">${jsonLD}</script>
+${seo.ldHtml}
+${FILM_GA_SNIPPET}
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -1642,6 +1647,7 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 </header>
 
 <div class="page">
+  <nav style="font-size:13px;color:#64748b;margin-bottom:16px"><a style="color:#64748b" href="/">Home</a> › <a style="color:#64748b" href="/films">Film guides</a> › ${String(film.title).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))}</nav>
 
   <!-- Hero -->
   <div class="hero">
@@ -1706,6 +1712,8 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
       ${warningTags.map(t => `<span class="tag tag-warn">⚠ ${t}</span>`).join("")}
     </div>
   </div>` : ""}
+
+  ${seoSections}
 
   <!-- Votes -->
   <div class="section">
@@ -1864,6 +1872,16 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 }
 __name(handleFilmPage, "handleFilmPage");
 
+// Generates (and caches) film pages that the SEO lists need but nobody has visited yet.
+function warmFilmPages(request, env) {
+  return async (slugs) => {
+    for (const slug of slugs) {
+      try { await handleFilmPage(request, env, slug); } catch {}
+    }
+  };
+}
+__name(warmFilmPages, "warmFilmPages");
+
 var worker_default = {
   async fetch(request, env, ctx) {
     // Every request comes through here (run_worker_first) so security headers
@@ -1876,6 +1894,12 @@ var worker_default = {
     if (url.pathname.startsWith("/film/") && url.pathname.length > 6) {
       const slug = url.pathname.slice(6).replace(/\/+$/, "").toLowerCase();
       response = await handleFilmPage(request, env, slug);
+    } else if (LIST_PAGES[url.pathname.replace(/\/+$/, "")]) {
+      response = await handleListPage(request, env, ctx, url.pathname.replace(/\/+$/, ""), warmFilmPages(request, env));
+    } else if (url.pathname === "/films" || url.pathname === "/films/") {
+      response = await handleFilmsIndex(request, env, ctx, warmFilmPages(request, env));
+    } else if (url.pathname === "/sitemap.xml") {
+      response = await handleSitemap(request, env);
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
