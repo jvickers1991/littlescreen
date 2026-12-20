@@ -147,3 +147,72 @@ a { color: var(--apricot-ink); }
 
 /* Buttons and inputs inherit the body font (browsers default them to system fonts). */
 button, input, select, textarea { font-family: inherit; }
+
+/* ─────────────────────────────────────────────────────────────────────────
+   Control hierarchy (DESIGN.md "Controls"). Four looks, never mixed:
+   1. Actions   – solid apricot or outlined ink, 12px corners (never a pill)
+   2. Switch    – one tray, the chosen segment raised white
+   3. Choices   – outlined pills; chosen = ink fill with a tick
+   4. Info      – small, square-ish, borderless tint; not tappable
+   Plus links that leave the site (streaming) look like links with ↗,
+   and section labels are sentence case, never tiny grey capitals.
+   ───────────────────────────────────────────────────────────────────────── */
+
+/* 1. Actions */
+.btn-primary, .search-btn, .discover-btn, .submit-btn, .cta-link {
+  border-radius: 12px !important; background: var(--apricot) !important; color: var(--ink) !important;
+  font-weight: 800 !important; border: none !important; box-shadow: 0 1px 0 rgba(46,42,63,0.18), 0 2px 6px rgba(238,154,85,0.25);
+}
+.btn-primary:hover, .search-btn:hover, .discover-btn:hover, .submit-btn:hover, .cta-link:hover { filter: brightness(0.95); }
+.btn-primary.saved { background: var(--sage-soft) !important; color: var(--sage-ink) !important; box-shadow: inset 0 0 0 1.5px var(--sage) !important; }
+.btn-secondary, .vote-btn, .clear-filters-btn {
+  border-radius: 12px !important; background: var(--card) !important; color: var(--ink) !important;
+  border: 1.5px solid var(--ink-soft) !important; font-weight: 700 !important;
+}
+.btn-secondary:hover, .vote-btn:hover, .clear-filters-btn:hover { border-color: var(--ink) !important; background: var(--paper-deep) !important; }
+.btn-icon { border-radius: 12px !important; background: var(--card) !important; border: 1.5px solid var(--line) !important; color: var(--ink) !important; }
+
+/* 2. Switch (search by title / discover by mood) */
+.mode-tabs { background: var(--paper-deep) !important; border: 1px solid var(--line) !important; border-radius: 14px !important; padding: 4px !important; }
+.mode-tab { border-radius: 10px !important; color: var(--ink-soft) !important; font-weight: 700 !important; background: transparent !important; }
+.mode-tab.active { background: var(--card) !important; color: var(--ink) !important; box-shadow: 0 1px 3px rgba(46,42,63,0.16) !important; }
+
+/* 3. Choices */
+.example-pill, .age-btn, .dtag, .similar-pill, .low-stim-toggle {
+  border-radius: 999px !important; background: var(--card) !important; border: 1.5px solid var(--line) !important;
+  color: var(--ink) !important; font-weight: 600 !important; cursor: pointer;
+}
+.example-pill:hover, .age-btn:hover, .dtag:hover, .similar-pill:hover, .low-stim-toggle:hover { border-color: var(--ink-soft) !important; }
+.age-btn.active-age, .dtag.active-want, .low-stim-toggle.active { background: var(--ink) !important; border-color: var(--ink) !important; color: var(--paper) !important; }
+.dtag.active-avoid { background: var(--coral-soft) !important; border-color: var(--coral) !important; color: var(--coral) !important; text-decoration: line-through; }
+.age-btn.active-age::before, .dtag.active-want::before { content: "✓ "; }
+.dtag.active-avoid::before { content: "✕ "; text-decoration: none; display: inline-block; margin-right: 0.2em; }
+.low-stim-toggle.active .toggle-dot { background: var(--sage) !important; }
+
+/* 4. Info, not tappable */
+.tag, .tag-positive, .tag-warning, .tag-pos, .tag-warn {
+  border-radius: 6px !important; border: none !important; font-weight: 700 !important; cursor: default; padding: 0.2rem 0.55rem !important;
+}
+span.stream-pill { border-radius: 6px !important; background: var(--paper-deep) !important; border: none !important; color: var(--ink-soft) !important; }
+
+/* Links that leave the site: underlined text with ↗, not boxes */
+.streaming-platforms { display: inline-flex; flex-wrap: wrap; gap: 0.25rem 1rem; color: transparent; font-size: 0; }
+.streaming-platforms > * { font-size: 0.9rem; margin-right: 0 !important; }
+span.platform-link { color: var(--ink) !important; font-weight: 700; }
+a.platform-link, a.stream-pill {
+  background: none !important; border: none !important; border-radius: 0 !important; padding: 0 !important;
+  color: var(--dusk-ink) !important; font-weight: 700 !important; text-decoration: underline !important;
+  text-decoration-thickness: 1.5px !important; text-underline-offset: 3px !important; margin-right: 0.9rem; font-size: 0.9rem;
+}
+a.platform-link::after, a.stream-pill::after { content: " ↗"; text-decoration: none; display: inline-block; margin-left: 0.15em; }
+a.platform-link:hover, a.stream-pill:hover { color: var(--ink) !important; }
+
+/* Section labels: sentence case, ink, readable */
+.tags-heading, .example-label, .section-title, .form-label, .streaming-label, .discover-label {
+  text-transform: none !important; letter-spacing: 0 !important; font-size: 0.95rem !important;
+  font-weight: 800 !important; color: var(--ink) !important;
+}
+
+/* Parent note: a calm callout in ink, label in sentence case */
+.parent-note { background: var(--apricot-soft) !important; border: none !important; border-left: 3px solid var(--apricot) !important; color: var(--ink) !important; font-size: 0.9rem !important; }
+.parent-note-label { text-transform: none !important; letter-spacing: 0 !important; font-size: 0.9rem !important; font-weight: 800 !important; color: var(--ink) !important; }
