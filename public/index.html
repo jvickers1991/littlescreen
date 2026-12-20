@@ -181,6 +181,9 @@
   .safe-star.empty { color:#4a6585; }
   .stim-score { display:flex; align-items:center; gap:0.4rem; margin-bottom:0.5rem; }
   .stim-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-muted); }
+  .score-src { grid-column:1/-1; display:inline-flex; align-items:center; min-height:32px; font-size:0.75rem; color:var(--text-light); text-decoration:underline; text-underline-offset:2px; justify-self:start; }
+  .score-src:hover { color:var(--amber); }
+  .score-src.checked { color:var(--mint-light); }
   .stim-stars { display:flex; gap:2px; }
   .stim-star { width:14px; height:14px; color:var(--coral); }
   .stim-star.empty { color:#4a6585; }
@@ -1059,7 +1062,7 @@ async function searchFilm(){
         <div style="background:rgba(224,122,95,0.08);border:1.5px solid rgba(224,122,95,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
           <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
           <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} isn't recommended for toddlers or pre-schoolers</h3>
-          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">Our AI rates this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
+          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">${film.score_source==='checked'?'We rate':'Our AI rates'} this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
           ${warnings?`<p style="color:var(--coral);font-size:0.82rem;font-weight:500;">Concerns: ${warnings}</p>`:''}
           <button onclick="resetAll()" style="margin-top:1.25rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
         </div>`;
@@ -1213,7 +1216,7 @@ function buildCard(film,delay,opts){
         <span class="safe-verdict ${vCls}">${vText}</span>
       </div>
     </div>
-    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}</div>
+    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}${opts.example?'':`<a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score">${film.score_source==='checked'?'✓ Checked score'+(film.bbfc?' · BBFC '+film.bbfc:''):'AI estimate · how we score'}</a>`}</div>
     <div class="card-body">
       ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:`<p class="no-worries">No major worries flagged for under-6s.</p>`}
       ${film.parent_note?`<div class="parent-note" style="margin:0 0 1rem"><div class="parent-note-label">Parent note</div>${film.parent_note}</div>`:''}

@@ -1,0 +1,131 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// /how-we-score: how the Safe and Stimulation scores work, and the full list of
+// checked films from src/fixed-scores.js (so the page never goes out of date).
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { FIXED_SCORES, FIXED_SCORES_REVIEWED } from "./fixed-scores.js";
+
+const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function dots(n, colour) {
+  let out = "";
+  for (let i = 1; i <= 5; i++) out += `<span class="dot" style="background:${i <= n ? colour : "#2a3348"}"></span>`;
+  return `<span class="dots" aria-label="${n} out of 5">${out}</span>`;
+}
+
+function checkedTable() {
+  const rows = Object.entries(FIXED_SCORES)
+    .sort((a, b) => a[1].stimulation_score - b[1].stimulation_score || b[1].toddler_safe_score - a[1].toddler_safe_score || a[1].title.localeCompare(b[1].title))
+    .map(([slug, f]) => `<tr>
+        <td><a href="/film/${esc(slug)}">${esc(f.title)}</a> <span class="yr">${esc(f.year)}</span></td>
+        <td>${esc(f.bbfc)}</td>
+        <td>${dots(f.toddler_safe_score, "#34d399")}</td>
+        <td>${dots(f.stimulation_score, "#fbbf24")}</td>
+        <td>${esc(f.min_age)}+</td>
+      </tr>`).join("");
+  return `<div class="table-wrap"><table>
+      <thead><tr><th>Film</th><th>BBFC</th><th>Safety</th><th>Stimulation</th><th>Age</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>`;
+}
+
+export function handleHowWeScore() {
+  const count = Object.keys(FIXED_SCORES).length;
+  const reviewed = new Date(FIXED_SCORES_REVIEWED).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+  const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>How we score films for toddlers · Little Screen</title>
+<meta name="description" content="How Little Screen's Safety and Stimulation scores work: the BBFC advice we start from, what we look for in pace, noise and colour, and which films have been checked.">
+<link rel="canonical" href="https://littlescreen.app/how-we-score">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:'DM Sans',sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.7;}
+  header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 32px;display:flex;align-items:center;justify-content:space-between;}
+  .logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0;text-decoration:none;}
+  .back{font-size:14px;color:#64748b;text-decoration:none;}.back:hover{color:#4f9cf9;}
+  .content{max-width:760px;margin:0 auto;padding:56px 24px;}
+  h1{font-family:'DM Serif Display',serif;font-size:40px;color:#e2e8f0;margin-bottom:12px;letter-spacing:-0.5px;line-height:1.15;}
+  .lede{font-size:17px;color:#cbd5e1;margin-bottom:40px;}
+  h2{font-size:20px;font-weight:600;color:#e2e8f0;margin:44px 0 12px;}
+  h3{font-size:16px;font-weight:600;color:#e2e8f0;margin:24px 0 8px;}
+  p{font-size:15px;color:#94a3b8;margin-bottom:16px;}
+  ul{font-size:15px;color:#94a3b8;margin:0 0 16px 22px;}ul li{margin-bottom:8px;}
+  strong{color:#e2e8f0;font-weight:600;}
+  a{color:#4f9cf9;}
+  .scale{border:1px solid #2a3348;border-radius:12px;overflow:hidden;margin:12px 0 20px;}
+  .scale div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 16px;border-top:1px solid #2a3348;font-size:14px;color:#94a3b8;}
+  .scale div:first-child{border-top:0;}
+  .scale b{color:#e2e8f0;font-weight:600;}
+  .dots{white-space:nowrap}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;}
+  .callout{border:1px solid rgba(52,211,153,0.35);background:rgba(52,211,153,0.06);border-radius:12px;padding:16px 18px;margin:20px 0;}
+  .callout p{margin:0;color:#cbd5e1;}
+  .table-wrap{overflow-x:auto;margin-top:12px;}
+  table{width:100%;border-collapse:collapse;font-size:14px;}
+  th{text-align:left;color:#64748b;font-weight:500;padding:8px 10px;border-bottom:1px solid #2a3348;white-space:nowrap;}
+  td{padding:8px 10px;border-bottom:1px solid #1e2533;color:#cbd5e1;vertical-align:middle;}
+  td a{color:#e2e8f0;text-decoration:none;}td a:hover{color:#4f9cf9;}
+  .yr{color:#64748b;font-size:12px;}
+  footer{text-align:center;padding:32px;color:#64748b;font-size:13px;border-top:1px solid #2a3348;}
+  footer a{color:#64748b;}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">Little Screen</a>
+  <a class="back" href="/">← Search films</a>
+</header>
+<main class="content">
+  <h1>How we score films</h1>
+  <p class="lede">Every film gets two scores out of 5. <strong>Safety</strong> is about what happens in the film. <strong>Stimulation</strong> is about how it feels to watch: pace, noise and colour. They measure different things, so a film can be very safe and still very stimulating.</p>
+
+  <div class="callout"><p><strong>✓ Checked scores.</strong> For the ${count} films parents search for most, we set both scores ourselves against the rules on this page, starting from the BBFC's published classification and advice, and we explain each score on the film's page. These are fixed: the AI cannot change them. Last reviewed ${esc(reviewed)}.</p></div>
+  <p>For every other film, the scores are an <strong>AI estimate</strong> made with the same rules, using the checked films as reference points. Film pages say clearly which kind of score you are looking at.</p>
+
+  <h2>🛡 Safety score</h2>
+  <p>We start from the <a href="https://www.bbfc.co.uk" rel="noopener">BBFC</a> rating and content advice, then ask how a 2 to 4 year old is likely to experience it. We look at threat and scary villains, violence, the death of a parent or pet, separation, and how quickly danger is resolved. A U rating doesn't guarantee a high score: Toy Story 3 is a U but its incinerator scene frightens many young children.</p>
+  <div class="scale">
+    <div><span>${dots(5, "#34d399")}</span><span><b>No real concerns.</b> Nothing likely to upset a toddler. <i>The Gruffalo, Room on the Broom</i></span></div>
+    <div><span>${dots(4, "#34d399")}</span><span><b>Very mild.</b> Brief, quickly resolved peril or a sad moment. <i>Paddington 2, Toy Story 2</i></span></div>
+    <div><span>${dots(3, "#34d399")}</span><span><b>Some scary or sad moments.</b> A frightening villain, a death, or a tense set piece. Watch together. <i>Frozen, Finding Nemo</i></span></div>
+    <div><span>${dots(2, "#34d399")}</span><span><b>Some concerns.</b> Sustained peril or an upsetting death on screen. Better for 5+. <i>The Lion King, Tangled</i></span></div>
+    <div><span>${dots(1, "#34d399")}</span><span><b>Not recommended</b> for under-5s.</span></div>
+  </div>
+
+  <h2>⚡ Stimulation score</h2>
+  <p>Stimulation is not about content. It is about how hard a film works your child's senses. Many parents notice that fast, loud films can leave toddlers wired or overwhelmed, especially near bedtime. We look at four things:</p>
+  <ul>
+    <li><strong>Pace:</strong> how often the picture cuts and how fast scenes move.</li>
+    <li><strong>Sound:</strong> volume, sudden loud noises, and how much of the film is music.</li>
+    <li><strong>Visuals:</strong> saturated colour, flashing images and busy frames.</li>
+    <li><strong>Action:</strong> how much of the running time is chases, fights or big set pieces, and whether there are quiet scenes in between.</li>
+  </ul>
+  <div class="scale">
+    <div><span>${dots(1, "#fbbf24")}</span><span><b>Very calm.</b> Slow, few cuts, soft sound. <i>My Neighbour Totoro, Winnie the Pooh</i></span></div>
+    <div><span>${dots(2, "#fbbf24")}</span><span><b>Gentle.</b> Steady pace with short busy moments. <i>Paddington 2, Finding Nemo, Shaun the Sheep Movie</i></span></div>
+    <div><span>${dots(3, "#fbbf24")}</span><span><b>Moderate.</b> Loud set pieces balanced by quiet scenes. <i>Frozen, Toy Story, Coco</i></span></div>
+    <div><span>${dots(4, "#fbbf24")}</span><span><b>High energy.</b> Frequent action, fast cuts, loud music. <i>PAW Patrol: The Movie, Encanto, Sing</i></span></div>
+    <div><span>${dots(5, "#fbbf24")}</span><span><b>Very intense.</b> Near-constant action or music, very fast cuts. <i>Trolls, The Super Mario Bros. Movie</i></span></div>
+  </div>
+  <p>The BBFC doesn't rate stimulation, which is why we do. Trolls is a U and scores 5 for stimulation; Mary Poppins is a PG (for a dated slur) and scores 2.</p>
+
+  <h2>What our scores are not</h2>
+  <ul>
+    <li><strong>Not a lab measurement.</strong> We haven't timed every cut with software. Stimulation is a judgement made against the four points above, and two careful people could differ by one point.</li>
+    <li><strong>Not medical advice.</strong> There is research linking fast-paced screen content to short-term effects on young children's attention, but no agreed scale. Ours is a practical guide.</li>
+    <li><strong>Not a replacement for you.</strong> You know your child. A 3-year-old who loves dinosaurs may cope with scenes that upset another.</li>
+  </ul>
+  <p>Think a score is wrong? Use the 👍 / 👎 buttons on the film page. Votes help us decide which films to re-check.</p>
+
+  <h2>All ${count} checked films</h2>
+  <p>Sorted from calmest to most stimulating. Tap a film for the reasons behind its scores.</p>
+  ${checkedTable()}
+</main>
+<footer>Little Screen &copy; 2026 &nbsp;&middot;&nbsp; <a href="/stimulation">Screen stimulation guide</a> &nbsp;&middot;&nbsp; <a href="/privacy">Privacy Policy</a></footer>
+</body>
+</html>`;
+  return new Response(html, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
