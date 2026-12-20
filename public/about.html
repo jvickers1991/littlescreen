@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1b2a">
+<title>About Little Screen — AI Film Safety Ratings for Toddlers & Pre-Schoolers Explained</title>
+<meta name="description" content="Little Screen uses AI to rate every film for toddlers and pre-schoolers aged 0–6. Find out how the Safe Score, Stimulation Score, and content warnings work — and why parents trust us.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap"></noscript>
+
+  <script>
+    (function () {
+      let analyticsLoaded = false;
+      function loadAnalytics() {
+        if (analyticsLoaded) return;
+        analyticsLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function(){ dataLayer.push(arguments); };
+        gtag('js', new Date());
+        gtag('config', 'G-S0R63B9NYP');
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-S0R63B9NYP';
+        document.head.appendChild(script);
+      }
+      const trigger = () => loadAnalytics();
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((eventName) => {
+        window.addEventListener(eventName, trigger, { passive: true, once: true });
+      });
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadAnalytics, { timeout: 4000 });
+      } else {
+        window.addEventListener('load', () => setTimeout(loadAnalytics, 4000), { once: true });
+      }
+    })();
+  </script>
+<style>
+  :root {
+    --navy:#0d1b2a;--navy-mid:#162336;--navy-light:#1e3150;
+    --cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;
+    --coral:#e07a5f;--mint:#81b29a;--mint-light:#a8cbb8;
+    --text-light:#c8d8e8;--text-muted:#7a9ab5;
+    --card-bg:#162336;--card-border:#1e3a5f;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+  header{background:var(--navy);border-bottom:1px solid var(--card-border);padding:0 2rem;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;height:64px;}
+  .logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--amber);letter-spacing:-0.02em;text-decoration:none;display:flex;align-items:center;gap:0.3rem;}
+  .logo .dot{color:var(--coral);}
+  .back-btn{color:var(--text-muted);text-decoration:none;font-size:0.85rem;border:1px solid var(--card-border);padding:0.4rem 1rem;border-radius:20px;transition:all 0.2s;flex-shrink:0;}
+  .back-btn:hover{border-color:var(--amber);color:var(--amber);}
+  .subnav{display:flex;align-items:center;gap:0.25rem;flex:1;justify-content:center;}
+  .subnav a{color:var(--text-muted);text-decoration:none;font-size:0.78rem;padding:0.35rem 0.65rem;border-radius:6px;transition:all 0.2s;white-space:nowrap;}
+  .subnav a:hover{color:var(--amber);background:rgba(232,168,56,0.07);}
+  @media(max-width:600px){.subnav{display:none;}}
+  .main{max-width:760px;margin:0 auto;padding:3rem 2rem 5rem;}
+  h1{font-family:'Fraunces',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:300;line-height:1.15;margin-bottom:0.5rem;color:var(--cream);}
+  h1 em{font-style:italic;color:var(--amber);}
+  .intro{color:var(--text-muted);font-size:1rem;margin-bottom:3rem;line-height:1.7;max-width:580px;}
+  .section{margin-bottom:2.5rem;}
+  h2{font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--cream);margin-bottom:1rem;display:flex;align-items:center;gap:0.6rem;}
+  p{color:var(--text-light);line-height:1.75;font-size:0.95rem;margin-bottom:0.9rem;}
+  .score-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;padding:1.5rem;margin-bottom:1rem;}
+  .score-row{display:flex;align-items:flex-start;gap:1rem;margin-bottom:1rem;}
+  .score-row:last-child{margin-bottom:0;}
+  .score-badge{background:var(--navy-light);border-radius:8px;padding:0.5rem 0.75rem;font-size:0.75rem;font-weight:700;color:var(--amber);letter-spacing:0.06em;text-transform:uppercase;flex-shrink:0;min-width:40px;text-align:center;}
+  .score-badge.mint{color:var(--mint);}
+  .score-desc{font-size:0.88rem;color:var(--text-light);line-height:1.6;}
+  .score-desc strong{color:var(--cream);font-weight:600;}
+  .example-box{background:rgba(232,168,56,0.06);border:1px solid rgba(232,168,56,0.15);border-radius:8px;padding:1rem 1.25rem;margin-top:1rem;}
+  .example-box p{font-size:0.85rem;color:var(--amber-light);margin:0;}
+  .example-box strong{color:var(--amber);}
+  .faq-item{border-bottom:1px solid var(--card-border);padding:1.25rem 0;}
+  .faq-item:last-child{border-bottom:none;}
+  .faq-q{font-weight:600;color:var(--cream);font-size:0.95rem;margin-bottom:0.5rem;}
+  .faq-a{color:var(--text-muted);font-size:0.9rem;line-height:1.65;}
+  footer{text-align:center;padding:2rem;color:var(--text-muted);font-size:0.78rem;border-top:1px solid var(--card-border);}
+  footer a{color:var(--amber);text-decoration:none;}
+  @media(max-width:600px){.main{padding:2rem 1rem 4rem;} header{padding:0 1rem;}}
+</style>
+
+
+</head>
+<body>
+<header>
+  <a class="logo" href="/">🎬 Little Screen<span class="dot">.</span></a>
+  <nav class="subnav">
+    <a href="/top10">🏆 Top 10</a>
+    <a href="/cinema">🎟️ In Cinemas</a>
+    <a href="/stimulation">🌿 Stimulation</a>
+    <a href="/about">About</a>
+  </nav>
+  <a class="back-btn" href="/">← Search</a>
+</header>
+
+<div class="main">
+  <h1>How <em>Little Screen</em> works</h1>
+  <p class="intro">Little Screen is a free AI-powered film guide built for parents of toddlers and pre-schoolers. Before you press play, we tell you exactly what's in a film — and whether it's right for your little one.</p>
+
+  <div class="section">
+    <h2>🤖 How the analysis works</h2>
+    <p>When you search for a film or use Discover by Mood, Little Screen uses a large language model to analyse the film from a parent's perspective. The AI has been trained on a vast amount of information about films, and we prompt it specifically to consider content through the eyes of a parent of a 0–6 year old.</p>
+    <p>We then enrich every result with verified data from <strong>The Movie Database (TMDB)</strong> — so runtimes, poster images, and UK streaming availability are accurate rather than estimated.</p>
+  </div>
+
+  <div class="section">
+    <h2>⭐ Understanding the Safe Score</h2>
+    <div class="score-card">
+      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Great for toddlers</strong> — Gentle, age-appropriate, minimal concerns. Ideal for independent viewing.</div></div>
+      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>Great</strong> — Very suitable with minor things to be aware of. The vast majority of toddler-friendly films land here.</div></div>
+      <div class="score-row"><div class="score-badge">3</div><div class="score-desc"><strong>Good</strong> — Generally suitable but worth watching alongside younger or more sensitive children.</div></div>
+      <div class="score-row"><div class="score-badge">2</div><div class="score-desc"><strong>Caution</strong> — Some content parents should be aware of. May be fine for older pre-schoolers but not younger toddlers.</div></div>
+      <div class="score-row"><div class="score-badge">1</div><div class="score-desc"><strong>Caution</strong> — Significant concerns for this age group. Best watched with a parent present.</div></div>
+    </div>
+  </div>
+
+  <div class="section">
+    <h2>⚡ Understanding the Stimulation Score</h2>
+    <p>The Stimulation Score measures how visually and aurally intense a film is — fast cuts, loud music, bright flashing colours, and high-energy scenes. This matters because high-stimulation content before nap or bedtime can make settling harder, and very young or sensory-sensitive children can find it overwhelming.</p>
+    <div class="score-card">
+      <div class="score-row"><div class="score-badge mint">1</div><div class="score-desc"><strong>Very calm</strong> — Extremely slow pace, minimal scene changes. (e.g. In the Night Garden, Miffy)</div></div>
+      <div class="score-row"><div class="score-badge mint">2</div><div class="score-desc"><strong>Gentle</strong> — Slow to moderate pace, calm visuals. (e.g. My Neighbour Totoro, Winnie the Pooh, Paddington)</div></div>
+      <div class="score-row"><div class="score-badge mint">3</div><div class="score-desc"><strong>Moderate</strong> — Some action but not overwhelming. (e.g. Finding Nemo, Shaun the Sheep, Peter Rabbit)</div></div>
+      <div class="score-row"><div class="score-badge">4</div><div class="score-desc"><strong>High</strong> — Fast cuts, bright colours, loud music, high energy. (e.g. Paw Patrol, Trolls, Minions, Cars)</div></div>
+      <div class="score-row"><div class="score-badge">5</div><div class="score-desc"><strong>Very high</strong> — Very intense, very loud, overwhelming for young children.</div></div>
+    </div>
+    <div class="example-box"><p><strong>Tip:</strong> Use the 🌿 Low Stimulation filter in Discover by Mood to find only score 1–2 films — ideal for wind-down time or very young toddlers.</p></div>
+  </div>
+
+  <div class="section">
+    <h2>❓ Frequently asked questions</h2>
+    <div class="faq-item">
+      <div class="faq-q">Is Little Screen free to use?</div>
+      <div class="faq-a">Yes, completely free. We may earn a small commission if you click through to a streaming platform and sign up — this doesn't affect our recommendations.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">How accurate are the scores?</div>
+      <div class="faq-a">The AI is very good at assessing films it has detailed knowledge of — particularly well-known titles. For more obscure films it may have less information. We always recommend reading the Parent Note and Heads Up tags alongside the scores. If you think a score is wrong, use the thumbs up/down to let us know.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Are streaming platform listings accurate?</div>
+      <div class="faq-a">Platform availability is sourced from TMDB's watch provider data for the UK. Catalogues change frequently — always check the platform directly before settling the kids down.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">What age range is Little Screen designed for?</div>
+      <div class="faq-a">Primarily 0–6 years — babies, toddlers, and pre-schoolers. Use the age filter in Discover by Mood to get results tuned for your child's specific age group.</div>
+    </div>
+    <div class="faq-item">
+      <div class="faq-q">Can I suggest a film that's not in the search?</div>
+      <div class="faq-a">You can search for any film title — if it's not in our predictive list, just type it and hit Analyse. The AI will look it up for you.</div>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>🎬 <a href="/">Little Screen</a> — Films your little one will love · <a href="/">Back to search</a></p>
+</footer>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }, { once: true });
+}
+</script>
+
+</body>
+</html>

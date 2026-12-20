@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1b2a">
+<title>Films for Kids at the Cinema Now | Little Screen</title>
+<meta name="description" content="Find out which films are currently showing at UK cinemas and whether they're suitable for toddlers and pre-schoolers. AI-powered safety ratings for every film.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap"></noscript>
+
+  <script>
+    (function () {
+      let analyticsLoaded = false;
+      function loadAnalytics() {
+        if (analyticsLoaded) return;
+        analyticsLoaded = true;
+        window.dataLayer = window.dataLayer || [];
+        window.gtag = window.gtag || function(){ dataLayer.push(arguments); };
+        gtag('js', new Date());
+        gtag('config', 'G-S0R63B9NYP');
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-S0R63B9NYP';
+        document.head.appendChild(script);
+      }
+      const trigger = () => loadAnalytics();
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((eventName) => {
+        window.addEventListener(eventName, trigger, { passive: true, once: true });
+      });
+      if ('requestIdleCallback' in window) {
+        requestIdleCallback(loadAnalytics, { timeout: 4000 });
+      } else {
+        window.addEventListener('load', () => setTimeout(loadAnalytics, 4000), { once: true });
+      }
+    })();
+  </script>
+<style>
+  :root{--navy:#0d1b2a;--navy-light:#1e3150;--navy-mid:#162336;--cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;--coral:#e07a5f;--mint:#81b29a;--mint-light:#a8cbb8;--text-light:#c8d8e8;--text-muted:#7a9ab5;--card-bg:#162336;--card-border:#1e3a5f;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;}
+  header{background:var(--navy);border-bottom:1px solid var(--card-border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--amber);text-decoration:none;}
+  .logo .dot{color:var(--coral);}
+  .back-btn{color:var(--text-muted);text-decoration:none;font-size:0.85rem;border:1px solid var(--card-border);padding:0.4rem 1rem;border-radius:20px;transition:all 0.2s;flex-shrink:0;}
+  .back-btn:hover{border-color:var(--amber);color:var(--amber);}
+  .subnav{display:flex;align-items:center;gap:0.25rem;flex:1;justify-content:center;}
+  .subnav a{color:var(--text-muted);text-decoration:none;font-size:0.78rem;padding:0.35rem 0.65rem;border-radius:6px;transition:all 0.2s;white-space:nowrap;}
+  .subnav a:hover{color:var(--amber);background:rgba(232,168,56,0.07);}
+  @media(max-width:600px){.subnav{display:none;}}
+  .main{max-width:900px;margin:0 auto;padding:3rem 2rem 5rem;}
+  .page-label{font-size:0.72rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--coral);font-weight:600;margin-bottom:0.5rem;}
+  h1{font-family:'Fraunces',serif;font-size:clamp(1.8rem,4vw,2.6rem);font-weight:300;line-height:1.15;margin-bottom:0.5rem;}
+  h1 em{font-style:italic;color:var(--amber);}
+  .intro{color:var(--text-muted);font-size:0.95rem;line-height:1.7;margin-bottom:2.5rem;max-width:600px;}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1.25rem;}
+  .film-card{background:var(--card-bg);border:1px solid var(--card-border);border-radius:12px;overflow:hidden;transition:border-color 0.2s;}
+  .film-card:hover{border-color:var(--amber);}
+  .poster-wrap{position:relative;width:100%;height:180px;background:var(--navy-light);overflow:hidden;}
+  .poster-wrap img{width:100%;height:100%;object-fit:cover;}
+  .poster-placeholder{width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:3rem;}
+  .cert-badge{position:absolute;top:8px;right:8px;background:rgba(13,27,42,0.85);border:1px solid var(--card-border);border-radius:6px;padding:0.2rem 0.5rem;font-size:0.72rem;font-weight:700;color:var(--amber);}
+  .card-body{padding:1rem 1.25rem;}
+  .film-title{font-family:'Fraunces',serif;font-size:1.05rem;font-weight:600;color:var(--cream);margin-bottom:0.25rem;line-height:1.3;}
+  .film-meta{font-size:0.78rem;color:var(--text-muted);margin-bottom:0.75rem;}
+  .scores{display:flex;gap:0.75rem;margin-bottom:0.75rem;}
+  .score-pill{background:var(--navy-light);border-radius:20px;padding:0.25rem 0.75rem;font-size:0.75rem;display:flex;align-items:center;gap:0.3rem;}
+  .score-pill .val{font-weight:700;}
+  .score-pill.safe .val{color:var(--mint);}
+  .score-pill.stim .val{color:var(--amber);}
+  .summary{font-size:0.83rem;color:var(--text-muted);line-height:1.55;margin-bottom:0.75rem;}
+  .tags{display:flex;flex-wrap:wrap;gap:0.35rem;margin-bottom:0.75rem;}
+  .tag{font-size:0.68rem;padding:0.2rem 0.55rem;border-radius:10px;font-weight:500;}
+  .tag.warn{background:rgba(224,122,95,0.12);color:var(--coral);}
+  .tag.good{background:rgba(129,178,154,0.12);color:var(--mint);}
+  .analyse-btn{width:100%;background:transparent;border:1px solid var(--card-border);border-radius:8px;padding:0.5rem;font-family:'DM Sans',sans-serif;font-size:0.82rem;color:var(--amber);cursor:pointer;transition:all 0.2s;}
+  .analyse-btn:hover{background:rgba(232,168,56,0.08);border-color:var(--amber);}
+  .analyse-btn.loading{color:var(--text-muted);cursor:wait;}
+  .not-suitable{border-color:rgba(224,122,95,0.3);background:rgba(224,122,95,0.04);}
+  .not-suitable-banner{background:rgba(224,122,95,0.1);border-bottom:1px solid rgba(224,122,95,0.2);padding:0.5rem 1rem;font-size:0.78rem;color:var(--coral);font-weight:500;text-align:center;}
+  .loading-state{text-align:center;padding:4rem 2rem;color:var(--text-muted);}
+  .spinner{font-size:2rem;display:block;margin-bottom:1rem;animation:spin 2s linear infinite;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .disclaimer{background:var(--card-bg);border:1px solid var(--card-border);border-radius:8px;padding:1rem 1.25rem;margin-top:2rem;font-size:0.78rem;color:var(--text-muted);line-height:1.6;}
+  footer{text-align:center;padding:2rem;color:var(--text-muted);font-size:0.78rem;border-top:1px solid var(--card-border);}
+  footer a{color:var(--amber);text-decoration:none;}
+  @media(max-width:600px){.main{padding:2rem 1rem 4rem;} header{padding:0 1rem;}}
+</style>
+
+
+</head>
+<body>
+<header>
+  <a class="logo" href="/">🎬 Little Screen<span class="dot">.</span></a>
+  <nav class="subnav">
+    <a href="/top10">🏆 Top 10</a>
+    <a href="/cinema">🎟️ In Cinemas</a>
+    <a href="/stimulation">🌿 Stimulation</a>
+    <a href="/about">About</a>
+  </nav>
+  <a class="back-btn" href="/">← Search</a>
+</header>
+<div class="main">
+  <p class="page-label">🎟️ In Cinemas now</p>
+  <h1>What's on <em>at the cinema</em>?</h1>
+  <p class="intro">Current UK cinema releases with AI safety ratings for toddlers and pre-schoolers. We'll tell you whether it's worth the trip — and whether your little one will cope.</p>
+  <div id="filmGrid"><div class="loading-state"><span class="spinner">🎬</span>Loading current releases…</div></div>
+  <div class="disclaimer">⚠️ Cinema listings are sourced from The Movie Database and may not reflect all UK screenings. Always check your local cinema for showtimes. AI safety ratings are a guide only — parental judgement is always recommended.</div>
+</div>
+<footer>
+  <p>🎬 <a href="/">Little Screen</a> — AI film guide for parents of toddlers & pre-schoolers</p>
+</footer>
+<script defer>
+const TMDB_BASE='https://api.themoviedb.org/3';
+const TMDB_IMG='https://image.tmdb.org/t/p/w500';
+// TMDB key is accessed server-side only — this page calls our own /api/cinema endpoint
+// which proxies TMDB and adds AI scoring
+
+async function loadCinema(){
+  const grid=document.getElementById('filmGrid');
+  try{
+    const res=await fetch('/api/cinema');
+    if(!res.ok) throw new Error('Failed to load cinema listings');
+    const films=await res.json();
+    if(!films.length){
+      grid.innerHTML='<div class="loading-state">No cinema listings found right now. Check back soon!</div>';
+      return;
+    }
+    grid.innerHTML='<div class="grid">'+films.map(renderCard).join('')+'</div>';
+  }catch(e){
+    grid.innerHTML='<div class="loading-state">Couldn\'t load listings right now.<br><a href="/" style="color:var(--amber)">Search a film instead →</a></div>';
+  }
+}
+
+function renderCard(film){
+  const notSuitable=film.toddler_safe_score&&film.toddler_safe_score<=2;
+  const stimColor=film.stimulation_score<=2?'var(--mint)':film.stimulation_score>=4?'var(--coral)':'var(--amber)';
+  return `
+    <div class="film-card ${notSuitable?'not-suitable':''}">
+      ${notSuitable?'<div class="not-suitable-banner">⚠️ Not recommended for under 6s</div>':''}
+      <div class="poster-wrap">
+        ${film.poster_url?`<img loading="lazy" src="${film.poster_url}" alt="${film.title}" loading="lazy">`:`<div class="poster-placeholder">${film.emoji||'🎬'}</div>`}
+        ${film.certification?`<span class="cert-badge">${film.certification}</span>`:''}
+      </div>
+      <div class="card-body">
+        <div class="film-title">${film.title}</div>
+        <div class="film-meta">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
+        ${film.toddler_safe_score?`
+        <div class="scores">
+          <div class="score-pill safe">⭐ Safe <span class="val">${film.toddler_safe_score}/5</span></div>
+          <div class="score-pill stim" style="--c:${stimColor}">⚡ Stimulation <span class="val" style="color:${stimColor}">${film.stimulation_score}/5</span></div>
+        </div>`:''}
+        ${film.summary?`<div class="summary">${film.summary}</div>`:`<div class="summary" style="font-style:italic">Click Analyse to get an AI safety rating for this film.</div>`}
+        ${film.warning_tags&&film.warning_tags.length?`<div class="tags">${film.warning_tags.slice(0,3).map(t=>`<span class="tag warn">⚠ ${t.replace(/_/g,' ')}</span>`).join('')}</div>`:''}
+        ${film.positive_tags&&film.positive_tags.length?`<div class="tags">${film.positive_tags.slice(0,3).map(t=>`<span class="tag good">✓ ${t.replace(/_/g,' ')}</span>`).join('')}</div>`:''}
+        <button class="analyse-btn" id="btn-${film.tmdb_id||film.title.replace(/\W/g,'')}" onclick="analyseFilm(this,'${film.title.replace(/'/g,"\\'")}')">
+          ${film.toddler_safe_score?'✓ Rated':'🔍 Analyse for toddlers'}
+        </button>
+      </div>
+    </div>`;
+}
+
+async function analyseFilm(btn,title){
+  if(btn.disabled)return;
+  btn.disabled=true;btn.className='analyse-btn loading';btn.textContent='Analysing…';
+  try{
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'analyse',title})});
+    const data=await res.json();
+    const film=JSON.parse(data.text.replace(/```json\n?|```/g,'').trim());
+
+    // Re-render the card body in place with rating data
+    const card=btn.closest('.film-card');
+    const stimColor=film.stimulation_score<=2?'var(--mint)':film.stimulation_score>=4?'var(--coral)':'var(--amber)';
+    const notSuitable=film.toddler_safe_score<=2;
+    if(notSuitable&&!card.querySelector('.not-suitable-banner')){
+      card.classList.add('not-suitable');
+      card.style.borderColor='rgba(224,122,95,0.3)';
+      const banner=document.createElement('div');
+      banner.className='not-suitable-banner';
+      banner.textContent='⚠️ Not recommended for under 6s';
+      card.insertBefore(banner,card.firstChild);
+    }
+    const body=card.querySelector('.card-body');
+    body.innerHTML=`
+      <div class="film-title">${film.title}</div>
+      <div class="scores">
+        <div class="score-pill safe">⭐ Safe <span class="val">${film.toddler_safe_score}/5</span></div>
+        <div class="score-pill stim"><span class="val" style="color:${stimColor}">⚡ ${film.stimulation_score}/5</span></div>
+      </div>
+      <div class="summary">${film.summary}</div>
+      ${film.warning_tags&&film.warning_tags.length?`<div class="tags">${film.warning_tags.slice(0,3).map(t=>'<span class="tag warn">⚠ '+t.replace(/_/g,' ')+'</span>').join('')}</div>`:''}
+      ${film.positive_tags&&film.positive_tags.length?`<div class="tags">${film.positive_tags.slice(0,3).map(t=>'<span class="tag good">✓ '+t.replace(/_/g,' ')+'</span>').join('')}</div>`:''}
+      ${film.parent_note?`<div style="background:rgba(232,168,56,0.06);border:1px solid rgba(232,168,56,0.15);border-radius:6px;padding:0.6rem 0.9rem;font-size:0.78rem;color:var(--amber-light);margin-top:0.5rem;">${film.parent_note}</div>`:''}
+      <button class="analyse-btn" style="color:var(--mint);border-color:rgba(129,178,154,0.4);" disabled>✓ Rated</button>`;
+  }catch{
+    btn.textContent='Try again';btn.disabled=false;btn.className='analyse-btn';
+  }
+}
+
+loadCinema();
+</script>
+
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function() {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  }, { once: true });
+}
+</script>
+
+</body>
+</html>

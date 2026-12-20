@@ -1,0 +1,36 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "littlescreen",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-06-05",
+  "account_id": "cd641d8ba5800f04f9962d6c6788bc73",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // The Worker runs first so security headers and /film/:slug apply everywhere;
+    // anything it doesn't route falls through to env.ASSETS.
+    "run_worker_first": true,
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "routes": [
+    { "pattern": "littlescreen.app", "custom_domain": true },
+    { "pattern": "www.littlescreen.app", "custom_domain": true }
+  ],
+  "vars": {
+    "GEMINI_MODEL": "gemini-3.5-flash-lite"
+  },
+  "kv_namespaces": [
+    { "binding": "REVIEWS", "id": "c7b9ec811dfd4447ad3ba3d9aa0a28d5" },
+    { "binding": "FILM_CACHE", "id": "8528d30d5cba4359a74a59c0bd7712e0" },
+    { "binding": "SEARCHES", "id": "a83ec97962914b53a2f20dbe2816b138" },
+    { "binding": "VOTES", "id": "ed949d7773ae4a0d9c4c24a3c410e271" },
+    { "binding": "VISITS", "id": "9fac499916624bcab071e30855599037" }
+  ],
+  "observability": {
+    "enabled": true
+  }
+  // Secrets (NOT stored here; set with `wrangler secret put`):
+  //   GEMINI_API_KEY, TMDB_API_KEY, ADMIN_SECRET_KEY
+  //   GROQ_API_KEY is still set on the Worker but no longer used.
+}

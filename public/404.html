@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1b2a">
+<title>Page Not Found | Little Screen</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,600;0,9..144,700;1,9..144,400&family=DM+Sans:wght@300;400;500;600&display=swap" media="print" onload="this.media='all'">
+<style>
+  :root{--navy:#0d1b2a;--navy-light:#1e3150;--cream:#f5efe6;--amber:#e8a838;--amber-light:#f5c96a;--coral:#e07a5f;--mint:#81b29a;--text-light:#c8d8e8;--text-muted:#7a9ab5;--card-bg:#162336;--card-border:#1e3a5f;}
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{background:var(--navy);color:var(--cream);font-family:'DM Sans',sans-serif;font-weight:300;min-height:100vh;display:flex;flex-direction:column;}
+  header{background:var(--navy);border-bottom:1px solid var(--card-border);padding:0 2rem;display:flex;align-items:center;justify-content:space-between;height:64px;position:sticky;top:0;z-index:100;}
+  .logo{font-family:'Fraunces',serif;font-size:1.5rem;font-weight:700;color:var(--amber);text-decoration:none;display:flex;align-items:center;gap:0.3rem;}
+  .logo .dot{color:var(--coral);}
+  .main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:3rem 2rem;}
+  .emoji{font-size:4rem;margin-bottom:1.5rem;display:block;}
+  h1{font-family:'Fraunces',serif;font-size:clamp(1.8rem,4vw,2.8rem);font-weight:300;margin-bottom:0.75rem;}
+  h1 em{font-style:italic;color:var(--amber);}
+  p{color:var(--text-muted);font-size:0.95rem;line-height:1.7;max-width:400px;margin:0 auto 2rem;}
+  .cta-wrap{display:flex;gap:0.75rem;flex-wrap:wrap;justify-content:center;}
+  .btn-primary{background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.75rem 1.75rem;font-family:'DM Sans',sans-serif;font-size:0.95rem;font-weight:600;cursor:pointer;text-decoration:none;transition:background 0.2s;}
+  .btn-primary:hover{background:var(--amber-light);}
+  .btn-secondary{background:transparent;border:1px solid var(--card-border);color:var(--text-light);border-radius:40px;padding:0.75rem 1.75rem;font-family:'DM Sans',sans-serif;font-size:0.95rem;text-decoration:none;transition:all 0.2s;}
+  .btn-secondary:hover{border-color:var(--amber);color:var(--amber);}
+  .quick-links{margin-top:3rem;display:flex;gap:1rem;flex-wrap:wrap;justify-content:center;}
+  .quick-link{color:var(--text-muted);text-decoration:none;font-size:0.82rem;transition:color 0.2s;}
+  .quick-link:hover{color:var(--amber);}
+  footer{text-align:center;padding:1.5rem;color:var(--text-muted);font-size:0.78rem;border-top:1px solid var(--card-border);}
+  footer a{color:var(--amber);text-decoration:none;}
+</style>
+</head>
+<body>
+<header>
+  <a class="logo" href="/">🎬 Little Screen<span class="dot">.</span></a>
+</header>
+<div class="main">
+  <span class="emoji">🎬</span>
+  <h1>This page has <em>left the cinema</em></h1>
+  <p>We couldn't find what you were looking for — it may have moved or never existed. Let's find you a great film instead.</p>
+  <div class="cta-wrap">
+    <a class="btn-primary" href="/">🔍 Search films</a>
+    <a class="btn-secondary" href="/">✨ Discover by mood</a>
+  </div>
+  <div class="quick-links">
+    <a class="quick-link" href="/top10">🏆 Top 10 films</a>
+    <a class="quick-link" href="/cinema">🎟️ In cinemas now</a>
+    <a class="quick-link" href="/stimulation">🌿 Stimulation guide</a>
+    <a class="quick-link" href="/about">About</a>
+  </div>
+</div>
+<footer>
+  <p>🎬 <a href="/">Little Screen</a> — AI film guide for parents of toddlers & pre-schoolers</p>
+</footer>
+</body>
+</html>
