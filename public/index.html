@@ -202,7 +202,7 @@
   .tags-section { margin-bottom:0.75rem; }
   .tags-heading { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:0.4rem; font-weight:500; }
   .tags-row { display:flex; flex-wrap:wrap; gap:0.3rem; }
-  .tag { font-size:0.72rem; padding:0.2rem 0.65rem; border-radius:12px; display:flex; align-items:center; gap:0.2rem; }
+  .tag { font-size:0.75rem; padding:0.25rem 0.7rem; border-radius:12px; display:flex; align-items:center; gap:0.2rem; }
   .tag-positive { background:rgba(129,178,154,0.12); color:var(--mint-light); border:1px solid rgba(129,178,154,0.25); }
   .tag-warning { background:rgba(224,122,95,0.1); color:var(--coral); border:1px solid rgba(224,122,95,0.2); }
   .parent-note { background:rgba(232,168,56,0.06); border:1px solid rgba(232,168,56,0.15); border-radius:8px; padding:0.75rem; font-size:0.8rem; color:var(--amber-light); line-height:1.5; margin-top:0.5rem; }
@@ -210,8 +210,31 @@
   .why-note { background:rgba(129,178,154,0.06); border:1px solid rgba(129,178,154,0.2); border-radius:8px; padding:0.75rem; font-size:0.8rem; color:var(--mint-light); line-height:1.5; margin-top:0.5rem; }
   .why-label { font-size:0.65rem; text-transform:uppercase; letter-spacing:0.1em; font-weight:600; margin-bottom:0.25rem; color:var(--mint); }
 
+  /* SCORE METERS */
+  .card-scores { display:grid; grid-template-columns:1fr 1fr; gap:1rem; padding:1rem 1.25rem; border-bottom:1px solid var(--card-border); background:rgba(13,27,42,0.35); }
+  .meter-top { display:flex; justify-content:space-between; align-items:baseline; gap:0.5rem; margin-bottom:0.4rem; }
+  .meter-name { font-size:0.7rem; text-transform:uppercase; letter-spacing:0.1em; color:var(--text-light); font-weight:500; }
+  .meter-num { font-size:0.8rem; font-weight:600; color:var(--cream); }
+  .meter-bar { display:grid; grid-template-columns:repeat(5,1fr); gap:3px; }
+  .meter-bar span { height:8px; border-radius:4px; background:#2a4466; }
+  .meter-bar.calm span.on { background:var(--mint); }
+  .meter-bar.mid span.on { background:var(--amber); }
+  .meter-bar.busy span.on { background:var(--coral); }
+  .meter-word { font-size:0.85rem; font-weight:600; margin-top:0.4rem; }
+  .meter-word.calm { color:var(--mint-light); } .meter-word.mid { color:var(--amber-light); } .meter-word.busy { color:#f0a08a; }
+  .meter-hint { font-size:0.68rem; color:var(--text-muted); margin-top:0.15rem; }
+  .card-actions { display:flex; flex-wrap:wrap; align-items:center; gap:0.6rem; padding:0.9rem 1.25rem 1.1rem; border-top:1px solid var(--card-border); }
+  .btn-primary { flex:1; min-height:44px; background:var(--amber); color:var(--navy); border:none; border-radius:40px; font-family:'DM Sans',sans-serif; font-size:0.9rem; font-weight:600; cursor:pointer; padding:0 1rem; }
+  .btn-primary.saved { background:transparent; color:var(--mint); border:1.5px solid var(--mint); }
+  .btn-icon { width:44px; height:44px; flex-shrink:0; border-radius:50%; border:1px solid var(--card-border); background:transparent; color:var(--text-light); display:flex; align-items:center; justify-content:center; cursor:pointer; }
+  .card-actions .vote-row { width:100%; margin:0; }
+  .no-worries { font-size:0.85rem; color:var(--mint-light); margin-bottom:0.75rem; }
+  .example-label { font-size:0.72rem; text-transform:uppercase; letter-spacing:0.12em; color:var(--text-muted); margin-bottom:1rem; }
+  .example-wrap { max-width:440px; margin:0 auto; text-align:left; }
+  .example-wrap .film-card:hover { transform:none; box-shadow:none; }
+
   /* WELCOME */
-  .welcome-state { text-align:center; padding:4rem 2rem; }
+  .welcome-state { text-align:center; padding:1rem 0 2rem; }
   .welcome-icon { font-size:3.5rem; margin-bottom:1.25rem; display:block; }
   .welcome-state h2 { font-family:'Fraunces',serif; font-size:1.6rem; font-weight:300; margin-bottom:0.6rem; }
   .welcome-state p { color:var(--text-muted); max-width:400px; margin:0 auto; line-height:1.6; }
@@ -299,6 +322,8 @@
     .discover-actions { width:100%; }
     .discover-btn, .clear-filters-btn { flex:1; text-align:center; justify-content:center; }
     .mode-tab { padding:0.5rem 1rem; font-size:0.8rem; }
+    .watchlist-btn { display:none; }
+    .results-grid { gap:1rem; }
   }
   :focus-visible { outline:2px solid var(--amber); outline-offset:2px; }
   .search-input:focus-visible, .review-input:focus-visible, .review-name-input:focus-visible { outline:none; }
@@ -365,8 +390,8 @@
 
 <div class="hero">
   <div class="hero-stars" id="heroStars"></div>
-  <h1>Find films your<br><em>little one</em> will love</h1>
-  <p>AI-powered film guide for parents of toddlers &amp; pre-schoolers. Know what's in a film before you press play.</p>
+  <h1>Is this film too much for<br>your <em>little one</em>?</h1>
+  <p>See how calm, scary or overstimulating any film is for 0–6s, before you press play. Free, no sign-up.</p>
 
   <div class="mode-tabs">
     <button class="mode-tab active" id="tabSearch" onclick="switchMode('search')">🔍 Search by title</button>
@@ -378,12 +403,12 @@
     <div class="search-wrap">
       <label for="searchInput" class="sr-only">Film title</label>
       <input type="text" class="search-input" id="searchInput"
-        placeholder="Search a film… e.g. Finding Nemo, Paddington"
+        placeholder="Search any film"
         onkeydown="handleSearchKeydown(event)"
         oninput="showSuggestions()"
         onfocus="showSuggestions()"
         autocomplete="off">
-      <button class="search-btn" id="searchBtn" onclick="searchFilm()">Analyse</button>
+      <button class="search-btn" id="searchBtn" onclick="searchFilm()">Check it</button>
       <div class="autocomplete-list" id="autocompleteList"></div>
     </div>
     <div class="example-searches">
@@ -476,9 +501,8 @@
   </div>
   <div id="errorState"></div>
   <div id="welcomeState" class="welcome-state">
-    <span class="welcome-icon">🌙</span>
-    <h2>What shall we watch?</h2>
-    <p>Search for a specific film title, or switch to <strong style="color:var(--amber)">Discover by mood</strong> to find films by what you want — and what to avoid.</p>
+    <div class="example-label">Here's what you get for every film</div>
+    <div id="exampleCard" class="example-wrap"></div>
   </div>
   <div id="resultsArea"></div>
 </div>
@@ -994,6 +1018,7 @@ async function searchFilm(){
     if(!allResults.find(r=>r.title.toLowerCase()===film.title.toLowerCase()))allResults.unshift(film);
     hideLoading();
     renderResults(allResults,'Results');
+    const ra=document.getElementById('resultsArea');if(ra&&window.innerWidth<=600)ra.scrollIntoView({behavior:'smooth',block:'start'});
 
     // Fire secondary calls in background — don't await, non-blocking
     loadSimilarFilms(film);
@@ -1079,50 +1104,74 @@ function renderResults(films,heading){
   updateWatchlistCount();
 }
 
-function buildCard(film,delay){
+function scoreMeter(kind,n){
+  n=Math.max(1,Math.min(5,Number(n)||0));
+  const isStim=kind==='stim';
+  const tone=isStim?(n<=2?'calm':n===3?'mid':'busy'):(n>=4?'calm':n===3?'mid':'busy');
+  const word=isStim
+    ?(n<=2?'Calm & gentle':n===3?'Moderate pace':n===4?'High energy':'Very intense')
+    :(n>=4?'Very safe':n===3?'Generally safe':n===2?'Some concerns':'Not recommended');
+  const name=isStim?'Stimulation':'Safety';
+  const hint=isStim?'1 calm · 5 very busy':'1 not suitable · 5 very safe';
+  const segs=Array.from({length:5},(_,i)=>`<span class="${i<n?'on':''}"></span>`).join('');
+  return `<div class="meter" role="img" aria-label="${name} ${n} out of 5: ${word}. ${isStim?'Lower is calmer.':'Higher is safer.'}">
+    <div class="meter-top" aria-hidden="true"><span class="meter-name">${name}</span><span class="meter-num">${n}/5</span></div>
+    <div class="meter-bar ${tone}" aria-hidden="true">${segs}</div>
+    <div class="meter-word ${tone}" aria-hidden="true">${word}</div>
+    <div class="meter-hint" aria-hidden="true">${hint}</div>
+  </div>`;
+}
+
+function filmSlug(title){return title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');}
+
+function buildCard(film,delay,opts){
+  opts=opts||{};
   const card=document.createElement('div');
   card.className='film-card';
   card.style.animationDelay=(delay*0.08)+'s';
   const isSaved=watchlist.some(w=>w.title===film.title);
   const vCls=film.verdict==='great'?'verdict-great':film.verdict==='good'?'verdict-good':'verdict-caution';
-  const vEmoji=film.verdict==='great'?'✅':film.verdict==='good'?'👍':'⚠️';
-  const vText=film.verdict==='great'?'Great for toddlers':film.verdict==='good'?'Suitable':'Parental caution';
-  const stars=Array.from({length:5},(_,i)=>`<svg class="safe-star ${i<film.toddler_safe_score?'':'empty'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
-  const stimStars=Array.from({length:5},(_,i)=>`<svg class="stim-star ${i<film.stimulation_score?'':'empty'}" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>`).join('');
-  const stimDisclaimer=film.stimulation_score>=4?`<div class="stim-disclaimer high">⚡ High stimulation — bright colours, fast scene changes. May be overwhelming for sensitive or very young toddlers.</div>`:film.stimulation_score<=2?`<div class="stim-disclaimer low">🌿 Low stimulation — calm visuals and gentle pacing. Great for sensitive or younger toddlers.</div>`:'';
-  const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">✨ ${POS_LABELS[t]||t}</span>`).join('');
-  const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">⚠️ ${WARN_LABELS[t]||t}</span>`).join('');
+  const vText=film.verdict==='great'?'Great for toddlers':film.verdict==='good'?'Good for toddlers':'Parental caution';
+  const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">${POS_LABELS[t]||t}</span>`).join('');
+  const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">${WARN_LABELS[t]||t}</span>`).join('');
   const wlData=JSON.stringify({title:film.title,year:film.year,verdict:film.verdict,emoji:film.emoji}).replace(/"/g,'&quot;');
+  const safeTitle=film.title.replace(/'/g,"\\'");
   const posterContent=film.poster_url
-    ?`<img loading="lazy" src="${film.poster_url}" alt="${film.title.replace(/"/g,'&quot;')}" loading="lazy">`
-    :(film.emoji||'🎬');
+    ?`<img loading="lazy" src="${film.poster_url}" alt="">`
+    :`<span aria-hidden="true">${film.emoji||'🎬'}</span>`;
+  const titleHtml=opts.example
+    ?`<div class="card-title">${film.title}</div>`
+    :`<a class="card-title" style="display:block;text-decoration:none" href="/film/${filmSlug(film.title)}">${film.title}</a>`;
+  const actions=opts.example
+    ?`<div class="card-actions"><button class="btn-primary" onclick="quickSearch('${safeTitle}')">Check ${film.title} now</button></div>`
+    :`<div class="card-actions">
+        <button class="btn-primary ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'✓ In your list':'+ Add to my list'}</button>
+        <button class="btn-icon" aria-label="Share ${film.title.replace(/"/g,'&quot;')} on Facebook" onclick="shareFilmFacebook('${safeTitle}')"><svg width="18" height="18" viewBox="0 0 24 24" fill="#1877F2" aria-hidden="true"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg></button>
+        <div class="vote-row" id="votes-${film.title.replace(/[^a-z0-9]/gi,'_')}">
+          <span class="vote-label">Do these scores look right?</span>
+          <button class="vote-btn" aria-label="Yes" onclick="castVote(this,'${safeTitle}','up')">👍 <span class="vote-count-up"></span></button>
+          <button class="vote-btn" aria-label="No" onclick="castVote(this,'${safeTitle}','down')">👎 <span class="vote-count-down"></span></button>
+        </div>
+      </div>`;
   card.innerHTML=`
     <div class="card-header">
       <div class="card-poster">${posterContent}</div>
       <div class="card-meta">
-        <a class="card-title" style="display:block;text-decoration:none" href="/film/${film.title.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'')}">${film.title}</a>
+        ${titleHtml}
         <div class="card-year">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
-        <div class="safe-score" role="img" aria-label="Safe score ${film.toddler_safe_score} out of 5, higher is safer"><span class="safe-label">Safe score</span><div class="safe-stars" aria-hidden="true">${stars}</div><span class="score-num" aria-hidden="true">${film.toddler_safe_score}/5</span></div>
-        <div class="stim-score" role="img" aria-label="Stimulation ${film.stimulation_score} out of 5, lower is calmer"><span class="stim-label">Stimulation</span><div class="stim-stars" aria-hidden="true">${stimStars}</div><span class="score-num" aria-hidden="true">${film.stimulation_score}/5</span></div>
-        <span class="safe-verdict ${vCls}">${vEmoji} ${vText}</span>
-        <button class="add-watchlist-btn ${isSaved?'saved':''}" onclick="toggleWatchlist(this,${wlData})">${isSaved?'⭐ In your list':'+ Add to list'}</button>
-        <button class="add-watchlist-btn" style="margin-top:0.4rem;color:#1877F2;border-color:rgba(24,119,242,0.3);display:flex;align-items:center;justify-content:center;gap:0.4rem;" onclick="shareFilmFacebook('${film.title.replace(/'/g,"\\'")}')">\n          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg"><path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z"/></svg>\n          Share on Facebook\n        </button>
-        <div class="vote-row" id="votes-${film.title.replace(/[^a-z0-9]/gi,'_')}">
-          <span class="vote-label">Agree with rating?</span>
-          <button class="vote-btn" onclick="castVote(this,'${film.title.replace(/'/g,"\\'")}','up')">👍 <span class="vote-count-up"></span></button>
-          <button class="vote-btn" onclick="castVote(this,'${film.title.replace(/'/g,"\\'")}','down')">👎 <span class="vote-count-down"></span></button>
-        </div>
+        <span class="safe-verdict ${vCls}">${vText}</span>
       </div>
     </div>
+    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}</div>
     <div class="card-body">
-      <p class="card-summary">${film.summary}</p>
-      ${stimDisclaimer}
-      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section"><span class="streaming-label">📺 Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(platformLink).join(' · ')}</span></div>`:''}
+      ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:`<p class="no-worries">No major worries flagged for under-6s.</p>`}
+      ${film.parent_note?`<div class="parent-note" style="margin:0 0 1rem"><div class="parent-note-label">Parent note</div>${film.parent_note}</div>`:''}
+      ${film.why_recommended?`<div class="why-note" style="margin:0 0 1rem"><div class="why-label">Why we picked this</div>${film.why_recommended}</div>`:''}
+      ${film.summary?`<p class="card-summary">${film.summary}</p>`:''}
       ${posTags?`<div class="tags-section"><div class="tags-heading">What's great</div><div class="tags-row">${posTags}</div></div>`:''}
-      ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:''}
-      ${film.parent_note?`<div class="parent-note"><div class="parent-note-label">🎓 Parent note</div>${film.parent_note}</div>`:''}
-      ${film.why_recommended?`<div class="why-note"><div class="why-label">🎯 Why we picked this</div>${film.why_recommended}</div>`:''}
-    </div>`;
+      ${film.streaming_platforms&&film.streaming_platforms.length?`<div class="streaming-section" style="margin:0.75rem 0 0"><span class="streaming-label">Watch on</span> <span class="streaming-platforms">${film.streaming_platforms.map(platformLink).join(' · ')}</span></div>`:''}
+    </div>
+    ${actions}`;
   return card;
 }
 
@@ -1135,7 +1184,7 @@ function toggleWatchlist(btn,filmData){
   updateWatchlistCount();
 }
 
-function updateWatchlistCount(){document.getElementById('watchlistCount').textContent=watchlist.length;}
+function updateWatchlistCount(){document.getElementById('watchlistCount').textContent=watchlist.length;const c=document.getElementById('lsTabCount');if(c){c.textContent=watchlist.length||'';c.classList.toggle('has',watchlist.length>0);}}
 
 function openWatchlist(){
   document.getElementById('watchlistContent').innerHTML=watchlist.length===0
@@ -1170,7 +1219,7 @@ function showLoading(mode){
 function hideLoading(){
   document.getElementById('loadingState').classList.remove('active');
   document.getElementById('searchBtn').disabled=false;
-  document.getElementById('searchBtn').textContent='Analyse';
+  document.getElementById('searchBtn').textContent='Check it';
   document.getElementById('discoverBtn').disabled=false;
 }
 
@@ -1332,6 +1381,42 @@ if ('serviceWorker' in navigator) {
   var p=new URLSearchParams(window.location.search);
   var q=p.get('q')||p.get('search');
   if(q){ quickSearch(q); }
+  if(p.get('list')){ openWatchlist(); }
+  var ex=document.getElementById('exampleCard');
+  if(ex){ ex.appendChild(buildCard({title:'Paddington',year:2014,runtime_mins:95,emoji:'🐻',verdict:'good',toddler_safe_score:3,stimulation_score:2,
+    warning_tags:['scary_villain','animal_peril'],positive_tags:['happy_ending','friendship','funny'],
+    parent_note:'Gentle and warm overall. The villain is played for laughs, but a few chase scenes may startle very sensitive toddlers.'},0,{example:true})); }
+})();
+</script>
+<!-- Mobile tab bar (shared across static pages) -->
+<style>
+  .ls-tabbar { display:none; }
+  @media (max-width:600px) {
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(13,27,42,0.97); border-top:1px solid #1e3a5f; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#a9bfd3; font-family:'DM Sans',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
+    .ls-tabbar [aria-current="page"] { color:#e8a838; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e8a838; color:#0d1b2a; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar .ls-count.has { display:flex; }
+    body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+<nav class="ls-tabbar" aria-label="Main">
+  <a href="/" data-tab="/"><span class="ls-ico" aria-hidden="true">🔍</span>Search</a>
+  <a href="/top10" data-tab="/top10"><span class="ls-ico" aria-hidden="true">🏆</span>Top 10</a>
+  <a href="/cinema" data-tab="/cinema"><span class="ls-ico" aria-hidden="true">🎟️</span>Cinema</a>
+  <a href="/stimulation" data-tab="/stimulation"><span class="ls-ico" aria-hidden="true">🌿</span>Guide</a>
+  <a href="/?list=1" data-tab="list" id="lsTabList"><span class="ls-ico" aria-hidden="true">⭐</span>My list<span class="ls-count" id="lsTabCount"></span></a>
+</nav>
+<script>
+(function(){
+  var path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+  document.querySelectorAll('.ls-tabbar [data-tab]').forEach(function(a){ if(a.getAttribute('data-tab')===path) a.setAttribute('aria-current','page'); });
+  try{ var n=JSON.parse(localStorage.getItem('ls_watchlist')||'[]').length; var c=document.getElementById('lsTabCount'); if(n){c.textContent=n;c.classList.add('has');} }catch(e){}
+  if(path==='/' && typeof openWatchlist==='function'){
+    var l=document.getElementById('lsTabList');
+    l.addEventListener('click',function(e){e.preventDefault();openWatchlist();});
+  }
 })();
 </script>
 </body>

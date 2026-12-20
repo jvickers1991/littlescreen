@@ -219,5 +219,36 @@ if ('serviceWorker' in navigator) {
 }
 </script>
 
+<!-- Mobile tab bar (shared across static pages) -->
+<style>
+  .ls-tabbar { display:none; }
+  @media (max-width:600px) {
+    .ls-tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:150; background:rgba(13,27,42,0.97); border-top:1px solid #1e3a5f; padding:0.25rem 0.25rem calc(0.25rem + env(safe-area-inset-bottom)); backdrop-filter:blur(8px); }
+    .ls-tabbar a, .ls-tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:0.15rem; min-height:52px; background:none; border:none; color:#a9bfd3; font-family:'DM Sans',sans-serif; font-size:0.68rem; text-decoration:none; cursor:pointer; position:relative; border-radius:8px; }
+    .ls-tabbar .ls-ico { font-size:1.15rem; line-height:1; }
+    .ls-tabbar [aria-current="page"] { color:#e8a838; font-weight:600; }
+    .ls-tabbar .ls-count { position:absolute; top:4px; left:calc(50% + 6px); min-width:16px; height:16px; padding:0 4px; border-radius:8px; background:#e8a838; color:#0d1b2a; font-size:0.6rem; font-weight:700; display:none; align-items:center; justify-content:center; }
+    .ls-tabbar .ls-count.has { display:flex; }
+    body { padding-bottom:calc(64px + env(safe-area-inset-bottom)); }
+  }
+</style>
+<nav class="ls-tabbar" aria-label="Main">
+  <a href="/" data-tab="/"><span class="ls-ico" aria-hidden="true">🔍</span>Search</a>
+  <a href="/top10" data-tab="/top10"><span class="ls-ico" aria-hidden="true">🏆</span>Top 10</a>
+  <a href="/cinema" data-tab="/cinema"><span class="ls-ico" aria-hidden="true">🎟️</span>Cinema</a>
+  <a href="/stimulation" data-tab="/stimulation"><span class="ls-ico" aria-hidden="true">🌿</span>Guide</a>
+  <a href="/?list=1" data-tab="list" id="lsTabList"><span class="ls-ico" aria-hidden="true">⭐</span>My list<span class="ls-count" id="lsTabCount"></span></a>
+</nav>
+<script>
+(function(){
+  var path=location.pathname.replace(/\.html$/,'').replace(/\/$/,'')||'/';
+  document.querySelectorAll('.ls-tabbar [data-tab]').forEach(function(a){ if(a.getAttribute('data-tab')===path) a.setAttribute('aria-current','page'); });
+  try{ var n=JSON.parse(localStorage.getItem('ls_watchlist')||'[]').length; var c=document.getElementById('lsTabCount'); if(n){c.textContent=n;c.classList.add('has');} }catch(e){}
+  if(path==='/' && typeof openWatchlist==='function'){
+    var l=document.getElementById('lsTabList');
+    l.addEventListener('click',function(e){e.preventDefault();openWatchlist();});
+  }
+})();
+</script>
 </body>
 </html>
