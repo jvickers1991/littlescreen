@@ -1,0 +1,38 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Promotion helper for littlescreen.app. Separate from the main "littlescreen"
+  // Worker so deploying this never touches the live site.
+  "name": "littlescreen-promo",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-05",
+  "account_id": "cd641d8ba5800f04f9962d6c6788bc73",
+  // No public URL. Preview and manual runs go through the authenticated
+  // /preview and /run endpoints only if workers_dev is turned on.
+  "workers_dev": false,
+  "triggers": {
+    "crons": [
+      "0 7 * * MON",  // weekly digest email (07:00 UTC = 7am UK in winter, 8am in summer)
+      "0 9 * * *"     // daily IndexNow check, after the 08:30 health check
+    ]
+  },
+  "vars": {
+    "SITE": "https://littlescreen.app",
+    "INDEXNOW_KEY": "f73da792b8e068653630cf8109ff7600",
+    "DIGEST_FROM": "promo@littlescreen.app"
+  },
+  // Calls the main Worker directly for /sitemap.xml and /api/cinema.
+  "services": [
+    { "binding": "SITE_WORKER", "service": "littlescreen" }
+  ],
+  "send_email": [
+    { "name": "DIGEST_EMAIL" }
+  ],
+  "kv_namespaces": [
+    // Created at deploy time: wrangler kv namespace create PROMO
+    { "binding": "PROMO", "id": "REPLACE_WITH_PROMO_KV_ID" }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (set with `wrangler secret put`, from the promo/ folder):
+  //   DIGEST_TO   - the address to email; must be a verified Email Routing destination
+  //   ADMIN_KEY   - optional; enables GET /preview and POST /run with "Authorization: Bearer <key>"
+}
