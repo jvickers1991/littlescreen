@@ -7,6 +7,7 @@
 
 import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
 import { handleHowWeScore } from "./how-we-score.js";
+import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
@@ -1396,6 +1397,7 @@ var ROUTES = {
   "/api/visits":        handleVisits,
   "/api/votes":         handleVotes,
   "/api/stats":         handleStats,
+  "/api/health":        handleHealth,
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
   "/how-we-score":      handleHowWeScore,
@@ -1580,11 +1582,11 @@ Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
   const stimScore = film.stimulation_score  || 0;
   const verdict   = film.verdict  || "good";
   const vColor    = verdictColor(verdict);
-  const metaTitle = `${film.title} – Is it safe for toddlers? | Little Screen`;
-  const streamStr = film.streaming_platforms?.length
-    ? ` Available on ${film.streaming_platforms.join(", ")}.`
-    : "";
-  const metaDesc  = `Is ${film.title} suitable for toddlers? Safety score ${safeScore}/5, stimulation ${stimScore}/5. ${film.summary || ""}${streamStr}`.slice(0, 160);
+  const seo       = filmSeoMeta({ ...film, slug: film.slug || slug });
+  const metaTitle = seo.title.replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const metaDesc  = seo.description;
+  let seoSections = "";
+  try { seoSections = await filmSeoSections(env, { ...film, slug: film.slug || slug }); } catch {}
 
   const positiveTags = Array.isArray(film.positive_tags) ? film.positive_tags : [];
   const warningTags  = Array.isArray(film.warning_tags)  ? film.warning_tags  : [];
@@ -1599,7 +1601,8 @@ Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
     ...(film.poster_url ? { "image": film.poster_url } : {}),
     "url": `${SEO_SITE_URL}/film/${film.slug}`,
     "audience": { "@type": "PeopleAudience", "audienceType": "Parents of toddlers and pre-schoolers" },
-  });
+    ...(film.bbfc ? { "contentRating": `BBFC ${film.bbfc}` } : {}),
+  }).replace(/</g, "\\u003c");
 
   // 4. Render HTML
   const html = `<!DOCTYPE html>
@@ -1620,6 +1623,8 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 <meta name="twitter:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta name="twitter:description" content="${metaDesc.replace(/"/g, "&quot;")}">
 <script type="application/ld+json">${jsonLD}</script>
+${seo.ldHtml}
+${FILM_GA_SNIPPET}
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   *{margin:0;padding:0;box-sizing:border-box;}
@@ -1684,6 +1689,7 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 </header>
 
 <div class="page">
+  <nav style="font-size:13px;color:#64748b;margin-bottom:16px"><a style="color:#64748b" href="/">Home</a> › <a style="color:#64748b" href="/films">Film guides</a> › ${String(film.title).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]))}</nav>
 
   <!-- Hero -->
   <div class="hero">
@@ -1749,6 +1755,8 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
       ${warningTags.map(t => `<span class="tag tag-warn">⚠ ${t}</span>`).join("")}
     </div>
   </div>` : ""}
+
+  ${seoSections}
 
   <!-- Votes -->
   <div class="section">
@@ -1907,6 +1915,200 @@ ${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : 
 }
 __name(handleFilmPage, "handleFilmPage");
 
+// Adds links to the SEO film guides on the static pages, so they are crawlable
+// from the homepage without changing the files in public/.
+function addGuideLinks(pathname, response) {
+  if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
+  const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
+  if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
+  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
+  return new HTMLRewriter()
+    .on("nav.header-nav", { element(el) { el.append('<a href="/films">📚 Film guides</a>', { html: true }); } })
+    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#94a3b8">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .transform(response);
+}
+__name(addGuideLinks, "addGuideLinks");
+
+// Generates (and caches) film pages that the SEO lists need but nobody has visited yet.
+function warmFilmPages(request, env) {
+  return async (slugs) => {
+    for (const slug of slugs) {
+      try { await handleFilmPage(request, env, slug); } catch {}
+    }
+  };
+}
+__name(warmFilmPages, "warmFilmPages");
+
+// ── Daily health check ─────────────────────────────────────────────────────
+// Runs from the Cron Trigger in wrangler.jsonc. It exercises the real paths a
+// parent uses (search, a film page, In Cinemas) plus a direct, uncached Gemini
+// call, because cached results can hide a dead AI model for days. On failure it
+// emails ALERT_EMAIL_TO through the ALERT_EMAIL send_email binding, and it
+// sends one "recovered" email when a failing site passes again (and one
+// "set up" email on the very first run, to prove delivery works). The last result
+// is kept in KV and served (without details) at /api/health.
+
+var HEALTH_KEY        = "health:last";
+var HEALTH_FILM       = "Paddington";
+var HEALTH_FILM_SLUG  = "paddington";
+var HEALTH_ORIGIN     = "https://littlescreen.app";
+
+function validScore(v) {
+  return typeof v === "number" && v >= 1 && v <= 5;
+}
+__name(validScore, "validScore");
+
+async function healthCheck(name, fn) {
+  const started = Date.now();
+  try {
+    const detail = await fn();
+    return { name, ok: true, ms: Date.now() - started, detail: String(detail || "ok").slice(0, 300) };
+  } catch (err) {
+    return { name, ok: false, ms: Date.now() - started, detail: String(err?.message || err).slice(0, 300) };
+  }
+}
+__name(healthCheck, "healthCheck");
+
+async function runHealthChecks(env, ctx) {
+  const internal = (path, init = {}) => {
+    const headers = new Headers(init.headers || {});
+    headers.set("CF-Connecting-IP", "health-check");
+    return worker_default.fetch(new Request(HEALTH_ORIGIN + path, { ...init, headers }), env, ctx);
+  };
+
+  const checks = await Promise.all([
+    healthCheck("Home page", async () => {
+      const res = await internal("/");
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}`);
+      const html = await res.text();
+      if (!/little screen/i.test(html)) throw new Error("Page loaded but doesn't mention Little Screen");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("Gemini scoring (uncached)", async () => {
+      const prompt = `Score the children's film "${HEALTH_FILM}" (2014) for parents of toddlers. Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>}`;
+      const out = await generateGemini(env, prompt, { json: true });
+      if (!out) throw new Error("No response from Gemini (missing key or network error)");
+      if (typeof out === "object") throw new Error(out.error || "Gemini error");
+      const parsed = JSON.parse(out.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+      if (!validScore(parsed.toddler_safe_score) || !validScore(parsed.stimulation_score)) {
+        throw new Error(`Scores missing or out of range: ${JSON.stringify(parsed).slice(0, 150)}`);
+      }
+      return `model ${env.GEMINI_MODEL}, safe ${parsed.toddler_safe_score}, stim ${parsed.stimulation_score}`;
+    }),
+    healthCheck("TMDB lookup", async () => {
+      const match = await searchTMDBMovie(env, HEALTH_FILM);
+      if (!match) throw new Error(`TMDB found no match for ${HEALTH_FILM}`);
+      return `${match.title} (${match.release_date?.slice(0, 4) || "?"})`;
+    }),
+    healthCheck("Search", async () => {
+      const res = await internal("/api/chat", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ type: "search", title: HEALTH_FILM }),
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${body.error || ""}`);
+      const film = JSON.parse(body.text || "{}");
+      if (!validScore(film.toddler_safe_score) || !validScore(film.stimulation_score)) {
+        throw new Error(`Scores empty or 0: safe=${film.toddler_safe_score} stim=${film.stimulation_score}`);
+      }
+      return `${film.title || HEALTH_FILM}: safe ${film.toddler_safe_score}, stim ${film.stimulation_score}${body.cached ? " (cached)" : ""}`;
+    }),
+    healthCheck("Film page", async () => {
+      const res = await internal(`/film/${HEALTH_FILM_SLUG}`);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status} for /film/${HEALTH_FILM_SLUG}`);
+      const html = await res.text();
+      if (/temporarily unavailable/i.test(html)) throw new Error("Page says scores are temporarily unavailable");
+      return `HTTP 200, ${html.length} bytes`;
+    }),
+    healthCheck("In Cinemas", async () => {
+      const res = await internal("/api/cinema");
+      const data = await res.json().catch(() => null);
+      if (res.status !== 200) throw new Error(`HTTP ${res.status}: ${data?.error || ""}`);
+      if (!Array.isArray(data)) throw new Error("Response is not a list of films");
+      if (data.length === 0) throw new Error("No U/PG films returned");
+      const scored = data.filter((f) => validScore(f.toddler_safe_score) && validScore(f.stimulation_score)).length;
+      if (scored === 0) throw new Error(`${data.length} films listed but none have scores`);
+      return `${data.length} films, ${scored} scored`;
+    }),
+  ]);
+
+  return { ok: checks.every((c) => c.ok), at: new Date().toISOString(), checks };
+}
+__name(runHealthChecks, "runHealthChecks");
+
+function healthReportText(result) {
+  const lines = result.checks.map((c) => `${c.ok ? "PASS" : "FAIL"}  ${c.name} (${c.ms} ms): ${c.detail}`);
+  return `Little Screen health check, ${result.at}\n\n${lines.join("\n")}\n\nSite: ${HEALTH_ORIGIN}\nWorker logs: Cloudflare dashboard > Workers > littlescreen > Logs\n`;
+}
+__name(healthReportText, "healthReportText");
+
+async function sendHealthEmail(env, subject, text) {
+  if (!env.ALERT_EMAIL || !env.ALERT_EMAIL_TO) {
+    console.warn("[health] no ALERT_EMAIL binding or ALERT_EMAIL_TO; not emailing:", subject);
+    return false;
+  }
+  try {
+    await env.ALERT_EMAIL.send({
+      from:    { email: env.ALERT_EMAIL_FROM || "alerts@littlescreen.app", name: "Little Screen monitor" },
+      to:      env.ALERT_EMAIL_TO,
+      subject,
+      text,
+    });
+    return true;
+  } catch (err) {
+    console.error("[health] email failed", err?.code || "", err?.message || err);
+    return false;
+  }
+}
+__name(sendHealthEmail, "sendHealthEmail");
+
+async function runHealthAndAlert(env, ctx, { forceEmail = false } = {}) {
+  const result = await runHealthChecks(env, ctx);
+  let previous = null;
+  try { previous = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  const failed = result.checks.filter((c) => !c.ok).map((c) => c.name);
+  let emailed = false;
+  if (!result.ok) {
+    emailed = await sendHealthEmail(env, `Little Screen is failing: ${failed.join(", ")}`, healthReportText(result));
+  } else if (previous && previous.ok === false) {
+    emailed = await sendHealthEmail(env, "Little Screen has recovered", healthReportText(result));
+  } else if (!previous) {
+    // First run: confirms that alerts can reach the inbox.
+    emailed = await sendHealthEmail(env, "Little Screen monitoring is set up: all checks passing", healthReportText(result));
+  } else if (forceEmail) {
+    emailed = await sendHealthEmail(env, "Little Screen health check: all passing (test email)", healthReportText(result));
+  }
+  result.emailed = emailed;
+  console.log("[health]", result.ok ? "PASS" : `FAIL: ${failed.join(", ")}`, JSON.stringify(result.checks));
+  try { await env.VISITS.put(HEALTH_KEY, JSON.stringify(result)); } catch {}
+  return result;
+}
+__name(runHealthAndAlert, "runHealthAndAlert");
+
+// GET /api/health: last stored result, without details (cheap, public).
+// POST /api/health with the admin Bearer key: run the checks now and return
+// full details; add ?email=1 to send the report even when everything passes.
+async function handleHealth(req, env, ctx) {
+  if (req.method === "POST") {
+    if (!getAdminKey(req, env).valid) return jsonResponse({ error: "Unauthorised" }, req, { status: 401 });
+    const forceEmail = new URL(req.url).searchParams.get("email") === "1";
+    const result = await runHealthAndAlert(env, ctx, { forceEmail });
+    return jsonResponse(result, req, { status: result.ok ? 200 : 503 });
+  }
+  if (req.method !== "GET") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
+  let last = null;
+  try { last = JSON.parse((await env.VISITS.get(HEALTH_KEY)) || "null"); } catch {}
+  if (!last) return jsonResponse({ ok: null, message: "No health check has run yet" }, req);
+  return jsonResponse({
+    ok: last.ok,
+    at: last.at,
+    checks: last.checks.map((c) => ({ name: c.name, ok: c.ok })),
+  }, req, { status: last.ok ? 200 : 503, headers: { "Cache-Control": "no-store" } });
+}
+__name(handleHealth, "handleHealth");
+
 var worker_default = {
   async fetch(request, env, ctx) {
     // Every request comes through here (run_worker_first) so security headers
@@ -1919,11 +2121,21 @@ var worker_default = {
     if (url.pathname.startsWith("/film/") && url.pathname.length > 6) {
       const slug = url.pathname.slice(6).replace(/\/+$/, "").toLowerCase();
       response = await handleFilmPage(request, env, slug);
+    } else if (LIST_PAGES[url.pathname.replace(/\/+$/, "")]) {
+      response = await handleListPage(request, env, ctx, url.pathname.replace(/\/+$/, ""), warmFilmPages(request, env));
+    } else if (url.pathname === "/films" || url.pathname === "/films/") {
+      response = await handleFilmsIndex(request, env, ctx, warmFilmPages(request, env));
+    } else if (url.pathname === "/sitemap.xml") {
+      response = await handleSitemap(request, env);
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
+      if (!handler) response = addGuideLinks(url.pathname, response);
     }
     return applySecurityHeaders(response);
+  },
+  async scheduled(controller, env, ctx) {
+    await runHealthAndAlert(env, ctx);
   },
 };
 

@@ -1,0 +1,410 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// SEO pages: pre-rendered list pages, extra film-page markup and the sitemap.
+//
+// Scores come from FIXED_SCORES (hand-checked, src/fixed-scores.js) first and
+// fall back to the AI scores cached in FILM_CACHE under film-page:<slug>.
+// A film with neither is left off the list pages until its page is generated.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import { FIXED_SCORES } from "./fixed-scores.js";
+
+var SITE = "https://littlescreen.app";
+var GA_ID = "G-S0R63B9NYP";
+
+// Popular films UK parents of under-6s search for. Slugs match /film/<slug>
+// (title lowercased, non-alphanumerics to "-"). Hand-checked films in
+// FIXED_SCORES are added automatically, so this only needs the extras.
+var SEO_FILM_SLUGS = [
+  "paddington", "paddington-2", "paddington-in-peru", "the-gruffalo",
+  "room-on-the-broom", "the-tiger-who-came-to-tea", "zog", "stick-man",
+  "the-snowman", "finding-nemo", "finding-dory", "toy-story", "toy-story-2",
+  "toy-story-3", "toy-story-4", "moana", "moana-2", "encanto", "frozen",
+  "frozen-ii", "the-lion-king", "my-neighbour-totoro", "ponyo",
+  "kiki-s-delivery-service", "shaun-the-sheep-movie", "peter-rabbit",
+  "winnie-the-pooh", "inside-out", "inside-out-2", "coco", "luca",
+  "wallace-and-gromit-the-curse-of-the-were-rabbit", "cars", "monsters-inc",
+  "up", "zootropolis", "despicable-me", "minions", "the-secret-life-of-pets",
+  "sing", "trolls", "paw-patrol-the-movie", "the-jungle-book", "dumbo",
+  "bambi", "the-little-mermaid", "tangled", "wish", "elemental", "wall-e",
+  "ratatouille", "the-lego-movie", "kung-fu-panda", "how-to-train-your-dragon",
+  "shrek", "the-wild-robot", "migration", "the-polar-express", "the-grinch",
+  "mary-poppins", "spirited-away",
+];
+
+function allSlugs() {
+  const set = new Set(SEO_FILM_SLUGS);
+  for (const k of Object.keys(FIXED_SCORES || {})) set.add(k);
+  return [...set];
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function jsonLd(obj) {
+  // Keep "</script>" out of inline JSON.
+  return `<script type="application/ld+json">${JSON.stringify(obj).replace(/</g, "\\u003c")}</script>`;
+}
+
+function hasScores(f) {
+  return f && typeof f.toddler_safe_score === "number" && f.toddler_safe_score >= 1
+    && typeof f.stimulation_score === "number" && f.stimulation_score >= 1;
+}
+
+function asList(v) {
+  if (Array.isArray(v)) return v.filter(Boolean).map(String);
+  if (typeof v === "string" && v.trim()) return [v.trim()];
+  return [];
+}
+
+// Youngest age we'd suggest. A hand-checked min_age wins; otherwise it is
+// derived from the scores (safety sets the base, high stimulation raises it).
+export function suggestedMinAge(f) {
+  if (typeof f.min_age === "number" && f.min_age >= 0) return f.min_age;
+  const s = Math.round(f.toddler_safe_score);
+  const t = Math.round(f.stimulation_score);
+  let age = s >= 5 ? 2 : s === 4 ? 3 : s === 3 ? 4 : s === 2 ? 5 : 7;
+  if (t >= 4) age = Math.max(age, 3);
+  if (t >= 5) age = Math.max(age, 4);
+  return age;
+}
+
+function stimWord(t) {
+  return t <= 1 ? "very calm" : t === 2 ? "gentle" : t === 3 ? "moderately paced" : t === 4 ? "high energy" : "very intense";
+}
+
+function ageAnswer(f, age) {
+  const min = suggestedMinAge(f);
+  const warn = asList(f.scary_moments).concat(asList(f.warning_tags)).slice(0, 3);
+  const warnTxt = warn.length ? ` Watch out for: ${warn.join("; ")}.` : "";
+  const stim = Math.round(f.stimulation_score);
+  if (age >= min) {
+    const extra = stim >= 4 ? ` It is ${stimWord(stim)} (stimulation ${stim}/5), so it may suit a daytime watch better than a wind-down before bed.` : "";
+    return { label: "Usually fine", text: `Most ${age} year olds should be fine with ${f.title}: it scores ${f.toddler_safe_score}/5 for toddler safety and ${stim}/5 for stimulation.${extra}${age === min ? warnTxt : ""}` };
+  }
+  if (age === min - 1) {
+    return { label: "Watch together", text: `Some ${age} year olds will be fine and some will find parts too much. We suggest ${min}+ for ${f.title}.${warnTxt} Watching it with them, or skipping the tense scenes, helps.` };
+  }
+  return { label: "Probably wait", text: `We'd suggest waiting: ${f.title} is better from about age ${min}.${warnTxt}` };
+}
+
+function filmCard(f) {
+  const min = suggestedMinAge(f);
+  const checked = f.score_source === "checked" || FIXED_SCORES?.[f.slug];
+  const poster = f.poster_url
+    ? `<img src="${esc(f.poster_url)}" alt="${esc(f.title)} poster" loading="lazy" width="92" height="138">`
+    : `<span>${esc(f.emoji || "🎬")}</span>`;
+  return `<li class="card"><a href="/film/${esc(f.slug)}">
+  <div class="thumb">${poster}</div>
+  <div class="info">
+    <h3>${esc(f.title)}${f.year ? ` <span class="yr">(${esc(f.year)})</span>` : ""}</h3>
+    <div class="chips"><span class="chip safe">Safety ${esc(f.toddler_safe_score)}/5</span><span class="chip stim">Stimulation ${esc(f.stimulation_score)}/5</span><span class="chip age">Age ${min}+</span>${checked ? `<span class="chip ok">✓ Checked</span>` : ""}</div>
+    ${f.parent_note || f.summary ? `<p>${esc(f.parent_note || f.summary)}</p>` : ""}
+  </div></a></li>`;
+}
+
+var GA_SNIPPET = `<script async src="https://www.googletagmanager.com/gtag/js?id=${GA_ID}"></script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','${GA_ID}');</script>`;
+
+var BASE_CSS = `*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:'DM Sans',system-ui,sans-serif;background:#0e1117;color:#e2e8f0;line-height:1.6}
+a{color:#4f9cf9;text-decoration:none}a:hover{text-decoration:underline}
+header{background:#161b26;border-bottom:1px solid #2a3348;padding:16px 24px;display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.logo{font-family:'DM Serif Display',serif;font-size:22px;color:#e2e8f0}
+header nav{display:flex;gap:16px;font-size:14px;flex-wrap:wrap}header nav a{color:#94a3b8}
+.page{max-width:860px;margin:0 auto;padding:32px 24px 64px}
+.crumbs{font-size:13px;color:#64748b;margin-bottom:16px}.crumbs a{color:#64748b}
+h1{font-family:'DM Serif Display',serif;font-size:34px;line-height:1.15;margin-bottom:12px}
+h2{font-family:'DM Serif Display',serif;font-size:24px;margin:32px 0 12px}
+.lede{color:#94a3b8;font-size:16px;margin-bottom:12px}
+.note{color:#94a3b8;font-size:14px;background:#161b26;border:1px solid #2a3348;border-radius:12px;padding:14px 18px;margin:16px 0 24px}
+ul.cards{list-style:none;display:flex;flex-direction:column;gap:12px}
+.card a{display:flex;gap:16px;background:#161b26;border:1px solid #2a3348;border-radius:14px;padding:14px;color:#e2e8f0}
+.card a:hover{border-color:#4f9cf9;text-decoration:none}
+.thumb{flex:0 0 72px;height:108px;border-radius:8px;overflow:hidden;background:#1d2535;display:flex;align-items:center;justify-content:center;font-size:32px}
+.thumb img{width:100%;height:100%;object-fit:cover}
+.info h3{font-size:17px;font-weight:600;margin-bottom:6px}.yr{color:#64748b;font-weight:400}
+.info p{font-size:14px;color:#94a3b8;margin-top:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:12px;padding:2px 9px;border-radius:100px;border:1px solid #2a3348;color:#94a3b8}
+.chip.safe{color:#34d399;border-color:#1a4a35}.chip.stim{color:#fbbf24;border-color:#4a3300}.chip.ok{color:#4f9cf9;border-color:#24406b}
+.more{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
+.more a{display:inline-block;background:#161b26;border:1px solid #2a3348;border-radius:100px;padding:6px 14px;font-size:14px;color:#e2e8f0}
+.more a:hover{border-color:#4f9cf9;text-decoration:none}
+.az{columns:2;column-gap:24px;list-style:none}@media(max-width:560px){.az{columns:1}}.az li{padding:4px 0}
+footer{text-align:center;padding:32px 24px;font-size:13px;color:#64748b;border-top:1px solid #161b26}footer a{color:#64748b}`;
+
+function shell({ title, description, path, ld = [], body, noindex = false }) {
+  const url = SITE + path;
+  return `<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>${esc(title)}</title>
+<meta name="description" content="${esc(description)}">
+${noindex ? '<meta name="robots" content="noindex">' : ""}
+<link rel="canonical" href="${url}">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Little Screen">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(description)}">
+<meta property="og:url" content="${url}">
+<meta property="og:image" content="${SITE}/og-image.png">
+<meta name="twitter:card" content="summary_large_image">
+${ld.map(jsonLd).join("\n")}
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>${BASE_CSS}</style>
+${GA_SNIPPET}
+</head>
+<body>
+<header>
+  <a class="logo" href="/">🎬 Little Screen</a>
+  <nav><a href="/films">Film guides</a><a href="/calm-films-for-toddlers">Calm films</a><a href="/stimulation">Stimulation</a><a href="/">Search a film</a></nav>
+</header>
+<main class="page">
+${body}
+</main>
+<footer>Little Screen &copy; 2026 · <a href="/about">About</a> · <a href="/how-we-score">How we score</a> · <a href="/privacy">Privacy</a></footer>
+</body>
+</html>`;
+}
+
+function breadcrumbs(items) {
+  return {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })),
+  };
+}
+
+// ── Data ───────────────────────────────────────────────────────────────────
+
+// Returns every SEO film that has scores, plus the slugs that have none yet.
+export async function loadSeoFilms(env) {
+  const slugs = allSlugs();
+  const cached = await Promise.all(slugs.map(async (slug) => {
+    try {
+      const raw = await env.FILM_CACHE.get(`film-page:${slug}`);
+      return raw ? JSON.parse(raw).data : null;
+    } catch { return null; }
+  }));
+  const films = [], missing = [];
+  slugs.forEach((slug, i) => {
+    const fixed = FIXED_SCORES?.[slug];
+    const f = { ...(cached[i] || {}), ...(fixed || {}), slug };
+    if (fixed) f.score_source = "checked";
+    if (!f.title) f.title = slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+    if (hasScores(f)) films.push(f); else missing.push(slug);
+  });
+  return { films, missing };
+}
+
+// ── List pages ─────────────────────────────────────────────────────────────
+
+var byGentlest = (a, b) => b.toddler_safe_score - a.toddler_safe_score || a.stimulation_score - b.stimulation_score || a.title.localeCompare(b.title);
+
+var AGE_INTRO = {
+  2: "Two year olds do best with short, gentle films: slow pace, soft music, no villains and nothing that lingers on peril. These are the films in our guide that fit.",
+  3: "At three, most children can handle a bit of mild tension as long as it resolves quickly and nothing too loud or fast keeps going for long. These are the films we'd suggest from age three.",
+  4: "Four year olds can usually cope with a clear baddie and a short scary scene, especially with a grown-up nearby. These films are suitable from about four.",
+  5: "By five, many children enjoy bigger adventures with some peril, sad moments and louder action. These are the films in our guide we'd suggest for five year olds.",
+};
+
+export var LIST_PAGES = {
+  "/calm-films-for-toddlers": {
+    h1: "Calm films for toddlers",
+    title: "Calm films for toddlers: low-stimulation picks (UK) | Little Screen",
+    description: "Gentle, slow-paced films for toddlers and pre-schoolers, rated for stimulation (pace, noise and visual intensity) and safety. With UK streaming info.",
+    intro: "These films score 1 or 2 out of 5 on our Stimulation Score: slower scenes, quieter soundtracks and fewer rapid cuts. They also score 4 or 5 for toddler safety, so they make good wind-down or first-film choices.",
+    filter: (f) => f.stimulation_score <= 2 && f.toddler_safe_score >= 4,
+  },
+  "/not-scary-films-for-toddlers": {
+    h1: "Films that aren't too scary for toddlers",
+    title: "Films that aren't scary for toddlers: a parent's list | Little Screen",
+    description: "Films with no frightening villains or sustained peril, rated by parents' guide Little Screen for toddler safety and stimulation.",
+    intro: "Every film here scores 4 or 5 out of 5 for toddler safety: no frightening villains, no long scenes of peril and nothing likely to upset a sensitive two or three year old. Check the stimulation score too if your child gets overexcited easily.",
+    filter: (f) => f.toddler_safe_score >= 4,
+  },
+  "/too-scary-for-toddlers": {
+    h1: "Popular kids' films that can be too scary for toddlers",
+    title: "Kids' films that can be too scary for toddlers | Little Screen",
+    description: "Well-known children's films with scary scenes, villains or sad moments that can upset under-5s, and the age we'd suggest for each.",
+    intro: "These are much-loved family films we'd hold back until age 4 or later, usually because of a frightening villain, a parent's death or long scenes of peril. Most are fine a bit later; tap a film to see which scenes to watch out for and the age we'd suggest.",
+    filter: (f) => suggestedMinAge(f) >= 4,
+    sort: (a, b) => suggestedMinAge(b) - suggestedMinAge(a) || a.toddler_safe_score - b.toddler_safe_score || a.title.localeCompare(b.title),
+  },
+};
+for (const age of [2, 3, 4, 5]) {
+  LIST_PAGES[`/films-for-${age}-year-olds`] = {
+    h1: `Films for ${age} year olds`,
+    title: `Best films for ${age} year olds (not too scary) | Little Screen`,
+    description: `Films suitable for ${age} year olds, picked by toddler safety and stimulation score, with the scenes to watch out for and where to stream them in the UK.`,
+    intro: AGE_INTRO[age],
+    filter: (f) => suggestedMinAge(f) <= age && (age > 2 || f.stimulation_score <= 3),
+    sort: age <= 3 ? byGentlest : undefined,
+  };
+}
+
+function otherLists(currentPath) {
+  const links = Object.entries(LIST_PAGES)
+    .filter(([p]) => p !== currentPath)
+    .map(([p, cfg]) => `<li><a href="${p}">${esc(cfg.h1)}</a></li>`);
+  links.push(`<li><a href="/films">All film guides A–Z</a></li>`);
+  return `<h2>More film lists</h2><ul class="more">${links.join("")}</ul>`;
+}
+
+var SCORE_NOTE = `<div class="note"><strong>How to read the scores.</strong> Safety (1–5): 5 means no concerns for a 2–4 year old, 1 means significant concerns. Stimulation (1–5) is about pace, noise and visual intensity rather than content: 1 is very calm, 5 is very intense. Films marked ✓ Checked have been reviewed by hand; the rest are AI-assisted ratings. <a href="/how-we-score">How we score</a> · <a href="/stimulation">Why stimulation matters</a></div>`;
+
+export async function handleListPage(request, env, ctx, path, warm) {
+  const cfg = LIST_PAGES[path];
+  const { films, missing } = await loadSeoFilms(env);
+  if (missing.length && warm && ctx) ctx.waitUntil(warm(missing.slice(0, 2)));
+  const list = films.filter(cfg.filter).sort(cfg.sort || ((a, b) => a.title.localeCompare(b.title)));
+
+  const ld = [
+    breadcrumbs([["Little Screen", "/"], ["Film guides", "/films"], [cfg.h1, path]]),
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: cfg.h1,
+      numberOfItems: list.length,
+      itemListElement: list.map((f, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/film/${f.slug}`, name: f.title })),
+    },
+  ];
+  const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="/films">Film guides</a> › ${esc(cfg.h1)}</nav>
+<h1>${esc(cfg.h1)}</h1>
+<p class="lede">${esc(cfg.intro)}</p>
+${SCORE_NOTE}
+${list.length ? `<ul class="cards">${list.map(filmCard).join("")}</ul>` : `<p class="lede">We're still scoring the films for this list. Try <a href="/">searching for a film</a> in the meantime.</p>`}
+${otherLists(path)}`;
+  return html(shell({ title: cfg.title, description: cfg.description, path, ld, body, noindex: list.length < 3 }));
+}
+
+export async function handleFilmsIndex(request, env, ctx, warm) {
+  const { films, missing } = await loadSeoFilms(env);
+  if (missing.length && warm && ctx) ctx.waitUntil(warm(missing.slice(0, 2)));
+  const all = allSlugs().map((slug) => films.find((f) => f.slug === slug) || { slug, title: slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) })
+    .sort((a, b) => a.title.replace(/^the /i, "").localeCompare(b.title.replace(/^the /i, "")));
+  const path = "/films";
+  const ld = [
+    breadcrumbs([["Little Screen", "/"], ["Film guides", path]]),
+    {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: "Film guides for parents of toddlers",
+      url: SITE + path,
+      hasPart: all.map((f) => ({ "@type": "WebPage", url: `${SITE}/film/${f.slug}`, name: `${f.title} parent guide` })),
+    },
+  ];
+  const body = `<nav class="crumbs"><a href="/">Home</a> › Film guides</nav>
+<h1>Film guides for parents of toddlers</h1>
+<p class="lede">Is it too scary? Too loud and fast? What age is it really for? Each guide gives a toddler safety score, a stimulation score, the scenes to watch out for and where to stream it in the UK.</p>
+<h2>Lists by age and mood</h2>
+<ul class="more">${Object.entries(LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
+<h2>All film guides A–Z</h2>
+<ul class="az">${all.map((f) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#64748b;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
+<p class="lede" style="margin-top:24px">Can't see your film? <a href="/">Search any film</a> and we'll rate it.</p>`;
+  return html(shell({
+    title: "Film guides for parents of toddlers and pre-schoolers | Little Screen",
+    description: "Parent guides to popular kids' films: is it too scary for a 2, 3 or 4 year old, how stimulating is it, and where to watch in the UK.",
+    path, ld, body,
+  }));
+}
+
+// ── Film page additions ────────────────────────────────────────────────────
+
+// <title>, description and extra JSON-LD for /film/<slug>.
+export function filmSeoMeta(film) {
+  const min = suggestedMinAge(film);
+  const title = `Is ${film.title} too scary for toddlers? Age ${min}+ guide | Little Screen`;
+  const warn = asList(film.scary_moments).concat(asList(film.warning_tags)).slice(0, 2);
+  const description = (`${film.title}${film.year ? ` (${film.year})` : ""} for 2, 3 and 4 year olds: safety ${film.toddler_safe_score}/5, stimulation ${film.stimulation_score}/5, suggested age ${min}+.`
+    + (warn.length ? ` Watch out for ${warn.join(", ").toLowerCase()}.` : "")
+    + (film.streaming_platforms?.length ? ` On ${film.streaming_platforms.slice(0, 2).join(", ")}.` : "")).slice(0, 158);
+  const faq = [2, 3, 4].map((age) => {
+    const a = ageAnswer(film, age);
+    return { "@type": "Question", name: `Is ${film.title} suitable for a ${age} year old?`, acceptedAnswer: { "@type": "Answer", text: `${a.label}. ${a.text}` } };
+  });
+  const ld = [
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq },
+    breadcrumbs([["Little Screen", "/"], ["Film guides", "/films"], [film.title, `/film/${film.slug}`]]),
+  ];
+  return { title, description, ldHtml: ld.map(jsonLd).join("\n") };
+}
+
+// HTML sections for the film page: per-age answers and internal links.
+export async function filmSeoSections(env, film) {
+  const ages = [2, 3, 4, 5].map((age) => {
+    const a = ageAnswer(film, age);
+    return `<div style="margin-bottom:14px"><h3 style="font-size:15px;font-weight:600;color:#e2e8f0;margin-bottom:4px">Is ${esc(film.title)} OK for a ${age} year old? <span style="font-weight:500;color:${a.label === "Usually fine" ? "#34d399" : a.label === "Watch together" ? "#fbbf24" : "#f87171"}">${a.label}</span></h3><p style="font-size:14px;color:#94a3b8;line-height:1.6">${esc(a.text)}</p></div>`;
+  }).join("");
+
+  let similar = [];
+  try {
+    const { films } = await loadSeoFilms(env);
+    similar = films
+      .filter((f) => f.slug !== film.slug)
+      .map((f) => ({ f, d: Math.abs(f.stimulation_score - film.stimulation_score) + Math.abs(f.toddler_safe_score - film.toddler_safe_score) + (f.toddler_safe_score < film.toddler_safe_score ? 2 : 0) }))
+      .sort((a, b) => a.d - b.d || b.f.toddler_safe_score - a.f.toddler_safe_score)
+      .slice(0, 6)
+      .map(({ f }) => f);
+  } catch {}
+
+  const min = suggestedMinAge(film);
+  const ageList = `/films-for-${Math.min(Math.max(min, 2), 5)}-year-olds`;
+  const lists = [
+    [ageList, LIST_PAGES[ageList].h1],
+    film.stimulation_score <= 2 ? ["/calm-films-for-toddlers", "Calm films for toddlers"] : ["/not-scary-films-for-toddlers", "Films that aren't too scary for toddlers"],
+    ["/films", "All film guides A–Z"],
+  ];
+  const pill = "display:inline-block;background:#1d2535;border:1px solid #2a3348;border-radius:100px;padding:6px 14px;font-size:14px;color:#e2e8f0;margin:0 8px 8px 0";
+  return `
+  <div class="section">
+    <h2 class="section-title">What age is ${esc(film.title)} suitable for?</h2>
+    ${ages}
+    <p style="font-size:13px;color:#64748b">Every child is different, so use this as a starting point. <a href="/how-we-score">How we score</a> · <a href="/stimulation">What is the stimulation score?</a></p>
+  </div>
+  ${similar.length ? `<div class="section">
+    <h2 class="section-title">Similar films for toddlers</h2>
+    <div>${similar.map((f) => `<a style="${pill}" href="/film/${esc(f.slug)}">${esc(f.title)} <span style="color:#64748b">· ${f.stimulation_score}/5 stim</span></a>`).join("")}</div>
+  </div>` : ""}
+  <div class="section">
+    <h2 class="section-title">More film lists</h2>
+    <div>${lists.map(([p, t]) => `<a style="${pill}" href="${p}">${esc(t)}</a>`).join("")}</div>
+  </div>`;
+}
+
+export var FILM_GA_SNIPPET = GA_SNIPPET;
+
+// ── Sitemap ────────────────────────────────────────────────────────────────
+
+var STATIC_PATHS = [
+  ["/", "1.0"], ["/films", "0.9"], ["/cinema", "0.8"], ["/top10", "0.7"],
+  ["/stimulation", "0.8"], ["/how-we-score", "0.7"], ["/about", "0.6"], ["/privacy", "0.2"],
+];
+
+export async function handleSitemap(request, env) {
+  const today = new Date().toISOString().slice(0, 10);
+  const urls = [
+    ...STATIC_PATHS.map(([p, pr]) => [p, pr]),
+    ...Object.keys(LIST_PAGES).map((p) => [p, "0.8"]),
+    ...allSlugs().map((s) => [`/film/${s}`, FIXED_SCORES?.[s] ? "0.7" : "0.6"]),
+  ];
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map(([p, pr]) => {
+    const reviewed = p.startsWith("/film/") && FIXED_SCORES?.[p.slice(6)]?.reviewed;
+    return `  <url><loc>${SITE}${p}</loc>${reviewed ? `<lastmod>${String(reviewed).slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
+  }).join("\n")}
+</urlset>`;
+  return new Response(xml, { headers: { "Content-Type": "application/xml; charset=utf-8", "Cache-Control": "public, max-age=3600" } });
+}
+
+function html(body) {
+  return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" } });
+}
+
+export { allSlugs as seoFilmSlugs };
