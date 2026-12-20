@@ -10,6 +10,7 @@ import { applySiteChrome } from "./site-chrome.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
+import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle } from "./seo.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
@@ -101,6 +102,7 @@ var RATE_LIMIT_CONFIG = {
   visits:  { max: 120, windowSecs: 60  },
   chat:    { max: 20,  windowSecs: 60  },
   searches:{ max: 10,  windowSecs: 60  },
+  scenes:  { max: 10,  windowSecs: 600 },
 };
 
 function getClientIP(request) {
@@ -1029,6 +1031,50 @@ async function handleReviews(req, env) {
 }
 __name(handleReviews, "handleReviews");
 
+// ── /api/scene-times ───────────────────────────────────────────────────────
+// Parents send the time a scene starts. GET ?slug= returns the agreed times;
+// POST { slug, moment, type, time, turnstileToken } adds one; DELETE ?slug=
+// with the admin Bearer key clears a film's times (for abuse).
+async function handleSceneTimes(req, env) {
+  const url = new URL(req.url);
+  try {
+    if (req.method === "GET" || req.method === "DELETE") {
+      const slug = String(url.searchParams.get("slug") || "").toLowerCase().slice(0, 80);
+      const rec = await readFilmBySlug(env, slug);
+      if (!rec?.tmdb_id) return jsonResponse({ error: "Film not found" }, req, { status: 404 });
+      if (req.method === "DELETE") {
+        if (!getAdminKey(req, env).valid) return jsonResponse({ error: "Unauthorised" }, req, { status: 401 });
+        await clearSceneTimes(env, rec.tmdb_id);
+        return jsonResponse({ ok: true }, req);
+      }
+      return jsonResponse({ agreed: agreedTimes(await readSceneTimes(env, rec.tmdb_id)) }, req, { headers: { "Cache-Control": "no-store" } });
+    }
+    if (req.method !== "POST") return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
+    if (!(await checkRateLimit(env, req, "scenes")))
+      return jsonResponse({ error: "Too many times sent. Please wait a few minutes." }, req, { status: 429 });
+    const body = await req.json().catch(() => ({}));
+    const slug = String(body.slug || "").toLowerCase().slice(0, 80);
+    const rec = await readFilmBySlug(env, slug);
+    if (!rec?.tmdb_id) return jsonResponse({ error: "Film not found" }, req, { status: 404 });
+    const markers = sceneMarkersFor(rec, slug);
+    const m = String(body.moment || "");
+    const isListed = markers?.moments?.some((x) => x.id === m);
+    if (m !== "other" && !isListed) return jsonResponse({ error: "Unknown moment" }, req, { status: 400 });
+    const type = String(body.type || "");
+    if (m === "other" && !SCENE_TYPES[type]) return jsonResponse({ error: "Unknown scene type" }, req, { status: 400 });
+    const t = parseTime(body.time);
+    const maxSecs = (Number.isInteger(rec.runtime_mins) && rec.runtime_mins > 0 ? rec.runtime_mins + 1 : 300) * 60;
+    if (t == null || t < 0 || t > maxSecs) return jsonResponse({ error: "Time is outside the film" }, req, { status: 400 });
+    if (!(await verifyTurnstile(env, req, body.turnstileToken)))
+      return jsonResponse({ error: "Please complete the check and try again." }, req, { status: 403 });
+    await addSceneTime(env, rec.tmdb_id, { m, type, t }, getClientIP(req));
+    return jsonResponse({ success: true }, req);
+  } catch (err) {
+    return jsonResponse({ error: "Internal server error" }, req, { status: 500 });
+  }
+}
+__name(handleSceneTimes, "handleSceneTimes");
+
 // ── /api/admin-reviews ─────────────────────────────────────────────────────
 
 function getAdminKey(req, env) {
@@ -1645,6 +1691,7 @@ var ROUTES = {
   "/api/votes":         handleVotes,
   "/api/stats":         handleStats,
   "/api/health":        handleHealth,
+  "/api/scene-times":   handleSceneTimes,
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
   "/how-we-score":      handleHowWeScore,
@@ -1753,6 +1800,10 @@ async function handleFilmPage(request, env, slug) {
   const metaDesc  = seo.description;
   let seoSections = "";
   try { seoSections = await filmSeoSections(env, { ...film, slug: film.slug || slug }); } catch {}
+  const sceneMarkers = sceneMarkersFor(film, slug);
+  let sceneSection = "";
+  try { sceneSection = sceneSectionHtml(film, sceneMarkers, film.tmdb_id ? await readSceneTimes(env, film.tmdb_id) : [], env.TURNSTILE_SITE_KEY); } catch {}
+  if (sceneMarkers) film.scary_moments = []; // the scenes section lists them, with positions
 
   const positiveTags = Array.isArray(film.positive_tags) ? film.positive_tags : [];
   const warningTags  = Array.isArray(film.warning_tags)  ? film.warning_tags  : [];
@@ -1849,6 +1900,7 @@ ${FILM_GA_SNIPPET}
   .cta-link:hover{border-color:#4A6A90;text-decoration:none;}
   footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF;margin-top:40px;}
   .empty-poster{font-size:56px;opacity:.4;}
+${SCENE_CSS}
 </style>
 ${FILM_THEME_HEAD}
 </head>
@@ -1890,6 +1942,8 @@ ${FILM_THEME_HEAD}
     ${filmScoreMeters(safeScore, stimScore)}
     ${scoreSourceBlock(film)}
   </div>
+
+  ${sceneSection}
 
   <!-- Parent note -->
   ${film.parent_note ? `
