@@ -397,7 +397,7 @@ ${CHAT_TAG_LISTS}
 ${CHAT_RULES}
 emoji: one relevant emoji. Be honest but not alarmist. streaming_platforms: current UK streaming platforms only, empty array if unsure.
 ${CHAT_STIM_GUIDE}`;
-    return { prompt, cacheKey: chatCacheKey(title), queryTitle: title, schema: filmJsonSchema() };
+    return { prompt, queryTitle: title, schema: filmJsonSchema() };
   }
 
   if (type === "discover") {
