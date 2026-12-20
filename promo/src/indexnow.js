@@ -4,8 +4,9 @@
 // sitemap submitted in Search Console instead.
 //
 // Daily: read /sitemap.xml, compare with what was last sent (KV), and submit
-// only new URLs or ones whose <lastmod> changed. The key file must be live at
-// https://littlescreen.app/<key>.txt (public/<key>.txt in the main site).
+// only new URLs or ones whose <lastmod> changed. This Worker serves the key
+// file itself on the route littlescreen.app/<key>.txt (routes take precedence
+// over the main Worker's custom domain), so the main site needs no change.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const ENDPOINT = "https://api.indexnow.org/indexnow";
@@ -35,14 +36,7 @@ export async function runIndexNow(env, siteFetch, fetchImpl = fetch) {
   const at = new Date().toISOString();
   const save = async (summary) => { await env.PROMO.put(LAST_KEY, JSON.stringify(summary)); return summary; };
 
-  // 1. The key file must be live, or every submission is rejected with 403.
-  const keyRes = await siteFetch(keyLocation);
-  const keyBody = keyRes.ok ? (await keyRes.text()).trim() : "";
-  if (keyBody !== key) {
-    return save({ at, submitted: 0, total: 0, error: `key file not live at ${keyLocation} (HTTP ${keyRes.status}); deploy the main site first` });
-  }
-
-  // 2. What's in the sitemap now vs. what was sent before.
+  // 1. What's in the sitemap now vs. what was sent before.
   const smRes = await siteFetch(`${site}/sitemap.xml`);
   if (!smRes.ok) return save({ at, submitted: 0, total: 0, error: `sitemap HTTP ${smRes.status}` });
   const current = parseSitemap(await smRes.text());
@@ -54,7 +48,7 @@ export async function runIndexNow(env, siteFetch, fetchImpl = fetch) {
   const urlList = changedUrls(current, seen).filter((u) => new URL(u).host === host).slice(0, MAX_URLS);
   if (urlList.length === 0) return save({ at, submitted: 0, total });
 
-  // 3. Submit. 200 = accepted, 202 = accepted, key check pending.
+  // 2. Submit. 200 = accepted, 202 = accepted, key check pending.
   const res = await fetchImpl(ENDPOINT, {
     method: "POST",
     headers: { "Content-Type": "application/json; charset=utf-8" },

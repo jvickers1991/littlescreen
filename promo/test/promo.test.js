@@ -2,6 +2,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { FIXED_SCORES } from "../../src/fixed-scores.js";
 import { buildDigest, isoWeek, rotate } from "../src/digest.js";
+import { slimScores } from "../src/slim.js";
+import { SCORES } from "../src/scores.generated.js";
 import { parseSitemap, changedUrls, runIndexNow } from "../src/indexnow.js";
 
 const SITE = "https://littlescreen.app";
@@ -78,15 +80,28 @@ test("IndexNow: submits all first, then only changes", async () => {
   assert.equal(r.submitted, 1);
 });
 
-test("IndexNow: does nothing until the key file is live, and retries after a failed submit", async () => {
+test("IndexNow: a failed submit is retried next run", async () => {
   const env = { SITE, INDEXNOW_KEY: KEY, PROMO: kv() };
   let n = 0;
   const fake = async () => { n++; return new Response("bad", { status: n === 1 ? 429 : 202 }); };
-  let r = await runIndexNow(env, site(false), fake);
-  assert.match(r.error, /key file not live/);
-  assert.equal(n, 0);
-  r = await runIndexNow(env, site(), fake);
+  let r = await runIndexNow(env, site(), fake);
   assert.match(r.error, /429/);
   r = await runIndexNow(env, site(), fake);
   assert.equal(r.submitted, 2);
+});
+
+test("Worker serves the IndexNow key file and hides everything else", async () => {
+  const { default: worker } = await import("../src/index.js");
+  const env = { SITE, INDEXNOW_KEY: KEY, PROMO: kv() };
+  const ok = await worker.fetch(new Request(`${SITE}/${KEY}.txt`), env);
+  assert.equal(ok.status, 200);
+  assert.equal(await ok.text(), KEY);
+  assert.equal((await worker.fetch(new Request(`${SITE}/preview`), env)).status, 404);
+});
+
+test("scores.generated.js is up to date with src/fixed-scores.js (run npm run build:scores)", () => {
+  assert.deepEqual(SCORES, slimScores(FIXED_SCORES));
+  const a = buildDigest({ fixedScores: FIXED_SCORES, now: new Date("2026-12-21T07:00:00Z"), site: SITE });
+  const b = buildDigest({ fixedScores: SCORES, now: new Date("2026-12-21T07:00:00Z"), site: SITE });
+  assert.equal(a.text, b.text);
 });

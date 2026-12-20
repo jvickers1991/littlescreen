@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "node --test test/*.test.js",
-    "preview": "node scripts/preview.js"
+    "preview": "node scripts/preview.js",
+    "build:scores": "node scripts/build-scores.js"
   }
 }

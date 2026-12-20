@@ -4,6 +4,7 @@
 //   Mondays 07:00 UTC  weekly digest email of picks + drafts for James to post
 //                      by hand (this Worker never posts anything publicly)
 //   Daily 09:00 UTC    IndexNow ping for new or changed sitemap URLs
+//   Route              littlescreen.app/<INDEXNOW_KEY>.txt serves the IndexNow key
 //
 // Optional admin endpoints (only if workers_dev or a route is enabled, and the
 // ADMIN_KEY secret is set), with "Authorization: Bearer <ADMIN_KEY>":
@@ -12,7 +13,8 @@
 //   POST /run?job=indexnow run the IndexNow check now
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { FIXED_SCORES } from "../../src/fixed-scores.js";
+// Slim copy of ../../src/fixed-scores.js (npm run build:scores).
+import { SCORES } from "./scores.generated.js";
 import { buildDigest } from "./digest.js";
 import { runIndexNow, LAST_KEY } from "./indexnow.js";
 
@@ -38,7 +40,7 @@ export async function makeDigest(env, now = new Date()) {
   let indexnow = null;
   try { indexnow = JSON.parse((await env.PROMO.get(LAST_KEY)) || "null"); } catch {}
   const cinema = await getCinema(env);
-  return buildDigest({ fixedScores: FIXED_SCORES, cinema, now, site: env.SITE, indexnow });
+  return buildDigest({ fixedScores: SCORES, cinema, now, site: env.SITE, indexnow });
 }
 
 export async function sendDigest(env, now = new Date()) {
@@ -74,8 +76,12 @@ export default {
   },
 
   async fetch(request, env) {
-    if (!authorised(request, env)) return new Response("Not found", { status: 404 });
     const url = new URL(request.url);
+    // IndexNow key file, served on the route littlescreen.app/<key>.txt.
+    if (env.INDEXNOW_KEY && url.pathname === `/${env.INDEXNOW_KEY}.txt`) {
+      return new Response(env.INDEXNOW_KEY, { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "public, max-age=86400" } });
+    }
+    if (!authorised(request, env)) return new Response("Not found", { status: 404 });
     if (request.method === "GET" && url.pathname === "/preview") {
       const d = await makeDigest(env);
       return new Response(url.searchParams.get("format") === "text" ? d.text : d.html, {
