@@ -1669,8 +1669,9 @@ ${CHAT_STIM_GUIDE}`;
 <meta property="og:type"        content="website">
 <meta property="og:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta property="og:description" content="${metaDesc.replace(/"/g, "&quot;")}">
-<meta property="og:url"         content="${SEO_SITE_URL}/film/${film.slug}">
-${film.poster_url ? `<meta property="og:image" content="${film.poster_url}">` : ""}
+<meta property="og:url"         content="${SEO_SITE_URL}/film/${slug}">
+<meta property="og:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
+<meta name="twitter:image"       content="${film.poster_url ? film.poster_url.replace("/w342/", "/w780/") : SEO_OG_IMAGE}">
 <meta name="twitter:card"        content="summary_large_image">
 <meta name="twitter:title"       content="${metaTitle.replace(/"/g, "&quot;")}">
 <meta name="twitter:description" content="${metaDesc.replace(/"/g, "&quot;")}">
