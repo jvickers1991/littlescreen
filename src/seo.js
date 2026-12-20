@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SEO pages: pre-rendered list pages, extra film-page markup and the sitemap.
 //
-// Scores come from FIXED_SCORES (hand-checked, src/fixed-scores.js) first and
+// Scores come from FIXED_SCORES (checked, src/fixed-scores.js) first and
 // fall back to the AI scores cached in FILM_CACHE under film-page:<slug>.
 // A film with neither is left off the list pages until its page is generated.
 // ─────────────────────────────────────────────────────────────────────────────
@@ -12,7 +12,7 @@ var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
 
 // Popular films UK parents of under-6s search for. Slugs match /film/<slug>
-// (title lowercased, non-alphanumerics to "-"). Hand-checked films in
+// (title lowercased, non-alphanumerics to "-"). Checked films in
 // FIXED_SCORES are added automatically, so this only needs the extras.
 var SEO_FILM_SLUGS = [
   "paddington", "paddington-2", "paddington-in-peru", "the-gruffalo",
@@ -59,7 +59,7 @@ function asList(v) {
   return [];
 }
 
-// Youngest age we'd suggest. A hand-checked min_age wins; otherwise it is
+// Youngest age we'd suggest. A checked min_age wins; otherwise it is
 // derived from the scores (safety sets the base, high stimulation raises it).
 export function suggestedMinAge(f) {
   if (typeof f.min_age === "number" && f.min_age >= 0) return f.min_age;
@@ -256,7 +256,7 @@ function otherLists(currentPath) {
   return `<h2>More film lists</h2><ul class="more">${links.join("")}</ul>`;
 }
 
-var SCORE_NOTE = `<div class="note"><strong>How to read the scores.</strong> Safety (1–5): 5 means no concerns for a 2–4 year old, 1 means significant concerns. Stimulation (1–5) is about pace, noise and visual intensity rather than content: 1 is very calm, 5 is very intense. Films marked ✓ Checked have been reviewed by hand; the rest are AI-assisted ratings. <a href="/how-we-score">How we score</a> · <a href="/stimulation">Why stimulation matters</a></div>`;
+var SCORE_NOTE = `<div class="note"><strong>How to read the scores.</strong> Safety (1–5): 5 means no concerns for a 2–4 year old, 1 means significant concerns. Stimulation (1–5) is about pace, noise and visual intensity rather than content: 1 is very calm, 5 is very intense. Films marked ✓ Checked have fixed scores set against our rubric and the BBFC’s advice; the rest are AI estimates on the same scale. <a href="/how-we-score">How we score</a> · <a href="/stimulation">Why stimulation matters</a></div>`;
 
 export async function handleListPage(request, env, ctx, path, warm) {
   const cfg = LIST_PAGES[path];
