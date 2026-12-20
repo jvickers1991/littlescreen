@@ -5,7 +5,7 @@
 // Hand-checked scores live in src/fixed-scores.js and override the AI.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
+import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
@@ -2021,6 +2021,26 @@ function addGuideLinks(pathname, response, env = {}) {
 }
 __name(addGuideLinks, "addGuideLinks");
 
+// /stimulation: the example films and both lists are filled from the checked
+// scores (src/fixed-scores.js), the same record each film page uses, so the
+// guide can never disagree with a film's own page.
+function fillStimulationPage(response) {
+  const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const films = Object.entries(FIXED_SCORES).map(([slug, f]) => ({ slug, ...f }));
+  const byStim = (test) => films.filter((f) => test(f.stimulation_score));
+  const examples = { "1": byStim((n) => n === 1), "2": byStim((n) => n === 2), "3": byStim((n) => n === 3), "4-5": byStim((n) => n >= 4) };
+  const item = (f) => `<li><a href="/film/${esc(f.slug)}"><span class="score-dot ${f.stimulation_score <= 2 ? "low" : f.stimulation_score >= 4 ? "high" : "med"}">${f.stimulation_score}</span><span class="film-name">${esc(f.title)}</span><span class="film-note">${esc(f.stim_reason || "")}</span></a></li>`;
+  return new HTMLRewriter()
+    .on("[data-examples]", { element(el) {
+      const list = examples[el.getAttribute("data-examples")] || [];
+      el.setInnerContent(list.slice(0, 4).map((f) => esc(f.title) + (el.getAttribute("data-examples") === "4-5" ? ` (${f.stimulation_score})` : "")).join(", "), { html: true });
+    } })
+    .on('ul[data-list="low"]',  { element(el) { el.setInnerContent(byStim((n) => n <= 2).slice(0, 12).map(item).join(""), { html: true }); } })
+    .on('ul[data-list="high"]', { element(el) { el.setInnerContent(byStim((n) => n >= 4).sort((a, b) => b.stimulation_score - a.stimulation_score).slice(0, 8).map(item).join(""), { html: true }); } })
+    .transform(response);
+}
+__name(fillStimulationPage, "fillStimulationPage");
+
 // Generates (and caches) film pages that the SEO lists need but nobody has visited yet.
 function warmFilmPages(request, env) {
   return async (slugs) => {
@@ -2222,6 +2242,7 @@ var worker_default = {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
       if (!handler) response = addGuideLinks(url.pathname, response, env);
+      if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);
     }
     return applySecurityHeaders(response);
   },
