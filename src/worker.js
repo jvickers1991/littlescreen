@@ -28,7 +28,7 @@ var ALLOWED_TMDB_SIZES = new Set(["w92","w154","w185","w300","w342","w500","w780
 
 var CACHE_TTL_MS     = 7 * 24 * 60 * 60 * 1_000;
 var CINEMA_CACHE_TTL = 60 * 60;
-var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v2"; // v2: family genres only, synopsis-based scores
+var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v3"; // v2: family genres only, synopsis-based scores
 
 var PROVIDER_NAME_MAP = {
   "Disney Plus":          "Disney+",
@@ -797,6 +797,8 @@ async function handleCinema(req, env) {
     const movies = pages.flatMap((d) => d.results || [])
       .filter((m) => !seen.has(m.id) && seen.add(m.id))
       .filter((m) => (m.genre_ids || []).some((g) => FAMILY_GENRES.has(g)))
+      // New releases only: re-released classics (It's a Wonderful Life) are out.
+      .filter((m) => parseInt(String(m.release_date || "0").slice(0, 4)) >= new Date().getUTCFullYear() - 1)
       .slice(0, 24);
 
     const enriched = (
@@ -815,6 +817,10 @@ async function handleCinema(req, env) {
             .map((d) => String(d.certification).trim().toUpperCase())
             .find((v) => v) || "";
           if (!ALLOWED_CERTS.includes(cert)) return null;
+          // Animation alone isn't a children's film (Ray Gunn is an animated PG noir):
+          // it must be filed as Family, or be animated and rated U.
+          const ids = m.genre_ids || [];
+          if (!ids.includes(10751) && !(ids.includes(16) && cert === "U")) return null;
           const year     = m.release_date ? parseInt(m.release_date.split("-")[0]) : 0;
           const genres   = (detail.genres || []).map((g) => g.name);
           const overview = detail.overview || m.overview || "";
