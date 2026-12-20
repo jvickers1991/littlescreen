@@ -620,7 +620,7 @@ export function getFixedScore(slugOrTitle, year) {
 // The fields a checked score overrides. Title, year, poster and streaming stay
 // as TMDB gives them; summary is kept from the AI only when we have none.
 const OVERRIDE_FIELDS = [
-  "toddler_safe_score", "stimulation_score", "verdict", "positive_tags",
+  "title", "toddler_safe_score", "stimulation_score", "verdict", "positive_tags",
   "warning_tags", "parent_note", "summary", "bbfc", "bbfc_advice",
   "safe_reason", "stim_reason", "scary_moments", "min_age", "reviewed",
 ];
