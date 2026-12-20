@@ -46,7 +46,7 @@ var CURATED_TITLES = {
   "shrek": "Shrek", "migration": "Migration", "the-polar-express": "The Polar Express",
   "the-grinch": "The Grinch", "spirited-away": "Spirited Away", "mary-poppins": "Mary Poppins",
 };
-function displayTitle(slug) {
+export function displayTitle(slug) {
   return FIXED_SCORES?.[slug]?.title || CURATED_TITLES[slug] || slug.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
 }
 

@@ -11,7 +11,7 @@ import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
-import { loadSeoFilms } from "./seo.js";
+import { loadSeoFilms, displayTitle } from "./seo.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
@@ -1714,8 +1714,14 @@ async function handleFilmPage(request, env, slug) {
     let tmdbMatch = null;
     if (env.TMDB_API_KEY) {
       try {
+        // Try the checked title (with and without its year), then its aliases,
+        // so UK titles like Zootropolis still find TMDB's entry.
         const fx = getFixedScore(slug);
-        tmdbMatch = await searchTMDBMovie(env, fx?.title || slugToTitle(slug), fx?.year);
+        const names = [...new Set([fx?.title || displayTitle(slug), ...(fx?.aliases || []).map(slugToTitle)])];
+        for (const name of names) {
+          tmdbMatch = (fx?.year && await searchTMDBMovie(env, name, fx.year)) || await searchTMDBMovie(env, name);
+          if (tmdbMatch) break;
+        }
       } catch {}
     }
     if (!tmdbMatch) {
