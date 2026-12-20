@@ -12,14 +12,15 @@
 // year is within one year of this one (so The Lion King 2019 is not matched).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { verdictFor } from "./film-rules.js";
+
 export const FIXED_SCORES_REVIEWED = "2026-12-20";
 
 // Shared defaults: every entry gets reviewed date and a derived verdict.
+// The verdict comes from the Safety score alone, with the fixed thresholds in
+// src/film-rules.js, so a checked film can't show a label its score contradicts.
 function entry(e) {
-  const verdict =
-    e.toddler_safe_score <= 2 ? "caution" :
-    e.toddler_safe_score === 3 ? "good" :
-    e.stimulation_score >= 5 ? "good" : "great";
+  const verdict = verdictFor(e.toddler_safe_score);
   return { verdict, reviewed: FIXED_SCORES_REVIEWED, ...e };
 }
 

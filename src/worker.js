@@ -6,6 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
+import { normaliseFilm, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
@@ -24,7 +25,7 @@ var ALLOWED_TMDB_SIZES = new Set(["w92","w154","w185","w300","w342","w500","w780
 
 var CACHE_TTL_MS     = 7 * 24 * 60 * 60 * 1_000;
 var CINEMA_CACHE_TTL = 60 * 60;
-var CINEMA_CACHE_KEY = "cinema:gb:now_playing";
+var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v2"; // v2: family genres only, synopsis-based scores
 
 var PROVIDER_NAME_MAP = {
   "Disney Plus":          "Disney+",
@@ -263,8 +264,14 @@ async function generateGemini(env, prompt, opts = {}) {
     const res  = await fetch(url, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(opts.json ? { generationConfig: { responseMimeType: "application/json" } } : {}) }),
+      body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(opts.json || opts.schema ? { generationConfig: { responseMimeType: "application/json", ...(opts.schema ? { responseJsonSchema: opts.schema } : {}) } } : {}) }),
     });
+    if (!res.ok && res.status === 400 && opts.schema) {
+      // Model or API version doesn't accept the schema: fall back to plain JSON
+      // mode. normaliseFilm() still enforces the same rules on our side.
+      console.warn("[gemini] schema rejected, retrying without it");
+      return generateGemini(env, prompt, { json: true });
+    }
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       console.error("[gemini] HTTP", res.status, body.slice(0, 600));
@@ -331,8 +338,8 @@ __name(enrichWithTMDB, "enrichWithTMDB");
 // built here on the server, so this endpoint can't be used as a general
 // AI proxy on our Gemini key.
 
-var CHAT_POSITIVE_TAGS = ["happy_ending","friendship","educational","funny","moral_lesson","gentle_pace","music_songs","animals","adventure","nature","magic","short"];
-var CHAT_WARNING_TAGS  = ["death_of_parent","death_of_pet","scary_villain","loud_intense","sad_ending","separation_anxiety","nightmares","animal_peril","conflict","loud_music"];
+var CHAT_POSITIVE_TAGS = Object.keys(POSITIVE_TAGS);
+var CHAT_WARNING_TAGS  = Object.keys(WARNING_TAGS);
 var CHAT_AGE_PROMPTS = {
   "0-2": "Target age: 0-2 years (babies/very young toddlers). Choose extremely simple, slow-paced films with minimal plot, repetitive elements, very gentle stimulation. Prioritise stimulation_score of 1-2.",
   "2-4": "Target age: 2-4 years (toddlers). Simple relatable stories, short runtime preferred, gentle pace. Avoid complex plots.",
@@ -348,7 +355,10 @@ var CHAT_STIM_GUIDE = `STIMULATION SCORE GUIDE (pace, noise and visual intensity
 3 = Moderate: some loud set pieces balanced by quiet scenes (e.g. Frozen, Toy Story, Monsters, Inc., Coco)
 4 = High energy: frequent action, fast cuts, loud music (e.g. PAW Patrol: The Movie, Encanto, Sing, Minions, Cars, Moana)
 5 = Very intense: near-constant action or music, very fast cuts, saturated colour (e.g. Trolls, Trolls World Tour, The Super Mario Bros. Movie)`;
-var CHAT_FILM_SHAPE = '{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary. If stimulation_score is 4-5 add a disclaimer sentence warning parents the film has high visual/audio stimulation (bright colours, fast scene changes, loud music). If stimulation_score is 1-2 add a positive note that the film has a calm, gentle pace ideal for sensitive or younger toddlers.>","streaming_platforms":["<UK platform>"],"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}';
+// No "verdict" here on purpose: the verdict, its label and any age warning are
+// derived from toddler_safe_score in normaliseFilm() (src/film-rules.js).
+var CHAT_FILM_SHAPE = '{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<at most 2 plain sentences on what happens>","streaming_platforms":["<UK platform>"],"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}';
+var CHAT_RULES = SAFETY_RUBRIC + "\n" + WRITING_RULES + "\nOnly use tags from the valid lists; leave a list empty rather than invent a tag.";
 
 function cleanTitle(value) {
   return String(value || "").replace(/[\u0000-\u001f"`\\]/g, " ").replace(/\s+/g, " ").trim().slice(0, 100);
@@ -381,9 +391,10 @@ IMPORTANT: If this film does not exist or you are not confident it is a real fil
 Otherwise, return ONLY valid JSON in this shape (placeholders in angle brackets; score THIS film on its own merits, the placeholders are not defaults):
 ${CHAT_FILM_SHAPE}
 ${CHAT_TAG_LISTS}
-toddler_safe_score 1-5. verdict: "great"(4-5),"good"(3),"caution"(1-2). emoji: one relevant emoji. Be honest but not alarmist. streaming_platforms: current UK streaming platforms only, empty array if unsure.
+${CHAT_RULES}
+emoji: one relevant emoji. Be honest but not alarmist. streaming_platforms: current UK streaming platforms only, empty array if unsure.
 ${CHAT_STIM_GUIDE}`;
-    return { prompt, cacheKey: chatCacheKey(title), queryTitle: title };
+    return { prompt, cacheKey: chatCacheKey(title), queryTitle: title, schema: filmJsonSchema() };
   }
 
   if (type === "discover") {
@@ -415,10 +426,11 @@ Return ONLY valid JSON — an array of between 1 and ${maxFilms} objects, each i
 
 ${CHAT_TAG_LISTS}
 
-Rules: toddler_safe_score 1-5. verdict: "great"(4-5),"good"(3),"caution"(1-2). If avoidList contains tags, none of those warning_tags should appear. Be honest. streaming_platforms: current UK streaming platforms only, empty array if unsure.
+${CHAT_RULES}
+If avoidList contains tags, none of those warning_tags should appear. Be honest. streaming_platforms: current UK streaming platforms only, empty array if unsure.
 
 ${CHAT_STIM_GUIDE}`;
-    return { prompt };
+    return { prompt, schema: { type: "array", items: filmJsonSchema({ withWhy: true }) } };
   }
 
   if (type === "similar") {
@@ -437,10 +449,13 @@ Choose films with a similar tone, style or theme. Do not include "${title}" itse
     const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 The parent just searched for "${title}" which has high visual/audio stimulation. Recommend ONE alternative film that covers similar themes but has a much calmer, gentler pace (stimulation_score of 1 or 2). Do not suggest "${title}" itself.
 Return ONLY valid JSON in this shape (placeholders in angle brackets):
-{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<2-3 sentence parent-friendly plot summary mentioning it is a calmer alternative>","streaming_platforms":[],"toddler_safe_score":<1-5>,"stimulation_score":<1 or 2>,"verdict":"<great|good|caution>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}
+{"title":"<film title>","year":<year>,"runtime_mins":<minutes>,"emoji":"<one emoji>","summary":"<at most 2 plain sentences on what happens>","streaming_platforms":[],"toddler_safe_score":<1-5>,"stimulation_score":<1 or 2>,"positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence for parents of toddlers>"}
 ${CHAT_TAG_LISTS}
+${CHAT_RULES}
 stimulation_score MUST be 1 or 2. 1=Very calm (e.g. My Neighbour Totoro, The Gruffalo, Winnie the Pooh). 2=Gentle pace (e.g. Paddington 2, Finding Nemo, Shaun the Sheep Movie). streaming_platforms: current UK streaming platforms only.`;
-    return { prompt };
+    const schema = filmJsonSchema();
+    schema.properties.stimulation_score = { type: "integer", minimum: 1, maximum: 2 };
+    return { prompt, schema };
   }
 
   if (type === "analyse") {
@@ -449,11 +464,11 @@ stimulation_score MUST be 1 or 2. 1=Very calm (e.g. My Neighbour Totoro, The Gru
     const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
 Analyse the film: "${title}"
 Return ONLY valid JSON in this shape (placeholders in angle brackets; score THIS film on its own merits, the placeholders are not defaults):
-{"title":"${title}","toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>"}
+{"title":"${title}","toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>"}
 ${CHAT_TAG_LISTS}
-toddler_safe_score: 5 = no concerns for a 2-4 year old, 1 = significant concerns. Be honest.
+${CHAT_RULES}
 ${CHAT_STIM_GUIDE}`;
-    return { prompt, queryTitle: title };
+    return { prompt, queryTitle: title, schema: filmJsonSchema({ withMeta: false }) };
   }
 
   return { error: "Unknown request type" };
@@ -462,8 +477,11 @@ __name(buildChatRequest, "buildChatRequest");
 
 // Lay hand-checked scores (src/fixed-scores.js) over AI results, for one film
 // or a list. Applied on the way out, so cached AI results are corrected too.
+// normaliseFilm() then derives the verdict, label and age warning from the
+// final Safety score and drops any tag that isn't on the fixed lists.
 function withCheckedScores(result) {
-  return Array.isArray(result) ? result.map((f) => applyFixedScore(f)) : applyFixedScore(result);
+  const one = (f) => normaliseFilm(applyFixedScore(normaliseFilm(f)));
+  return Array.isArray(result) ? result.map(one) : one(result);
 }
 __name(withCheckedScores, "withCheckedScores");
 
@@ -474,7 +492,7 @@ async function handleChat(req, env) {
     const body = await req.json().catch(() => null);
     const built = buildChatRequest(body);
     if (built.error) return jsonResponse({ error: built.error }, req, { status: 400 });
-    const { prompt, cacheKey, queryTitle } = built;
+    const { prompt, cacheKey, queryTitle, schema } = built;
     if (cacheKey) {
       const cached = await getCached(env, cacheKey);
       if (cached) return jsonResponse({ text: JSON.stringify(withCheckedScores(cached)), cached: true }, req);
@@ -483,7 +501,11 @@ async function handleChat(req, env) {
     const promptWithValidation = validatedMatch
       ? `${prompt}\n\nTMDB VALIDATION: The film definitely exists. Use these canonical details when answering: title="${validatedMatch.title}", year=${validatedMatch.release_date?.slice(0, 4) || "unknown"}. Do not return not_found for this query.`
       : prompt;
-    let text = await generateGemini(env, promptWithValidation, { json: true });
+    // A search for an unconfirmed title must be able to answer "not_found", which
+    // the film schema can't express, so the schema is used only once TMDB has
+    // confirmed the film exists (or for request types with no title lookup).
+    const useSchema = schema && (body?.type !== "search" || !!validatedMatch);
+    let text = await generateGemini(env, promptWithValidation, useSchema ? { schema } : { json: true });
     if (!text || typeof text === "object") {
       let errMsg = (text && text.error) ? text.error : "No text response from model";
       if (errMsg.includes("429")) errMsg = "We've hit our daily AI limit — please try again after 8am UK time tomorrow. Sorry for the inconvenience!";
@@ -497,7 +519,7 @@ async function handleChat(req, env) {
       let parsed = JSON.parse(cleaned);
       if (validatedMatch && parsed?.error === "not_found") {
         const retryPrompt = `${promptWithValidation}\n\nRetry instruction: the film is confirmed to exist. Return the film analysis JSON now.`;
-        text   = await generateGemini(env, retryPrompt, { json: true });
+        text   = await generateGemini(env, retryPrompt, schema ? { schema } : { json: true });
         parsed = JSON.parse(String(text).replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
       }
       if (Array.isArray(parsed) && parsed.every((x) => x && typeof x === "object")) {
@@ -554,14 +576,31 @@ async function setGeminiQuotaExhausted(env) {
   try { await env.FILM_CACHE.put("quota:gemini_exhausted", "1", { expirationTtl: ttl }); } catch {}
 }
 
-async function aiScoreFilm(env, title, year) {
+// New releases: the model may not know the film (or may confuse it with
+// another), so it only sees what we give it: the TMDB overview and, where
+// TMDB has one, the BBFC rating. Too little text → no score at all.
+var CINEMA_MIN_OVERVIEW_CHARS = 120;
+
+async function aiScoreFilm(env, title, year, source = {}) {
   if (await isGeminiQuotaExhausted(env)) return {};
-  const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
-Analyse the film: "${title}" (${year})
-Return ONLY valid JSON, no markdown:
-{"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). ${CHAT_STIM_GUIDE}
-Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
+  const overview = String(source.overview || "").trim();
+  if (overview.length < CINEMA_MIN_OVERVIEW_CHARS) return { not_enough_info: true };
+  const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
+You are given source material about a new cinema release. Analyse ONLY the source material below. Do not use anything you think you know about this film or any other film with a similar title, and do not invent scenes, characters or details that are not in the source.
+If the source material is not enough to judge how scary or how busy the film is, return {"not_enough_info": true} and nothing else.
+
+SOURCE MATERIAL
+Title: ${cleanTitle(title)} (${year || "year unknown"})
+BBFC rating: ${source.certification || "unknown"}
+Genres: ${(source.genres || []).join(", ") || "unknown"}
+Overview: ${overview.replace(/[\u0000-\u001f]/g, " ").slice(0, 1200)}
+END OF SOURCE MATERIAL
+
+Otherwise return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences, using only facts in the overview>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence; say it is based on the published synopsis>","emoji":"<one emoji>"}
+${CHAT_TAG_LISTS}
+${SAFETY_RUBRIC}
+${WRITING_RULES}
+${CHAT_STIM_GUIDE}`;
   const result = await generateGemini(env, prompt, { json: true });
   if (!result) return {};
   if (typeof result === "object" && result.error) {
@@ -572,7 +611,12 @@ Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
     return {};
   }
   try {
-    return JSON.parse(result.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+    const parsed = JSON.parse(result.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
+    if (parsed?.not_enough_info) return { not_enough_info: true };
+    const film = normaliseFilm(parsed);
+    // Both scores must be valid, or we show "Not enough info yet" instead.
+    if (!film.toddler_safe_score || !film.stimulation_score) return { not_enough_info: true };
+    return { ...film, score_basis: "synopsis" };
   } catch {
     return {};
   }
@@ -598,10 +642,19 @@ async function handleCinema(req, env) {
   }
 
   try {
-    const res = await fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=en-GB&region=GB&page=1`);
-    if (!res.ok) throw new Error("TMDB error");
-    const data   = await res.json();
-    const movies = (data.results || []).slice(0, 24);
+    // Two pages of UK now-playing, kept only if TMDB files them as Family or
+    // Animation. A U/PG certificate alone lets in re-released adult classics
+    // (It's a Wonderful Life is a U).
+    const FAMILY_GENRES = new Set([10751, 16]);
+    const pages = await Promise.all([1, 2].map((pg) =>
+      fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=en-GB&region=GB&page=${pg}`).then((r) => (r.ok ? r.json() : { results: [] }))
+    ));
+    if (!pages.some((d) => d.results?.length)) throw new Error("TMDB error");
+    const seen   = new Set();
+    const movies = pages.flatMap((d) => d.results || [])
+      .filter((m) => !seen.has(m.id) && seen.add(m.id))
+      .filter((m) => (m.genre_ids || []).some((g) => FAMILY_GENRES.has(g)))
+      .slice(0, 24);
 
     const enriched = (
       await Promise.all(
@@ -620,7 +673,9 @@ async function handleCinema(req, env) {
             .find((v) => v) || "";
           if (!ALLOWED_CERTS.includes(cert)) return null;
           const year     = m.release_date ? parseInt(m.release_date.split("-")[0]) : 0;
-          const aiScores = await aiScoreFilm(env, m.title, year);
+          const genres   = (detail.genres || []).map((g) => g.name);
+          const overview = detail.overview || m.overview || "";
+          const aiScores = await aiScoreFilm(env, m.title, year, { overview, certification: cert, genres });
           return {
             tmdb_id:       m.id,
             title:         m.title,
@@ -628,6 +683,7 @@ async function handleCinema(req, env) {
             runtime_mins:  detail.runtime || null,
             poster_url:    m.poster_path ? `${TMDB_IMG_W500}${m.poster_path}` : null,
             certification: cert,
+            overview:      overview.slice(0, 400),
             quota_limited: _geminiQuotaExhausted && Object.keys(aiScores).length === 0,
             ...aiScores,
           };
@@ -1526,25 +1582,18 @@ async function handleFilmPage(request, env, slug) {
     const checked = getFixedScore(tmdbMatch.title, tmdbMatch.release_date?.slice(0, 4)) || getFixedScore(slug, tmdbMatch.release_date?.slice(0, 4));
     if (GEMINI_KEY && tmdbMatch && !checked) {
       const year = tmdbMatch.release_date?.slice(0,4) || "";
-      const prompt = `You are an expert children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
-Analyse the film: "${tmdbMatch.title}" (${year})
-Return ONLY valid JSON, no markdown:
-{"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"verdict":"<great|good|caution|avoid>","summary":"<2-3 sentence parent-friendly summary>","positive_tags":["<short tag>"],"warning_tags":["<short tag>"],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
-Score THIS film on its own merits; the placeholders above are not defaults. toddler_safe_score: 5 = no concerns for a 2-4 year old, 3 = some scary or sad moments, 1 = significant concerns (sustained peril, frightening villains, violence). ${CHAT_STIM_GUIDE}
-Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
-      try {
-        const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent?key=${GEMINI_KEY}`;
-        const res = await fetch(url, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseMimeType: "application/json" } }),
-        });
-        if (res.ok) {
-          const gd   = await res.json();
-          const text = (gd?.candidates?.[0]?.content?.parts || []).map(p => p?.text || "").join("");
-          aiScores   = JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim());
-        }
-      } catch {}
+      const prompt = `You are a children's film guide for parents of toddlers and pre-schoolers (ages 0-5).
+Analyse the film: "${cleanTitle(tmdbMatch.title)}" (${year})
+TMDB synopsis, for identification: ${String(detail.overview || tmdbMatch.overview || "").replace(/[\u0000-\u001f]/g, " ").slice(0, 800)}
+Return ONLY JSON: {"toddler_safe_score":<1-5>,"stimulation_score":<1-5>,"summary":"<at most 2 plain sentences>","positive_tags":[],"warning_tags":[],"parent_note":"<one honest sentence>","emoji":"<one emoji>"}
+Score THIS film on its own merits; the placeholders are not defaults.
+${CHAT_TAG_LISTS}
+${CHAT_RULES}
+${CHAT_STIM_GUIDE}`;
+      const text = await generateGemini(env, prompt, { schema: filmJsonSchema({ withMeta: false }) });
+      if (typeof text === "string") {
+        try { aiScores = normaliseFilm(JSON.parse(text.replace(/\u0060\u0060\u0060json[\n]?|\u0060\u0060\u0060/g, "").trim())); } catch {}
+      }
     }
 
     film = {
@@ -1569,8 +1618,10 @@ Use the full 1-5 range. verdict: great|good|caution|avoid. Be honest.`;
     } catch {}
   }
 
-  // 2a. Hand-checked scores override the AI's, whether fresh or cached
-  film = applyFixedScore(film, slug);
+  // 2a. Hand-checked scores override the AI's, whether fresh or cached; then the
+  // verdict, label, age warning and tags are derived again (older cache entries
+  // still carry model-written verdicts and free-text tags).
+  film = normaliseFilm(applyFixedScore(film, slug));
 
   // 2b. No scores (AI failure or a bad cached entry): never show 0/5 to parents
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
@@ -1642,6 +1693,7 @@ ${FILM_GA_SNIPPET}
   .hero-info{display:flex;flex-direction:column;gap:12px;padding-top:4px;}
   .film-title{font-family:'DM Serif Display',serif;font-size:36px;color:#e2e8f0;line-height:1.1;letter-spacing:-0.5px;}
   .film-meta{font-size:14px;color:#64748b;display:flex;gap:12px;flex-wrap:wrap;}
+  .age-warning{display:inline-block;margin-left:6px;font-size:13px;font-weight:600;color:#e07a5f;}
   .verdict-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:100px;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;background:${vColor}22;color:${vColor};border:1px solid ${vColor}44;}
   .streaming{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px;}
   .stream-pill{background:#1d2535;border:1px solid #2a3348;border-radius:8px;padding:5px 12px;font-size:13px;color:#94a3b8;}
@@ -1706,7 +1758,7 @@ ${FILM_THEME_HEAD}
         ${film.year ? `<span>${film.year}</span>` : ""}
         ${film.runtime_mins ? `<span>${film.runtime_mins} mins</span>` : ""}
       </div>
-      ${verdict ? `<div><span class="verdict-badge">${film.emoji || ""} ${verdict.charAt(0).toUpperCase() + verdict.slice(1)} for toddlers</span></div>` : ""}
+      ${film.verdict_label ? `<div><span class="verdict-badge">${film.verdict_label}</span>${film.age_warning ? ` <span class="age-warning">${film.age_warning}</span>` : ""}</div>` : ""}
       ${film.streaming_platforms?.length ? `
       <div>
         <div class="streaming">
@@ -1735,8 +1787,8 @@ ${FILM_THEME_HEAD}
   <div class="section">
     <div class="section-title">Content Guide</div>
     <div class="tags">
-      ${positiveTags.map(t => `<span class="tag tag-pos">✓ ${t}</span>`).join("")}
-      ${warningTags.map(t => `<span class="tag tag-warn">⚠ ${t}</span>`).join("")}
+      ${positiveTags.map(t => `<span class="tag tag-pos">${POSITIVE_TAGS[t]}</span>`).join("")}
+      ${warningTags.map(t => `<span class="tag tag-warn">${WARNING_TAGS[t]}</span>`).join("")}
     </div>
   </div>` : ""}
 

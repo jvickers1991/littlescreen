@@ -97,6 +97,12 @@
   footer{text-align:center;padding:2rem;color:var(--text-muted);font-size:0.78rem;border-top:1px solid var(--card-border);}
   footer a{color:var(--amber);text-decoration:none;}
   @media(max-width:600px){.main{padding:2rem 1rem 4rem;} header{padding:0 1rem;}}
+  .verdict { display:inline-block; font-size:0.72rem; font-weight:600; padding:0.2rem 0.6rem; border-radius:12px; margin:0.25rem 0 0.5rem; }
+  .verdict-great { background:rgba(129,178,154,0.2); color:var(--mint); }
+  .verdict-good { background:rgba(232,168,56,0.2); color:var(--amber); }
+  .verdict-caution { background:rgba(224,122,95,0.2); color:var(--coral); }
+  .basis { font-size:0.72rem; color:var(--text-muted); margin-top:0.5rem; }
+  .no-info { font-size:0.82rem; color:var(--text-muted); line-height:1.5; margin-top:0.5rem; }
 </style>
 
 
@@ -137,7 +143,7 @@ async function loadCinema(){
     if(!res.ok) throw new Error('Failed to load cinema listings');
     const films=await res.json();
     if(!films.length){
-      grid.innerHTML='<div class="state-card"><h3>No U or PG films showing right now</h3><p>New family releases usually arrive on Fridays. In the meantime, you can check any film at home.</p><a class="state-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/">Search a film</a></div>';
+      grid.innerHTML='<div class="state-card"><h3>No U or PG family films showing right now</h3><p>New family releases usually arrive on Fridays. In the meantime, you can check any film at home.</p><a class="state-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/">Search a film</a></div>';
       return;
     }
     grid.removeAttribute('aria-busy');
@@ -148,73 +154,48 @@ async function loadCinema(){
   }
 }
 
-function stimWord(n){return n<=2?'Calm & gentle':n===3?'Moderate pace':n===4?'High energy':'Very intense';}
+function stimWord(n){return n<=2?'Calm and gentle':n===3?'Moderate pace':n===4?'High energy':'Very intense';}
 function safeWord(n){return n>=4?'Very safe':n===3?'Generally safe':n===2?'Some concerns':'Not recommended';}
+// Verdict from the Safety score with fixed thresholds (same as src/film-rules.js).
+function verdictOf(n){return n>=4?{k:'great',t:'Suitable'}:n===3?{k:'good',t:'Watch together'}:{k:'caution',t:'Caution',age:'Not recommended for under 5s'};}
+const POS={happy_ending:'Happy ending',friendship:'Friendship',educational:'Educational',funny:'Funny',moral_lesson:'Moral lesson',gentle_pace:'Gentle pace',music_songs:'Music and songs',animals:'Animals',adventure:'Adventure',nature:'Nature',magic:'Magic and fantasy',short:'Under 60 mins'};
+const WARN={death_of_parent:'Parent death',death_of_pet:'Pet death',scary_villain:'Scary villain',loud_intense:'Loud or intense scenes',sad_ending:'Sad ending',separation_anxiety:'Separation themes',nightmares:'Nightmare potential',animal_peril:'Animal in peril',conflict:'Lots of conflict',loud_music:'Jarring music'};
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderCard(film){
-  const notSuitable=film.toddler_safe_score&&film.toddler_safe_score<=2;
+  const scored=film.toddler_safe_score&&film.stimulation_score;
+  const v=scored?verdictOf(film.toddler_safe_score):null;
+  const notSuitable=v&&v.k==='caution';
   const stimColor=film.stimulation_score<=2?'var(--mint)':film.stimulation_score>=4?'var(--coral)':'var(--amber)';
-  return `
-    <div class="film-card ${notSuitable?'not-suitable':''}">
-      ${notSuitable?'<div class="not-suitable-banner">⚠️ Not recommended for under 6s</div>':''}
-      <div class="poster-wrap">
-        ${film.poster_url?`<img loading="lazy" src="${film.poster_url}" alt="${film.title}" loading="lazy">`:`<div class="poster-placeholder">${film.emoji||'🎬'}</div>`}
-        ${film.certification?`<span class="cert-badge">${film.certification}</span>`:''}
-      </div>
-      <div class="card-body">
-        <div class="film-title">${film.title}</div>
-        <div class="film-meta">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
-        ${film.toddler_safe_score?`
+  const warn=(film.warning_tags||[]).filter(t=>WARN[t]).slice(0,3);
+  const pos=(film.positive_tags||[]).filter(t=>POS[t]).slice(0,3);
+  let body;
+  if(scored){
+    body=`<div class="verdict verdict-${v.k}">${v.t}${v.age?' · '+v.age:''}</div>
         <div class="scores">
           <div class="score-pill stim">Stimulation <span class="val" style="color:${stimColor}">${film.stimulation_score}/5 ${stimWord(film.stimulation_score)}</span></div>
           <div class="score-pill safe">Safety <span class="val">${film.toddler_safe_score}/5 ${safeWord(film.toddler_safe_score)}</span></div>
-        </div>`:''}
-        ${film.summary?`<div class="summary">${film.summary}</div>`:`<div class="summary" style="font-style:italic">Click Analyse to get an AI safety rating for this film.</div>`}
-        ${film.warning_tags&&film.warning_tags.length?`<div class="tags">${film.warning_tags.slice(0,3).map(t=>`<span class="tag warn">⚠ ${t.replace(/_/g,' ')}</span>`).join('')}</div>`:''}
-        ${film.positive_tags&&film.positive_tags.length?`<div class="tags">${film.positive_tags.slice(0,3).map(t=>`<span class="tag good">✓ ${t.replace(/_/g,' ')}</span>`).join('')}</div>`:''}
-        <button class="analyse-btn" id="btn-${film.tmdb_id||film.title.replace(/\W/g,'')}" onclick="analyseFilm(this,'${film.title.replace(/'/g,"\\'")}')">
-          ${film.toddler_safe_score?'✓ Rated':'🔍 Analyse for toddlers'}
-        </button>
+        </div>
+        ${film.summary?`<div class="summary">${esc(film.summary)}</div>`:''}
+        ${warn.length?`<div class="tags">${warn.map(t=>`<span class="tag warn">${WARN[t]}</span>`).join('')}</div>`:''}
+        ${pos.length?`<div class="tags">${pos.map(t=>`<span class="tag good">${POS[t]}</span>`).join('')}</div>`:''}
+        <div class="basis">Based on the published synopsis${film.certification?' and BBFC '+esc(film.certification)+' rating':''}. We haven't seen this film.</div>`;
+  }else if(film.not_enough_info){
+    body=`<div class="no-info"><strong>Not enough info yet.</strong> The published synopsis doesn't say enough to score this film for toddlers. We'll score it once there's more to go on.</div>`;
+  }else{
+    body=`<div class="no-info">Scores aren't ready yet. Check back later today.</div>`;
+  }
+  return `
+    <div class="film-card ${notSuitable?'not-suitable':''}">
+      <div class="poster-wrap">
+        ${film.poster_url?`<img loading="lazy" src="${esc(film.poster_url)}" alt="${esc(film.title)}">`:`<div class="poster-placeholder"></div>`}
+        ${film.certification?`<span class="cert-badge">${esc(film.certification)}</span>`:''}
+      </div>
+      <div class="card-body">
+        <div class="film-title">${esc(film.title)}</div>
+        <div class="film-meta">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
+        ${body}
       </div>
     </div>`;
-}
-
-async function analyseFilm(btn,title){
-  if(btn.disabled)return;
-  btn.disabled=true;btn.className='analyse-btn loading';btn.textContent='Analysing…';
-  try{
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'analyse',title})});
-    if(!res.ok)throw new Error('api');
-    const data=await res.json();
-    const film=JSON.parse(data.text.replace(/```json\n?|```/g,'').trim());
-
-    // Re-render the card body in place with rating data
-    const card=btn.closest('.film-card');
-    const stimColor=film.stimulation_score<=2?'var(--mint)':film.stimulation_score>=4?'var(--coral)':'var(--amber)';
-    const notSuitable=film.toddler_safe_score<=2;
-    if(notSuitable&&!card.querySelector('.not-suitable-banner')){
-      card.classList.add('not-suitable');
-      card.style.borderColor='rgba(224,122,95,0.3)';
-      const banner=document.createElement('div');
-      banner.className='not-suitable-banner';
-      banner.textContent='⚠️ Not recommended for under 6s';
-      card.insertBefore(banner,card.firstChild);
-    }
-    const body=card.querySelector('.card-body');
-    body.innerHTML=`
-      <div class="film-title">${film.title}</div>
-      <div class="scores">
-        <div class="score-pill stim">Stimulation <span class="val" style="color:${stimColor}">${film.stimulation_score}/5 ${stimWord(film.stimulation_score)}</span></div>
-        <div class="score-pill safe">Safety <span class="val">${film.toddler_safe_score}/5 ${safeWord(film.toddler_safe_score)}</span></div>
-      </div>
-      <div class="summary">${film.summary}</div>
-      ${film.warning_tags&&film.warning_tags.length?`<div class="tags">${film.warning_tags.slice(0,3).map(t=>'<span class="tag warn">⚠ '+t.replace(/_/g,' ')+'</span>').join('')}</div>`:''}
-      ${film.positive_tags&&film.positive_tags.length?`<div class="tags">${film.positive_tags.slice(0,3).map(t=>'<span class="tag good">✓ '+t.replace(/_/g,' ')+'</span>').join('')}</div>`:''}
-      ${film.parent_note?`<div style="background:rgba(232,168,56,0.06);border:1px solid rgba(232,168,56,0.15);border-radius:6px;padding:0.6rem 0.9rem;font-size:0.78rem;color:var(--amber-light);margin-top:0.5rem;">${film.parent_note}</div>`:''}
-      <button class="analyse-btn" style="color:var(--mint);border-color:rgba(129,178,154,0.4);" disabled>✓ Rated</button>`;
-  }catch{
-    btn.textContent='Try again';btn.disabled=false;btn.className='analyse-btn';
-    if(!btn.parentNode.querySelector('.analyse-err')){const m=document.createElement('p');m.className='analyse-err';m.setAttribute('role','status');m.textContent=navigator.onLine?"Couldn't rate this film just now.":"You're offline.";btn.after(m);}
-  }
 }
 
 loadCinema();

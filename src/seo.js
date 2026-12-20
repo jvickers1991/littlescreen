@@ -7,6 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { FIXED_SCORES } from "./fixed-scores.js";
+import { WARNING_TAGS } from "./film-rules.js";
 
 var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
@@ -53,6 +54,11 @@ function hasScores(f) {
     && typeof f.stimulation_score === "number" && f.stimulation_score >= 1;
 }
 
+// Warning tags are keys from a fixed list (src/film-rules.js); show their labels.
+function warnLabels(v) {
+  return asList(v).map((t) => WARNING_TAGS[t]).filter(Boolean);
+}
+
 function asList(v) {
   if (Array.isArray(v)) return v.filter(Boolean).map(String);
   if (typeof v === "string" && v.trim()) return [v.trim()];
@@ -77,7 +83,7 @@ function stimWord(t) {
 
 function ageAnswer(f, age) {
   const min = suggestedMinAge(f);
-  const warn = asList(f.scary_moments).concat(asList(f.warning_tags)).slice(0, 3);
+  const warn = asList(f.scary_moments).concat(warnLabels(f.warning_tags)).slice(0, 3);
   const warnTxt = warn.length ? ` Watch out for: ${warn.join("; ")}.` : "";
   const stim = Math.round(f.stimulation_score);
   if (age >= min) {
@@ -320,7 +326,7 @@ export async function handleFilmsIndex(request, env, ctx, warm) {
 export function filmSeoMeta(film) {
   const min = suggestedMinAge(film);
   const title = `Is ${film.title} too scary for toddlers? Age ${min}+ guide | Little Screen`;
-  const warn = asList(film.scary_moments).concat(asList(film.warning_tags)).slice(0, 2);
+  const warn = asList(film.scary_moments).concat(warnLabels(film.warning_tags)).slice(0, 2);
   const description = (`${film.title}${film.year ? ` (${film.year})` : ""} for 2, 3 and 4 year olds: safety ${film.toddler_safe_score}/5, stimulation ${film.stimulation_score}/5, suggested age ${min}+.`
     + (warn.length ? ` Watch out for ${warn.join(", ").toLowerCase()}.` : "")
     + (film.streaming_platforms?.length ? ` On ${film.streaming_platforms.slice(0, 2).join(", ")}.` : "")).slice(0, 158);

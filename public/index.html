@@ -194,6 +194,7 @@
   .verdict-great { background:rgba(129,178,154,0.2); color:var(--mint); }
   .verdict-good { background:rgba(232,168,56,0.2); color:var(--amber); }
   .verdict-caution { background:rgba(224,122,95,0.2); color:var(--coral); }
+  .age-warn { font-size:0.75rem; color:var(--coral); margin-top:0.3rem; font-weight:500; }
   .add-watchlist-btn { width:100%; margin-top:0.6rem; background:transparent; border:1px solid var(--card-border); color:var(--text-muted); padding:0.35rem; border-radius:6px; font-size:0.75rem; cursor:pointer; transition:all 0.2s; font-family:'DM Sans',sans-serif; }
   .add-watchlist-btn:hover { border-color:var(--amber); color:var(--amber); }
   .add-watchlist-btn.saved { border-color:var(--mint); color:var(--mint); background:rgba(129,178,154,0.08); }
@@ -1062,8 +1063,8 @@ async function searchFilm(){
       area.innerHTML=`
         <div style="background:rgba(224,122,95,0.08);border:1.5px solid rgba(224,122,95,0.3);border-radius:12px;padding:2rem;text-align:center;max-width:500px;margin:2rem auto;">
           <div style="font-size:2.5rem;margin-bottom:1rem;">⚠️</div>
-          <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} isn't recommended for toddlers or pre-schoolers</h3>
-          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">${film.score_source==='checked'?'We rate':'Our AI rates'} this film ${film.toddler_safe_score}/5 for this age group — it contains content that may not be suitable for children under 6.</p>
+          <h3 style="font-family:'Fraunces',serif;font-size:1.3rem;font-weight:600;color:var(--coral);margin-bottom:0.75rem;">${film.title} needs caution for toddlers</h3>
+          <p style="color:var(--text-muted);font-size:0.9rem;line-height:1.6;margin-bottom:${warnings?'0.75rem':'0'}">${film.score_source==='checked'?'We rate':'Our AI rates'} this film ${film.toddler_safe_score}/5 for safety. Not recommended for under 5s.</p>
           ${warnings?`<p style="color:var(--coral);font-size:0.82rem;font-weight:500;">Concerns: ${warnings}</p>`:''}
           <button onclick="resetAll()" style="margin-top:1.25rem;background:var(--amber);color:var(--navy);border:none;border-radius:40px;padding:0.6rem 1.5rem;font-family:'DM Sans',sans-serif;font-size:0.9rem;font-weight:600;cursor:pointer;">Search another film</button>
         </div>`;
@@ -1185,8 +1186,13 @@ function buildCard(film,delay,opts){
   card.className='film-card';
   card.style.animationDelay=(delay*0.08)+'s';
   const isSaved=watchlist.some(w=>w.title===film.title);
-  const vCls=film.verdict==='great'?'verdict-great':film.verdict==='good'?'verdict-good':'verdict-caution';
-  const vText=film.verdict==='great'?'Great for toddlers':film.verdict==='good'?'Good for toddlers':'Parental caution';
+  // Verdict comes from the Safety score with fixed thresholds (src/film-rules.js);
+  // worked out again here so cached or example data can't disagree with the score.
+  const safeN=Math.round(Number(film.toddler_safe_score))||0;
+  const vKey=safeN>=4?'great':safeN===3?'good':'caution';
+  const vCls='verdict-'+vKey;
+  const vText={great:'Suitable',good:'Watch together',caution:'Caution'}[vKey];
+  const ageWarn=vKey==='caution'?'Not recommended for under 5s':'';
   const posTags=(film.positive_tags||[]).map(t=>`<span class="tag tag-positive">${POS_LABELS[t]||t}</span>`).join('');
   const warnTags=(film.warning_tags||[]).map(t=>`<span class="tag tag-warning">${WARN_LABELS[t]||t}</span>`).join('');
   const wlData=JSON.stringify({title:film.title,year:film.year,verdict:film.verdict,emoji:film.emoji}).replace(/"/g,'&quot;');
@@ -1214,7 +1220,7 @@ function buildCard(film,delay,opts){
       <div class="card-meta">
         ${titleHtml}
         <div class="card-year">${film.year||''}${film.runtime_mins?' · '+film.runtime_mins+' min':''}</div>
-        <span class="safe-verdict ${vCls}">${vText}</span>
+        <span class="safe-verdict ${vCls}">${vText}</span>${ageWarn?`<div class="age-warn">${ageWarn}</div>`:''}
       </div>
     </div>
     <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}${opts.example?'':`<a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score">${film.score_source==='checked'?'✓ Checked score'+(film.bbfc?' · BBFC '+film.bbfc:''):'AI estimate · how we score'}</a>`}</div>

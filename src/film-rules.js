@@ -1,0 +1,155 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Film rules: one place that decides what a film result is allowed to say.
+//
+// The model only supplies raw material (two scores, tags, short text). Everything
+// a parent reads as a judgement — the verdict, its label and any age warning —
+// is worked out here from the Safety score with fixed thresholds, so the model
+// can never say "Suitable" next to a 3 or "Not recommended" next to a 4.
+// Tags are checked against fixed lists; anything else is dropped.
+// ─────────────────────────────────────────────────────────────────────────────
+
+// Thresholds (Safety score → verdict). Match /how-we-score.
+//   4–5  great    "Suitable"
+//   3    good     "Watch together"
+//   1–2  caution  "Caution"  + age warning
+export const VERDICTS = {
+  great:   { label: "Suitable",       age_warning: null },
+  good:    { label: "Watch together", age_warning: null },
+  caution: { label: "Caution",        age_warning: "Not recommended for under 5s" },
+};
+
+export function verdictFor(safeScore) {
+  const n = clampScore(safeScore);
+  if (n === null) return null;
+  return n >= 4 ? "great" : n === 3 ? "good" : "caution";
+}
+
+export const POSITIVE_TAGS = {
+  happy_ending: "Happy ending", friendship: "Friendship", educational: "Educational",
+  funny: "Funny", moral_lesson: "Moral lesson", gentle_pace: "Gentle pace",
+  music_songs: "Music and songs", animals: "Animals", adventure: "Adventure",
+  nature: "Nature", magic: "Magic and fantasy", short: "Under 60 mins",
+};
+export const WARNING_TAGS = {
+  death_of_parent: "Parent death", death_of_pet: "Pet death", scary_villain: "Scary villain",
+  loud_intense: "Loud or intense scenes", sad_ending: "Sad ending",
+  separation_anxiety: "Separation themes", nightmares: "Nightmare potential",
+  animal_peril: "Animal in peril", conflict: "Lots of conflict", loud_music: "Jarring music",
+};
+
+// Free-text tags older cached results (and the old cinema prompt) produced.
+// Mapped onto the fixed lists where the meaning is clear; the rest are dropped.
+const TAG_SYNONYMS = {
+  music: "music_songs", songs: "music_songs", musical: "music_songs",
+  family: "friendship", kindness: "moral_lesson", perseverance: "moral_lesson",
+  humor: "funny", humour: "funny", comedy: "funny", silly_humour: "funny", silly_humor: "funny", slapstick_comedy: "funny",
+  animal_characters: "animals", fantasy: "magic", gentle: "gentle_pace", calm: "gentle_pace",
+  scary_monsters: "scary_villain", villain: "scary_villain", scary_villains: "scary_villain",
+  loud_noises: "loud_intense", frequent_loud_noises: "loud_intense", intense_action: "loud_intense",
+  intense_scares: "nightmares", scary_scenes: "nightmares",
+  peril: "animal_peril", sadness: "sad_ending", separation: "separation_anxiety",
+  loud_music: "loud_music", jarring_music: "loud_music", violence: "conflict", slapstick_violence: "conflict",
+};
+
+function tagKey(t) {
+  return String(t || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
+export function cleanTags(tags, allowed) {
+  if (!Array.isArray(tags)) return [];
+  const out = [];
+  for (const t of tags) {
+    let k = tagKey(t);
+    if (!allowed[k]) k = TAG_SYNONYMS[k];
+    if (k && allowed[k] && !out.includes(k)) out.push(k);
+  }
+  return out;
+}
+
+export function clampScore(v) {
+  const n = Math.round(Number(v));
+  return Number.isFinite(n) && n >= 1 && n <= 5 ? n : null;
+}
+
+// House style for generated text that code can enforce safely: no em/en
+// dashes and at most `maxSentences` sentences. Superlatives are banned in the
+// prompt (WRITING_RULES); deleting words here would mangle sentences.
+export function cleanText(s, maxSentences = 2) {
+  if (typeof s !== "string") return "";
+  let t = s
+    .replace(/\s*[\u2014\u2013]\s*/g, ", ")   // em/en dash → comma
+    .replace(/\s+--\s+/g, ", ")
+    .replace(/\s{2,}/g, " ")
+    .replace(/\s+([,.!?])/g, "$1")
+    .replace(/,\s*,/g, ",")
+    .trim();
+  if (maxSentences) {
+    const parts = t.match(/[^.!?]+[.!?]+(\s|$)|[^.!?]+$/g) || [t];
+    t = parts.slice(0, maxSentences).join("").trim();
+  }
+  return t;
+}
+
+// Takes whatever the model (or the cache) gave us and returns a film the site
+// is allowed to show. Scores outside 1–5 are rejected (null), never guessed.
+export function normaliseFilm(film) {
+  if (!film || typeof film !== "object" || Array.isArray(film) || film.error) return film;
+  const out = { ...film };
+  out.toddler_safe_score = clampScore(film.toddler_safe_score);
+  out.stimulation_score  = clampScore(film.stimulation_score);
+  if (out.toddler_safe_score === null) delete out.toddler_safe_score;
+  if (out.stimulation_score === null)  delete out.stimulation_score;
+  const v = verdictFor(out.toddler_safe_score);
+  if (v) {
+    out.verdict       = v;
+    out.verdict_label = VERDICTS[v].label;
+    out.age_warning   = VERDICTS[v].age_warning;
+  } else {
+    delete out.verdict; delete out.verdict_label; delete out.age_warning;
+  }
+  out.positive_tags = cleanTags(film.positive_tags, POSITIVE_TAGS);
+  out.warning_tags  = cleanTags(film.warning_tags, WARNING_TAGS);
+  if (film.summary)         out.summary         = cleanText(film.summary, 2);
+  if (film.parent_note)     out.parent_note     = cleanText(film.parent_note, 1);
+  if (film.why_recommended) out.why_recommended = cleanText(film.why_recommended, 1);
+  return out;
+}
+
+// ── Prompt rules shared by every prompt that scores a film ──────────────────
+
+export const SAFETY_RUBRIC = `SAFETY SCORE RUBRIC (toddler_safe_score, for a 2 to 4 year old):
+5 = No real concerns. Nothing likely to upset a toddler (e.g. The Gruffalo, Room on the Broom).
+4 = Very mild. Brief, quickly resolved peril or a sad moment. MOST gentle films made for young children belong here (e.g. Paddington 2, Toy Story 2).
+3 = Some scary or sad moments: a frightening villain, a death, or a tense set piece. Watch together (e.g. Frozen, Finding Nemo).
+2 = Sustained peril or an upsetting death on screen. Better for 5+ (e.g. The Lion King, Tangled).
+1 = Not suitable for under 5s.
+Do not drop a gentle film to 3 for a single mild moment; do not raise a film with a frightening villain above 3.`;
+
+export const WRITING_RULES = `WRITING RULES for summary, parent_note and why_recommended: plain British English; no em dashes or en dashes; no superlatives or hype words (no "masterpiece", "magical", "must-see", "perfect"); summary is at most two sentences; parent_note is one sentence; say what happens, not how good it is.`;
+
+// JSON Schema for Gemini structured output (generationConfig.responseJsonSchema).
+// The integer ranges and tag enums mean an out-of-rubric answer is rejected
+// by the API itself; normaliseFilm() checks again on our side.
+export function filmJsonSchema({ withMeta = true, withWhy = false } = {}) {
+  const props = {
+    toddler_safe_score: { type: "integer", minimum: 1, maximum: 5 },
+    stimulation_score:  { type: "integer", minimum: 1, maximum: 5 },
+    summary:            { type: "string" },
+    parent_note:        { type: "string" },
+    positive_tags:      { type: "array", items: { type: "string", enum: Object.keys(POSITIVE_TAGS) } },
+    warning_tags:       { type: "array", items: { type: "string", enum: Object.keys(WARNING_TAGS) } },
+  };
+  const required = ["toddler_safe_score", "stimulation_score", "summary", "parent_note", "positive_tags", "warning_tags"];
+  if (withMeta) {
+    Object.assign(props, {
+      title:               { type: "string" },
+      year:                { type: "integer" },
+      runtime_mins:        { type: "integer" },
+      emoji:               { type: "string" },
+      streaming_platforms: { type: "array", items: { type: "string" } },
+    });
+    required.unshift("title", "year");
+  }
+  if (withWhy) { props.why_recommended = { type: "string" }; required.push("why_recommended"); }
+  return { type: "object", properties: props, required };
+}
