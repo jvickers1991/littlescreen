@@ -922,8 +922,10 @@ async function handleSearches(req, env) {
         const raw = await env.SEARCHES.get(k.name);
         return raw ? JSON.parse(raw) : null;
       }));
+      // Ranking only: raw search counts are not published (they were low enough
+      // to read as a signal of low traction).
       const sorted = entries.filter(Boolean).sort((a, b) => b.count - a.count).slice(0, 10);
-      return jsonResponse(sorted, req);
+      return jsonResponse(sorted.map((e, i) => ({ rank: i + 1, title: e.title })), req);
     }
     return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
   } catch (err) {

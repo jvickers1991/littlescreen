@@ -107,18 +107,14 @@ async function loadChart(){
       chart.innerHTML='<div class="empty">No searches tracked yet — be the first! <a href="/" style="color:var(--amber)">Search a film →</a></div>';
       return;
     }
-    const max=data[0].count||1;
+    const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
     chart.innerHTML=data.map((item,i)=>`
       <a class="chart-row" href="/?q=${encodeURIComponent(item.title)}">
         <div class="rank ${i<3?'top3':''}">${i+1}</div>
         <div class="chart-info">
-          <div class="chart-title">${item.title}</div>
-          <div class="chart-count">${item.count.toLocaleString()} search${item.count===1?'':'es'}</div>
+          <div class="chart-title">${esc(item.title)}</div>
         </div>
-        <div class="chart-bar-wrap">
-          <div class="chart-bar"><div class="chart-bar-fill" style="width:${Math.round((item.count/max)*100)}%"></div></div>
-        </div>
-        <button class="search-cta">Analyse →</button>
+        <span class="search-cta">Check it</span>
       </a>`).join('');
   }catch{
     chart.innerHTML='<div class="empty">Couldn\'t load the chart right now. <a href="/" style="color:var(--amber)">Search a film →</a></div>';
