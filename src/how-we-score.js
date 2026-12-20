@@ -14,6 +14,15 @@ function dots(n, colour) {
   return `<span class="dots" aria-label="${n} out of 5">${out}</span>`;
 }
 
+// Stimulation is shown as a calm-to-intense bar: segments run green to amber,
+// so a higher number reads as "busier", not "better".
+const STIM_SCALE = ["#6E9B7E", "#9DB07A", "#C9B66B", "#E6A85C", "#EE9A55"];
+function stimBar(n) {
+  let out = "";
+  for (let i = 1; i <= 5; i++) out += `<span class="seg" style="background:${i <= n ? STIM_SCALE[i - 1] : "#2a3348"}"></span>`;
+  return `<span class="stimbar" aria-label="Stimulation ${n} out of 5, ${["", "very calm", "gentle", "moderate", "high energy", "very intense"][n]}">${out}</span>`;
+}
+
 function checkedTable() {
   const rows = Object.entries(FIXED_SCORES)
     .sort((a, b) => a[1].stimulation_score - b[1].stimulation_score || b[1].toddler_safe_score - a[1].toddler_safe_score || a[1].title.localeCompare(b[1].title))
@@ -21,7 +30,7 @@ function checkedTable() {
         <td><a href="/film/${esc(slug)}">${esc(f.title)}</a> <span class="yr">${esc(f.year)}</span></td>
         <td>${esc(f.bbfc)}</td>
         <td>${dots(f.toddler_safe_score, "#34d399")}</td>
-        <td>${dots(f.stimulation_score, "#fbbf24")}</td>
+        <td>${stimBar(f.stimulation_score)}</td>
         <td>${esc(f.min_age)}+</td>
       </tr>`).join("");
   return `<div class="table-wrap"><table>
@@ -61,6 +70,7 @@ export function handleHowWeScore() {
   .scale div{display:grid;grid-template-columns:96px 1fr;gap:12px;padding:12px 16px;border-top:1px solid #2a3348;font-size:14px;color:#94a3b8;}
   .scale div:first-child{border-top:0;}
   .scale b{color:#e2e8f0;font-weight:600;}
+  .stimbar{display:inline-flex;gap:3px;vertical-align:middle;}.stimbar .seg{display:inline-block;width:14px;height:8px;border-radius:4px;}
   .dots{white-space:nowrap}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:3px;}
   .callout{border:1px solid rgba(52,211,153,0.35);background:rgba(52,211,153,0.06);border-radius:12px;padding:16px 18px;margin:20px 0;}
   .callout p{margin:0;color:#cbd5e1;}
@@ -107,11 +117,11 @@ ${FILM_GA_SNIPPET}
     <li><strong>Action:</strong> how much of the running time is chases, fights or big set pieces, and whether there are quiet scenes in between.</li>
   </ul>
   <div class="scale">
-    <div><span>${dots(1, "#fbbf24")}</span><span><b>Very calm.</b> Slow, few cuts, soft sound. <i>My Neighbour Totoro, Winnie the Pooh</i></span></div>
-    <div><span>${dots(2, "#fbbf24")}</span><span><b>Gentle.</b> Steady pace with short busy moments. <i>Paddington 2, Finding Nemo, Shaun the Sheep Movie</i></span></div>
-    <div><span>${dots(3, "#fbbf24")}</span><span><b>Moderate.</b> Loud set pieces balanced by quiet scenes. <i>Frozen, Toy Story, Coco</i></span></div>
-    <div><span>${dots(4, "#fbbf24")}</span><span><b>High energy.</b> Frequent action, fast cuts, loud music. <i>PAW Patrol: The Movie, Encanto, Sing</i></span></div>
-    <div><span>${dots(5, "#fbbf24")}</span><span><b>Very intense.</b> Near-constant action or music, very fast cuts. <i>Trolls, The Super Mario Bros. Movie</i></span></div>
+    <div><span>${stimBar(1)}</span><span><b>Very calm.</b> Slow, few cuts, soft sound. <i>My Neighbour Totoro, Winnie the Pooh</i></span></div>
+    <div><span>${stimBar(2)}</span><span><b>Gentle.</b> Steady pace with short busy moments. <i>Paddington 2, Finding Nemo, Shaun the Sheep Movie</i></span></div>
+    <div><span>${stimBar(3)}</span><span><b>Moderate.</b> Loud set pieces balanced by quiet scenes. <i>Frozen, Toy Story, Coco</i></span></div>
+    <div><span>${stimBar(4)}</span><span><b>High energy.</b> Frequent action, fast cuts, loud music. <i>PAW Patrol: The Movie, Encanto, Sing</i></span></div>
+    <div><span>${stimBar(5)}</span><span><b>Very intense.</b> Near-constant action or music, very fast cuts. <i>Trolls, The Super Mario Bros. Movie</i></span></div>
   </div>
   <p>The BBFC doesn't rate stimulation, which is why we do. Trolls is a U and scores 5 for stimulation; Mary Poppins is a PG (for a dated slur) and scores 2.</p>
 
