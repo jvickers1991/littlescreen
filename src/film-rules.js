@@ -38,7 +38,9 @@ export function suggestedAge(film) {
   const t = clampScore(film.stimulation_score) || 0;
   if (t >= 4) age = Math.max(age, 3);
   if (t >= 5) age = Math.max(age, 4);
-  return Math.min(hi, Math.max(lo, age));
+  const banded = Math.min(hi, Math.max(lo, age));
+  // A hand-set (checked) minimum age is a floor: the band can raise it, never lower it.
+  return typeof film.min_age === "number" ? Math.max(banded, film.min_age) : banded;
 }
 
 export const POSITIVE_TAGS = {
