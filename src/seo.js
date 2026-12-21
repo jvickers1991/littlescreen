@@ -8,7 +8,8 @@
 
 import { FIXED_SCORES } from "./fixed-scores.js";
 import { WARNING_TAGS, suggestedAge } from "./film-rules.js";
-import { readFilmBySlug, presentFilm, listFilmSlugs } from "./film-store.js";
+import { presentFilm, loadFilmSnapshot, registerSnapshotSlugs } from "./film-store.js";
+import { cachedJson } from "./edge-cache.js";
 
 var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
@@ -56,13 +57,8 @@ function allSlugs() {
   return [...set];
 }
 
-// Curated and checked films plus every film parents have searched that now
-// has a stored record, so the catalogue grows with real demand.
-async function allSlugsWithStored(env) {
-  const set = new Set(allSlugs());
-  for (const k of await listFilmSlugs(env)) set.add(k);
-  return [...set];
-}
+// The film snapshot (src/film-store.js) must always hold these.
+registerSnapshotSlugs(allSlugs);
 
 // ── Helpers ────────────────────────────────────────────────────────────────
 
@@ -220,9 +216,14 @@ export function kindSwitch(current) {
 // ── Data ───────────────────────────────────────────────────────────────────
 
 // Returns every SEO film that has scores, plus the slugs that have none yet.
+// Curated and checked films plus every film parents have searched that now
+// has a stored record, so the catalogue grows with real demand. All of it
+// comes from the one film snapshot, so this normally costs no KV reads. If
+// KV is unavailable and no snapshot is cached, checked films still show.
 export async function loadSeoFilms(env) {
-  const slugs = await allSlugsWithStored(env);
-  const recs = await Promise.all(slugs.map((slug) => readFilmBySlug(env, slug)));
+  const snap = await loadFilmSnapshot(env);
+  const slugs = [...new Set([...allSlugs(), ...Object.keys(snap?.recs || {})])];
+  const recs = slugs.map((slug) => snap?.recs?.[slug] || null);
   const films = [], missing = [], seen = new Set();
   slugs.forEach((slug, i) => {
     const rec = recs[i];
@@ -321,7 +322,12 @@ ${otherLists(path)}`;
 }
 
 // The ten most searched titles, ranking only (counts are not shown).
-async function popularSearches(env) {
+// Recomputed at most hourly per location (it reads every search counter).
+export async function popularSearches(env) {
+  return (await cachedJson("popular-searches-v1", 3600, () => popularSearchesFromKv(env))) || [];
+}
+
+async function popularSearchesFromKv(env) {
   try {
     const list = await env.SEARCHES.list({ prefix: "title:" });
     const entries = (await Promise.all(list.keys.map(async (k) => {
@@ -329,7 +335,7 @@ async function popularSearches(env) {
       return raw ? JSON.parse(raw) : null;
     }))).filter(Boolean);
     return entries.sort((a, b) => b.count - a.count).slice(0, 10).map((e) => ({ title: e.title }));
-  } catch { return []; }
+  } catch { return null; }
 }
 
 export async function handleFilmsIndex(request, env, ctx, warm) {

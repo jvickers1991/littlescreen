@@ -11,6 +11,8 @@
 
 import { syncApprovedScores } from "./fixed-scores.js";
 
+import { cachedJson } from "./edge-cache.js";
+
 export const APPROVED_KEY = "checked:v1:approved";
 const REFRESH_MS = 5 * 60 * 1000;
 let loadedAt = 0;
@@ -21,8 +23,13 @@ export async function loadApprovedScores(env) {
   if (!loading) {
     loading = (async () => {
       try {
-        const raw = await env.FILM_CACHE.get(APPROVED_KEY, { cacheTtl: 300 });
-        syncApprovedScores(raw ? JSON.parse(raw) : {});
+        // Via the free Cache API first: this runs on every request, and every
+        // KV get() counts towards the free plan's daily reads.
+        const approved = await cachedJson("approved-scores-v1", 300, async () => {
+          const raw = await env.FILM_CACHE.get(APPROVED_KEY, { cacheTtl: 300 });
+          return raw ? JSON.parse(raw) : {};
+        });
+        syncApprovedScores(approved || {});
       } catch (err) {
         console.warn("[approved] load failed", err?.message || err);
       } finally {

@@ -12,6 +12,7 @@
 // the page still renders without them.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { cachedJson } from "./edge-cache.js";
 import { TV_SHOWS, TV_REVIEWED, getTvShow, allTvShows, tvSlug } from "./tv-shows.js";
 import { suggestedAge, VERDICTS, POSITIVE_TAGS, WARNING_TAGS, platformUrl } from "./film-rules.js";
 import { FILM_THEME_HEAD, filmScoreMeters } from "./film-theme.js";
@@ -85,7 +86,13 @@ function pickSeries(results, s) {
     || null;
 }
 
+// Memoised and kept in the free Cache API for 6 hours per location, so a TV
+// page view normally costs no KV read.
 export async function tvFacts(env, slug, s) {
+  return cachedJson(`tv-facts-v1/${slug}`, 6 * 3600, () => tvFactsFromKv(env, slug, s));
+}
+
+async function tvFactsFromKv(env, slug, s) {
   const key = `tv:v1:facts:${slug}`;
   try {
     const cached = await env.FILM_CACHE.get(key, "json");

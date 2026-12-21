@@ -7,14 +7,15 @@
 
 import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
 import { applySiteChrome } from "./site-chrome.js";
-import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
+import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs, kvTrouble } from "./film-store.js";
+import { cachedJson } from "./edge-cache.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { loadApprovedScores } from "./approved-scores.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
-import { loadSeoFilms, displayTitle } from "./seo.js";
+import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
 import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
@@ -572,6 +573,10 @@ async function getFilm(env, { slug, match, draft }) {
   const facts = await tmdbFacts(env, match);
   facts.slug = slug || slugify(facts.title);
   const checked = getFixedScore(facts.title, facts.year) || getFixedScore(facts.slug, facts.year);
+  // KV is failing (most likely the free plan's daily cap): the stored score
+  // may exist but be unreadable, and a new one couldn't be saved, so don't
+  // make one up. Pages show "try again in a minute" instead.
+  if (!checked && kvTrouble()) return null;
   let ai;
   const cinemaScore = checked ? null : await readCinemaScore(env, facts.tmdb_id);
   if (checked) ai = applyFixedScore({ ...facts }, facts.slug);
@@ -1208,15 +1213,10 @@ async function handleSearches(req, env) {
       return jsonResponse({ ok: true }, req);
     }
     if (req.method === "GET") {
-      const list    = await env.SEARCHES.list({ prefix: "title:" });
-      const entries = await Promise.all(list.keys.map(async (k) => {
-        const raw = await env.SEARCHES.get(k.name);
-        return raw ? JSON.parse(raw) : null;
-      }));
       // Ranking only: raw search counts are not published (they were low enough
-      // to read as a signal of low traction).
-      const sorted = entries.filter(Boolean).sort((a, b) => b.count - a.count).slice(0, 10);
-      return jsonResponse(sorted.map((e, i) => ({ rank: i + 1, title: e.title })), req);
+      // to read as a signal of low traction). Cached hourly (src/seo.js).
+      const top = await popularSearches(env);
+      return jsonResponse(top.map((e, i) => ({ rank: i + 1, title: e.title })), req);
     }
     return jsonResponse({ error: "Method not allowed" }, req, { status: 405 });
   } catch (err) {
@@ -1280,81 +1280,36 @@ __name(handleVotes, "handleVotes");
 // ── /api/stats ─────────────────────────────────────────────────────────────
 
 async function handleStats(req, env) {
-
-  const STATS_CACHE_KEY = "stats:aggregate";
-  const STATS_CACHE_TTL = 60 * 60 * 1000;
-
-  try {
-    const cached = await env.FILM_CACHE.get(STATS_CACHE_KEY);
-    if (cached) {
-      const { data, expires } = JSON.parse(cached);
-      if (Date.now() < expires) {
-        return new Response(JSON.stringify(data), {
-          headers: {
-            "Content-Type":                "application/json",
-            "Access-Control-Allow-Origin": "*",
-            "Cache-Control":               "public, max-age=3600",
-          },
-        });
-      }
-    }
-  } catch {}
-
-  const films = [];
-  let cursor;
-  const SKIP_PREFIXES = ["cinema:", "rl:", "stats:"];
-
-  try {
-    do {
-      const listResult = await env.FILM_CACHE.list({
-        ...(cursor ? { cursor } : {}),
-        limit: 1000,
-      });
-
-      for (const key of listResult.keys) {
-        if (SKIP_PREFIXES.some((p) => key.name.startsWith(p))) continue;
-        try {
-          const raw = await env.FILM_CACHE.get(key.name);
-          if (!raw) continue;
-          const { data, expires } = JSON.parse(raw);
-          if (!data || Date.now() > expires) continue;
-          const entries = Array.isArray(data) ? data : [data];
-          for (const film of entries) {
-            if (
-              film &&
-              typeof film.year === "number" &&
-              film.year > 1900 &&
-              typeof film.stimulation_score === "number"
-            ) {
-              films.push({
-                title:               film.title || "Unknown",
-                year:                film.year,
-                stimulation_score:   film.stimulation_score,
-                toddler_safe_score:  film.toddler_safe_score || null,
-                streaming_platforms: Array.isArray(film.streaming_platforms) ? film.streaming_platforms : [],
-                verdict:             film.verdict || null,
-              });
-            }
-          }
-        } catch {}
-      }
-
-      cursor = listResult.cursor;
-      if (listResult.list_complete) break;
-    } while (cursor);
-  } catch (err) {
-    return new Response(
-      JSON.stringify({ error: "Failed to read cache: " + (err?.message || err) }),
-      { status: 500, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }
-    );
-  }
-
-  if (!films.length) {
+  // Built from the film snapshot (no KV scan) and kept for 6 hours per location.
+  const stats = await cachedJson("stats-v2", 6 * 3600, () => buildStats(env));
+  if (!stats) {
     return new Response(
       JSON.stringify({ error: "No film data found" }),
       { status: 404, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" } }
     );
   }
+  return new Response(JSON.stringify(stats), {
+    headers: {
+      "Content-Type":                "application/json",
+      "Access-Control-Allow-Origin": "*",
+      "Cache-Control":               "public, max-age=3600",
+    },
+  });
+}
+__name(handleStats, "handleStats");
+
+async function buildStats(env) {
+  const films = (await loadSeoFilms(env)).films
+    .filter((f) => typeof f.year === "number" && f.year > 1900 && typeof f.stimulation_score === "number")
+    .map((f) => ({
+      title:               f.title || "Unknown",
+      year:                f.year,
+      stimulation_score:   f.stimulation_score,
+      toddler_safe_score:  f.toddler_safe_score || null,
+      streaming_platforms: Array.isArray(f.streaming_platforms) ? f.streaming_platforms : [],
+      verdict:             f.verdict || null,
+    }));
+  if (!films.length) return null;
 
   const seen   = new Set();
   const unique = films.filter((f) => {
@@ -1434,23 +1389,9 @@ async function handleStats(req, env) {
     verdict_distribution:  Object.entries(verdictMap).map(([verdict, count]) => ({ verdict, count })),
   };
 
-  try {
-    await env.FILM_CACHE.put(
-      STATS_CACHE_KEY,
-      JSON.stringify({ data: stats, expires: Date.now() + STATS_CACHE_TTL }),
-      { expirationTtl: 3660 }
-    );
-  } catch {}
-
-  return new Response(JSON.stringify(stats), {
-    headers: {
-      "Content-Type":                "application/json",
-      "Access-Control-Allow-Origin": "*",
-      "Cache-Control":               "public, max-age=3600",
-    },
-  });
+  return stats;
 }
-__name(handleStats, "handleStats");
+__name(buildStats, "buildStats");
 
 // ── /og-image.png ─────────────────────────────────────────────────────────
 
@@ -1839,7 +1780,7 @@ async function handleFilmPage(request, env, slug) {
     if (!tmdbMatch) {
       return new Response("Film not found", { status: 404, headers: { "Content-Type": "text/plain" } });
     }
-    film = await getFilm(env, { slug, match: tmdbMatch });
+    film = (await getFilm(env, { slug, match: tmdbMatch })) || { title: displayTitle(slug) };
   }
   film.slug = film.slug || slug;
 
