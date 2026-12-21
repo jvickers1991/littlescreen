@@ -89,9 +89,8 @@ function shortNote(f, themeId = "calm") {
  * @param {Date}   p.now
  * @param {string} p.site          https://littlescreen.app
  * @param {object} [p.indexnow]    last IndexNow summary, from KV
- * @param {string} [p.newsletter]  one line about the weekly email draft (see newsletter.js)
  */
-export function buildDigest({ fixedScores, cinema = [], now, site, indexnow = null, newsletter = "" }) {
+export function buildDigest({ fixedScores, cinema = [], now, site, indexnow = null }) {
   const { year, week } = isoWeek(now);
   const weekIndex = year * 53 + week;
   const campaign = `digest-${year}-w${String(week).padStart(2, "0")}`;
@@ -157,7 +156,6 @@ I put together a free guide that rates films for toddlers like this, because a U
     "",
     `Theme: ${theme.label}`,
     "",
-    newsletter ? `${newsletter}\n` : "",
     "THIS WEEK'S PICKS (checked scores)",
     ...picks.map((f) => `- ${f.title} (${f.year}): ${scoreLine(f)}. ${shortNote(f, theme.id)}.`),
     "",
@@ -191,7 +189,6 @@ I put together a free guide that rates films for toddlers like this, because a U
   const html = `<!doctype html><html><body style="font-family:Arial,Helvetica,sans-serif;color:#222;max-width:640px;margin:0 auto;padding:16px;line-height:1.5">
 <h1 style="font-size:20px;margin:0 0 4px">Little Screen: this week's posts</h1>
 <p style="color:#666;margin:0 0 16px">Week of ${e(weekOfLabel)}. Theme: <strong>${e(theme.label)}</strong></p>
-${newsletter ? `<p style="background:#FBE3CC;border-radius:8px;padding:10px 12px;margin:0 0 16px"><strong>${e(newsletter)}</strong></p>` : ""}
 
 <h2 style="font-size:16px">This week's picks <span style="font-weight:normal;color:#666">(checked scores)</span></h2>
 <ul>${picks.map((f) => `<li><a href="${e(L(`/film/${f.slug}`, "digest"))}"><strong>${e(f.title)}</strong></a> (${f.year})<br><span style="color:#555">${e(scoreLine(f))}. ${e(shortNote(f, theme.id))}.</span></li>`).join("")}</ul>
