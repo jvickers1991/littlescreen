@@ -1603,7 +1603,7 @@ function handlePrivacyPage() {
 </header>
 <div class="content">
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: April 2026</p>
+  <p class="updated">Last updated: December 2026</p>
   <p>Little Screen (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) operates littlescreen.app. This policy explains what data we collect, why we collect it, and how we use it. We are committed to protecting your privacy in accordance with UK GDPR and the Data Protection Act 2018.</p>
   <h2>1. Who we are</h2>
   <p>Little Screen is a screen guide for parents of toddlers and pre-schoolers, based in the United Kingdom. If you have any questions about this policy, contact us at: <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a></p>
@@ -1619,7 +1619,6 @@ function handlePrivacyPage() {
   <p>We use the following third-party services which may set cookies or collect data:</p>
   <ul>
     <li><strong>Google Analytics</strong> &mdash; collects anonymised usage data. You can opt out via <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google&rsquo;s opt-out tool</a>.</li>
-    <li><strong>Google AdSense</strong> &mdash; serves advertisements on our site. Manage your ad personalisation at <a href="https://adssettings.google.com" target="_blank" rel="noopener">adssettings.google.com</a>.</li>
     <li><strong>TMDB (The Movie Database)</strong> &mdash; we fetch film data and poster images from TMDB. Their privacy policy is at <a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">themoviedb.org/privacy-policy</a>.</li>
     <li><strong>Google Fonts</strong> &mdash; fonts are loaded from Google&rsquo;s servers, which may log your IP address.</li>
   </ul>
@@ -1627,7 +1626,6 @@ function handlePrivacyPage() {
   <ul>
     <li><strong>Legitimate interests</strong> &mdash; anonymised search tracking and visit counts help us improve the service.</li>
     <li><strong>Consent</strong> &mdash; by submitting a review, you consent to us storing and potentially publishing your display name and review text.</li>
-    <li><strong>Consent</strong> &mdash; personalised advertising via Google AdSense is based on consent where required.</li>
   </ul>
   <h2>5. How long we keep your data</h2>
   <ul>
