@@ -1,0 +1,51 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // Weekly content, quality and report jobs for littlescreen.app. Separate
+  // from the main "littlescreen" Worker so deploying it never touches the site.
+  "name": "littlescreen-ops",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-05",
+  "account_id": "cd641d8ba5800f04f9962d6c6788bc73",
+  "workers_dev": false,
+  // Review pages for the weekly email's links. A route beats the main
+  // Worker's custom domain for these paths only.
+  "routes": [
+    { "pattern": "littlescreen.app/ops/*", "zone_name": "littlescreen.app" }
+  ],
+  // One trigger (the free plan allows 5 per account; main uses 1, promo 2).
+  // Fires 05:30, 06:30 and 07:30 UTC on Mondays: quality, content, report.
+  "triggers": {
+    "crons": ["30 5-7 * * MON"]
+  },
+  "vars": {
+    "SITE": "https://littlescreen.app",
+    "OPS_FROM": "ops@littlescreen.app",
+    "CF_ACCOUNT_ID": "cd641d8ba5800f04f9962d6c6788bc73"
+    // GEMINI_DAILY_LIMIT: optional, the free-tier requests per day shown in
+    // Google AI Studio; the report then shows usage as a percentage.
+  },
+  "services": [
+    { "binding": "SITE_WORKER", "service": "littlescreen" },
+    { "binding": "BRIDGE", "service": "littlescreen", "entrypoint": "OpsBridge" }
+  ],
+  "send_email": [
+    { "name": "OPS_EMAIL" }
+  ],
+  "kv_namespaces": [
+    // littlescreen_ops: drafts, link keys, snapshots, last results
+    { "binding": "OPS", "id": "261d736e6cc44b21a825cf3556f3d04c" },
+    // Shared with the main Worker. Writes only checked:v1:approved and
+    // removals of parent scene times James chooses on the review page.
+    { "binding": "FILM_CACHE", "id": "8528d30d5cba4359a74a59c0bd7712e0" },
+    // Read only: search totals and the visit counter / health result.
+    { "binding": "SEARCHES", "id": "a83ec97962914b53a2f20dbe2816b138" },
+    { "binding": "VISITS", "id": "9fac499916624bcab071e30855599037" }
+  ],
+  "observability": { "enabled": true }
+  // Secrets (wrangler secret put, from the ops/ folder):
+  //   OPS_TO         where the weekly report goes; a verified Email Routing address
+  //   OPS_ADMIN_KEY  optional; enables POST /ops/run and GET /ops/preview
+  //   CF_API_TOKEN   optional; read-only token with "Account Analytics: Read",
+  //                  adds Worker requests and KV operations vs the free plan
+  //   BMC_TOKEN      optional; Buy Me a Coffee API token, adds weekly tips
+}
