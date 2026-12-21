@@ -33,7 +33,7 @@
   ],
   "kv_namespaces": [
     // littlescreen_ops: drafts, link keys, snapshots, last results
-    { "binding": "OPS", "id": "REPLACE_WITH_OPS_NAMESPACE_ID" },
+    { "binding": "OPS", "id": "261d736e6cc44b21a825cf3556f3d04c" },
     // Shared with the main Worker. Writes only checked:v1:approved and
     // removals of parent scene times James chooses on the review page.
     { "binding": "FILM_CACHE", "id": "8528d30d5cba4359a74a59c0bd7712e0" },
