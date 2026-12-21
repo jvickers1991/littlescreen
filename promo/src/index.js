@@ -2,7 +2,9 @@
 // littlescreen-promo: scheduled promotion helpers for littlescreen.app.
 //
 //   Mondays 07:00 UTC  weekly digest email of picks + drafts for James to post
-//                      by hand (this Worker never posts anything publicly)
+//                      by hand (this Worker never posts anything publicly),
+//                      and, if BUTTONDOWN_API_KEY is set, this week's newsletter
+//                      as a Buttondown DRAFT (never sent from here)
 //   Daily 09:00 UTC    IndexNow ping for new or changed sitemap URLs
 //   Route              littlescreen.app/<INDEXNOW_KEY>.txt serves the IndexNow key
 //
@@ -11,12 +13,14 @@
 //   GET  /preview          the digest as HTML, without sending
 //   POST /run?job=digest   send the digest now
 //   POST /run?job=indexnow run the IndexNow check now
+//   POST /run?job=newsletter create this week's Buttondown draft now (once a week)
 // ─────────────────────────────────────────────────────────────────────────────
 
 // Slim copy of ../../src/fixed-scores.js (npm run build:scores).
 import { SCORES } from "./scores.generated.js";
 import { buildDigest } from "./digest.js";
 import { runIndexNow, LAST_KEY } from "./indexnow.js";
+import { prepareNewsletter, newsletterLine } from "./newsletter.js";
 
 // Fetch from the main site through the service binding when there is one
 // (no public round trip), else over the internet.
@@ -36,15 +40,19 @@ async function getCinema(env) {
   }
 }
 
-export async function makeDigest(env, now = new Date()) {
+export async function makeDigest(env, now = new Date(), newsletter = null) {
   let indexnow = null;
   try { indexnow = JSON.parse((await env.PROMO.get(LAST_KEY)) || "null"); } catch {}
   const cinema = await getCinema(env);
-  return buildDigest({ fixedScores: SCORES, cinema, now, site: env.SITE, indexnow });
+  return buildDigest({ fixedScores: SCORES, cinema, now, site: env.SITE, indexnow, newsletter: newsletterLine(newsletter) });
 }
 
-export async function sendDigest(env, now = new Date()) {
-  const digest = await makeDigest(env, now);
+export function makeNewsletter(env, now = new Date()) {
+  return prepareNewsletter(env, { fixedScores: SCORES, now, site: env.SITE });
+}
+
+export async function sendDigest(env, now = new Date(), newsletter = null) {
+  const digest = await makeDigest(env, now, newsletter);
   if (!env.DIGEST_EMAIL || !env.DIGEST_TO) {
     console.warn("[digest] no DIGEST_EMAIL binding or DIGEST_TO secret; not sending", digest.subject);
     return { sent: false, ...digest.meta };
@@ -67,7 +75,10 @@ function authorised(request, env) {
 export default {
   async scheduled(controller, env, ctx) {
     if (controller.cron === "0 7 * * MON") {
-      const r = await sendDigest(env);
+      // Draft first, so the digest can say whether it's ready.
+      const nl = await makeNewsletter(env);
+      console.log("[newsletter]", JSON.stringify(nl));
+      const r = await sendDigest(env, new Date(), nl);
       console.log("[digest]", JSON.stringify(r));
     } else {
       const r = await runIndexNow(env, siteFetcher(env));
@@ -92,8 +103,9 @@ export default {
       const job = url.searchParams.get("job");
       const r = job === "digest" ? await sendDigest(env)
               : job === "indexnow" ? await runIndexNow(env, siteFetcher(env))
+              : job === "newsletter" ? await makeNewsletter(env)
               : null;
-      if (!r) return Response.json({ error: "job must be digest or indexnow" }, { status: 400 });
+      if (!r) return Response.json({ error: "job must be digest, indexnow or newsletter" }, { status: 400 });
       return Response.json(r);
     }
     return new Response("Not found", { status: 404 });

@@ -7,6 +7,7 @@
 
 import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
 import { applySiteChrome } from "./site-chrome.js";
+import { handleSubscribe } from "./newsletter.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs, kvTrouble } from "./film-store.js";
 import { cachedJson } from "./edge-cache.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
@@ -107,6 +108,7 @@ var RATE_LIMIT_CONFIG = {
   chat:    { max: 20,  windowSecs: 60  },
   searches:{ max: 10,  windowSecs: 60  },
   scenes:  { max: 10,  windowSecs: 600 },
+  subscribe: { max: 5, windowSecs: 3600 },
 };
 
 function getClientIP(request) {
@@ -1603,7 +1605,7 @@ function handlePrivacyPage() {
 </header>
 <div class="content">
   <h1>Privacy Policy</h1>
-  <p class="updated">Last updated: April 2026</p>
+  <p class="updated">Last updated: December 2026</p>
   <p>Little Screen (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) operates littlescreen.app. This policy explains what data we collect, why we collect it, and how we use it. We are committed to protecting your privacy in accordance with UK GDPR and the Data Protection Act 2018.</p>
   <h2>1. Who we are</h2>
   <p>Little Screen is a screen guide for parents of toddlers and pre-schoolers, based in the United Kingdom. If you have any questions about this policy, contact us at: <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a></p>
@@ -1614,12 +1616,13 @@ function handlePrivacyPage() {
     <li><strong>Reviews</strong> &mdash; if you submit a review, we store your chosen display name, star rating, review text, and submission date. Reviews are manually moderated before publication.</li>
     <li><strong>Visit counts</strong> &mdash; we maintain an anonymised counter of site visits. No IP addresses are stored against this counter.</li>
     <li><strong>Votes</strong> &mdash; up/down votes on films are stored anonymously without any personal identifier.</li>
+    <li><strong>Weekly email</strong> &mdash; if you sign up, your email address, the page you signed up on, and your IP address (used only to block spam signups) are passed to our email service, Buttondown. We don&rsquo;t keep a copy on our own servers. You&rsquo;re only added once you confirm by clicking the link in the email we send.</li>
   </ul>
   <h2>3. Cookies and third-party services</h2>
   <p>We use the following third-party services which may set cookies or collect data:</p>
   <ul>
     <li><strong>Google Analytics</strong> &mdash; collects anonymised usage data. You can opt out via <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google&rsquo;s opt-out tool</a>.</li>
-    <li><strong>Google AdSense</strong> &mdash; serves advertisements on our site. Manage your ad personalisation at <a href="https://adssettings.google.com" target="_blank" rel="noopener">adssettings.google.com</a>.</li>
+    <li><strong>Buttondown</strong> &mdash; sends our weekly email and stores the list of people who signed up. Buttondown is based in the United States. Their privacy policy is at <a href="https://buttondown.com/legal/privacy" target="_blank" rel="noopener">buttondown.com/legal/privacy</a>.</li>
     <li><strong>TMDB (The Movie Database)</strong> &mdash; we fetch film data and poster images from TMDB. Their privacy policy is at <a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">themoviedb.org/privacy-policy</a>.</li>
     <li><strong>Google Fonts</strong> &mdash; fonts are loaded from Google&rsquo;s servers, which may log your IP address.</li>
   </ul>
@@ -1627,18 +1630,19 @@ function handlePrivacyPage() {
   <ul>
     <li><strong>Legitimate interests</strong> &mdash; anonymised search tracking and visit counts help us improve the service.</li>
     <li><strong>Consent</strong> &mdash; by submitting a review, you consent to us storing and potentially publishing your display name and review text.</li>
-    <li><strong>Consent</strong> &mdash; personalised advertising via Google AdSense is based on consent where required.</li>
+    <li><strong>Consent</strong> &mdash; you choose to sign up for the weekly email and confirm it by email. You can unsubscribe at any time with the link at the bottom of every email.</li>
   </ul>
   <h2>5. How long we keep your data</h2>
   <ul>
     <li>Reviews are kept indefinitely unless you request deletion.</li>
+    <li>Your email address is kept until you unsubscribe or ask us to delete it.</li>
     <li>Anonymised search counts and visit data are kept for up to 12 months.</li>
     <li>Vote data is kept indefinitely in anonymised form.</li>
   </ul>
   <h2>6. Your rights</h2>
   <p>Under UK GDPR, you have the right to access, correct, or delete your data, and to lodge a complaint with the ICO at <a href="https://ico.org.uk" target="_blank" rel="noopener">ico.org.uk</a>. Contact us at <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a> to exercise these rights.</p>
   <h2>7. Data storage and security</h2>
-  <p>All data is stored on Cloudflare&rsquo;s infrastructure within the EEA and United Kingdom. We do not sell or share your personal data with third parties for marketing purposes.</p>
+  <p>Site data is stored on Cloudflare&rsquo;s infrastructure. Weekly email addresses are stored by Buttondown in the United States. We do not sell or share your personal data with third parties for marketing purposes.</p>
   <h2>8. Children&rsquo;s privacy</h2>
   <p>Little Screen is a service for parents and carers, not for children. We do not knowingly collect personal data from anyone under the age of 13.</p>
   <h2>9. Changes to this policy</h2>
@@ -1691,6 +1695,7 @@ var ROUTES = {
   "/api/stats":         handleStats,
   "/api/health":        handleHealth,
   "/api/scene-times":   handleSceneTimes,
+  "/api/subscribe":     (req, env) => handleSubscribe(req, env, { jsonResponse, checkRateLimit, getClientIP }),
   "/api/tv-search":     (req, env) => handleTvSearch(req, env, { jsonResponse, checkRateLimit }),
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
@@ -2428,7 +2433,7 @@ var worker_default = {
         try { response = fillCheckedGrid(response, await checkedGridHtml(env)); } catch {}
       }
     }
-    return applySecurityHeaders(applySiteChrome(response, url.pathname));
+    return applySecurityHeaders(applySiteChrome(response, url.pathname, { signup: Boolean(env.BUTTONDOWN_API_KEY) }));
   },
   async scheduled(controller, env, ctx) {
     await runHealthAndAlert(env, ctx);

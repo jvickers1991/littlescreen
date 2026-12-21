@@ -1,3 +1,5 @@
+import { SIGNUP_HTML } from "./newsletter.js";
+
 // ─────────────────────────────────────────────────────────────────────────────
 // One header, one mobile tab bar and one set of head tags for every page.
 //
@@ -78,9 +80,12 @@ const CHROME_SCRIPT = `<script>
 // page has none).
 const SUPPORT_LINK = `<a class="ls-support" href="https://buymeacoffee.com/littlescreen" target="_blank" rel="noopener" style="color:inherit">Support Little Screen ☕</a>`;
 
-export function applySiteChrome(response, pathname) {
+// opts.signup: add the weekly email signup box above the footer (only once the
+// Buttondown key is set; see src/newsletter.js). Never on error pages.
+export function applySiteChrome(response, pathname, opts = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   if (pathname.startsWith("/admin")) return response;
+  const signup = Boolean(opts.signup) && response.status < 400 ? SIGNUP_HTML : "";
   let headerDone = false, tabDone = false, footerDone = false;
   return new HTMLRewriter()
     // Drop the old per-page font links and favicons; ours go in below.
@@ -98,11 +103,12 @@ export function applySiteChrome(response, pathname) {
     .on("footer", { element(el) {
       if (footerDone) return;
       footerDone = true;
+      if (signup) el.before(signup, { html: true });
       el.onEndTag((end) => { end.before(`<p style="margin-top:8px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</p>`, { html: true }); });
     } })
     .on("body", { element(el) {
       el.onEndTag((end) => {
-        if (!footerDone) end.before(`<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</footer>`, { html: true });
+        if (!footerDone) end.before(`${signup}<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</footer>`, { html: true });
         if (!tabDone) end.before(siteTabbar(pathname), { html: true });
         end.before(CHROME_SCRIPT, { html: true });
       });
