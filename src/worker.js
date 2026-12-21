@@ -558,7 +558,9 @@ async function getFilm(env, { slug, match, draft }) {
   facts.slug = slug || slugify(facts.title);
   const checked = getFixedScore(facts.title, facts.year) || getFixedScore(facts.slug, facts.year);
   let ai;
+  const cinemaScore = checked ? null : await readCinemaScore(env, facts.tmdb_id);
   if (checked) ai = applyFixedScore({ ...facts }, facts.slug);
+  else if (hasValidScores(cinemaScore)) ai = cinemaScore;
   else if (draft && hasValidScores(normaliseFilm(draft))) ai = draft;
   else ai = await aiAnalyse(env, facts);
   const saved = await writeFilm(env, facts, ai);
@@ -630,13 +632,15 @@ async function handleChat(req, env) {
       const cached = await getCached(env, cacheKey);
       if (cached) return jsonResponse({ text: JSON.stringify(withCheckedScores(cached)), cached: true }, req);
     }
-    if (body?.type === "search" && queryTitle) {
+    // Search and analyse both answer from the film's one stored record.
+    const isFilmLookup = body?.type === "search" || body?.type === "analyse";
+    if (isFilmLookup && queryTitle) {
       const known = await readFilmBySlug(env, slugify(queryTitle));
       if (known) return jsonResponse({ text: JSON.stringify(presentFilm(known)), cached: true }, req);
     }
     const validatedMatch = queryTitle ? await searchTMDBMovie(env, queryTitle) : null;
     // A title TMDB recognises is always answered from its stored record.
-    if (body?.type === "search" && validatedMatch) {
+    if (isFilmLookup && validatedMatch) {
       const film = await getFilm(env, { match: validatedMatch });
       if (hasValidScores(film)) return jsonResponse({ text: JSON.stringify(film) }, req);
       const quota = await isGeminiQuotaExhausted(env);
@@ -768,6 +772,45 @@ ${CHAT_STIM_GUIDE}`;
 }
 __name(aiScoreFilm, "aiScoreFilm");
 
+// A cinema film is scored once, like every other film: the In Cinemas list
+// is rebuilt hourly, but each film's scores are kept forever and reused. If
+// the film already has a stored record (someone searched it), that wins, and
+// a later search or film page reuses this synopsis score (see getFilm).
+var CINEMA_SCORE_PREFIX = "cinema:score:v1:";
+
+async function readCinemaScore(env, tmdbId) {
+  if (!tmdbId) return null;
+  try {
+    const raw = await env.FILM_CACHE.get(CINEMA_SCORE_PREFIX + tmdbId);
+    return raw ? JSON.parse(raw) : null;
+  } catch { return null; }
+}
+__name(readCinemaScore, "readCinemaScore");
+
+var CINEMA_SCORE_FIELDS = ["toddler_safe_score", "stimulation_score", "summary", "positive_tags", "warning_tags", "parent_note", "emoji", "score_basis"];
+
+async function cinemaScores(env, tmdbId, title, year, source) {
+  const rec = await readFilmById(env, tmdbId);
+  if (hasValidScores(rec)) {
+    const f = presentFilm(rec);
+    const out = {};
+    for (const k of [...CINEMA_SCORE_FIELDS, "verdict", "min_age", "reviewed"]) if (f[k] !== undefined) out[k] = f[k];
+    return out;
+  }
+  const stored = await readCinemaScore(env, tmdbId);
+  if (hasValidScores(stored)) return withCheckedScores(stored);
+  const fresh = await aiScoreFilm(env, title, year, source);
+  if (!hasValidScores(fresh)) return fresh;
+  const keep = {};
+  for (const k of CINEMA_SCORE_FIELDS) if (fresh[k] !== undefined) keep[k] = fresh[k];
+  // Two visitors at once could both score it; re-read so the first one stands.
+  const raced = await readCinemaScore(env, tmdbId);
+  if (hasValidScores(raced)) return withCheckedScores(raced);
+  try { await env.FILM_CACHE.put(CINEMA_SCORE_PREFIX + tmdbId, JSON.stringify(keep)); } catch {}
+  return fresh;
+}
+__name(cinemaScores, "cinemaScores");
+
 // ── /api/cinema ────────────────────────────────────────────────────────────
 
 async function handleCinema(req, env) {
@@ -826,7 +869,7 @@ async function handleCinema(req, env) {
           const year     = m.release_date ? parseInt(m.release_date.split("-")[0]) : 0;
           const genres   = (detail.genres || []).map((g) => g.name);
           const overview = detail.overview || m.overview || "";
-          const aiScores = await aiScoreFilm(env, m.title, year, { overview, certification: cert, genres });
+          const aiScores = await cinemaScores(env, m.id, m.title, year, { overview, certification: cert, genres });
           return {
             tmdb_id:       m.id,
             title:         m.title,
@@ -2259,7 +2302,10 @@ async function runHealthChecks(env, ctx) {
       if (!validScore(parsed.toddler_safe_score) || !validScore(parsed.stimulation_score)) {
         throw new Error(`Scores missing or out of range: ${JSON.stringify(parsed).slice(0, 150)}`);
       }
-      return `model ${env.GEMINI_MODEL}, safe ${parsed.toddler_safe_score}, stim ${parsed.stimulation_score}`;
+      // The model's numbers here are a throwaway liveness test and are never
+      // shown or stored: parents only ever see the stored record (checked by
+      // "Stored scores" below), so they aren't reported to avoid confusion.
+      return `model ${env.GEMINI_MODEL} answered with valid scores (test call only, not shown on the site)`;
     }),
     healthCheck("TMDB lookup", async () => {
       const match = await searchTMDBMovie(env, HEALTH_FILM);
@@ -2279,6 +2325,18 @@ async function runHealthChecks(env, ctx) {
         throw new Error(`Scores empty or 0: safe=${film.toddler_safe_score} stim=${film.stimulation_score}`);
       }
       return `${film.title || HEALTH_FILM}: safe ${film.toddler_safe_score}, stim ${film.stimulation_score}${body.cached ? " (cached)" : ""}`;
+    }),
+    // Scores must never drift: what search shows for the health film must match
+    // its checked score, and the stored record must exist and never expire.
+    healthCheck("Stored scores", async () => {
+      const fx  = getFixedScore(HEALTH_FILM_SLUG);
+      const rec = await readFilmBySlug(env, HEALTH_FILM_SLUG);
+      if (!rec) throw new Error(`No stored record for ${HEALTH_FILM_SLUG}`);
+      const shown = presentFilm(rec, HEALTH_FILM_SLUG);
+      if (fx && (shown.toddler_safe_score !== fx.toddler_safe_score || shown.stimulation_score !== fx.stimulation_score)) {
+        throw new Error(`Shown safe ${shown.toddler_safe_score}/stim ${shown.stimulation_score} but checked score is safe ${fx.toddler_safe_score}/stim ${fx.stimulation_score}`);
+      }
+      return `${shown.title}: safe ${shown.toddler_safe_score}, stim ${shown.stimulation_score}, matches checked score, stored ${String(rec.created || "").slice(0, 10)}`;
     }),
     healthCheck("Film page", async () => {
       const res = await internal(`/film/${HEALTH_FILM_SLUG}`);
