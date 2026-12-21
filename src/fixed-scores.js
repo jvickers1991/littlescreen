@@ -13,18 +13,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { verdictFor } from "./film-rules.js";
+import { MORE_FIXED_SCORES, MORE_REVIEWED } from "./fixed-scores-more.js";
 
-export const FIXED_SCORES_REVIEWED = "2026-12-20";
+// First batch (50 films) reviewed 2026-12-20; second batch (src/fixed-scores-more.js)
+// 2026-12-21. FIXED_SCORES_REVIEWED is the latest review, shown on /how-we-score.
+const FIRST_REVIEWED = "2026-12-20";
+export const FIXED_SCORES_REVIEWED = MORE_REVIEWED;
 
 // Shared defaults: every entry gets reviewed date and a derived verdict.
 // The verdict comes from the Safety score alone, with the fixed thresholds in
 // src/film-rules.js, so a checked film can't show a label its score contradicts.
 function entry(e) {
   const verdict = verdictFor(e.toddler_safe_score);
-  return { verdict, reviewed: FIXED_SCORES_REVIEWED, ...e };
+  return { verdict, reviewed: FIRST_REVIEWED, ...e };
 }
 
-export const FIXED_SCORES = {
+const FIRST_BATCH = {
   // ── Very calm (stimulation 1) ──────────────────────────────────────────────
   "my-neighbour-totoro": entry({
     title: "My Neighbour Totoro", year: 1988, aliases: ["my-neighbor-totoro", "totoro"],
@@ -585,6 +589,11 @@ export const FIXED_SCORES = {
     parent_note: "PG in the UK; very fast and loud, better for 5+.",
   }),
 };
+
+export const FIXED_SCORES = { ...FIRST_BATCH };
+for (const [slug, e] of Object.entries(MORE_FIXED_SCORES)) {
+  if (!FIXED_SCORES[slug]) FIXED_SCORES[slug] = entry({ reviewed: MORE_REVIEWED, ...e });
+}
 
 // ── Lookup ───────────────────────────────────────────────────────────────────
 

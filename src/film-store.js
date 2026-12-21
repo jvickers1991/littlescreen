@@ -12,7 +12,7 @@
 // model again would give a different answer (it is not deterministic).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { applyFixedScore } from "./fixed-scores.js";
+import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
 import { normaliseFilm, suggestedAge, VERDICTS } from "./film-rules.js";
 
 export const FILM_RECORD_PREFIX = "film:v3:";
@@ -62,7 +62,14 @@ export async function readFilmBySlug(env, slug) {
   if (!slug) return null;
   try {
     const id = await env.FILM_CACHE.get(aliasKey(slug));
-    return id ? readFilmById(env, id) : null;
+    const rec = id ? await readFilmById(env, id) : null;
+    // A slug that belongs to a checked film must point at that film, not a
+    // same-titled one from another year (the-snowman once pointed at the 2017
+    // thriller). Treat a mismatch as missing so the page re-resolves via TMDB
+    // with the checked year and re-links the slug.
+    const fx = rec ? getFixedScore(slug) : null;
+    if (fx?.year && Number(rec.year) && Math.abs(Number(rec.year) - fx.year) > 1) return null;
+    return rec;
   } catch { return null; }
 }
 
