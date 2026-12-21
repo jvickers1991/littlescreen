@@ -606,6 +606,32 @@ const ALIAS_INDEX = (() => {
   return idx;
 })();
 
+// Films James approved from the weekly ops queue (littlescreen-ops Worker).
+// They live in one KV key, not in this file, and are merged in at runtime by
+// loadApprovedScores() in src/approved-scores.js. Pass the whole current set:
+// approved films no longer in it (withdrawn) are taken out again. An entry
+// written in this file always wins and is never replaced or removed.
+export function syncApprovedScores(entries) {
+  const next = entries && typeof entries === "object" ? entries : {};
+  for (const [slug, e] of Object.entries(FIXED_SCORES)) {
+    if (e.approved_via && !next[slug]) {
+      delete FIXED_SCORES[slug];
+      for (const [k, v] of Object.entries(ALIAS_INDEX)) if (v === slug) delete ALIAS_INDEX[k];
+    }
+  }
+  let added = 0;
+  for (const [slug, raw] of Object.entries(next)) {
+    if (!slug || !raw || (FIXED_SCORES[slug] && !FIXED_SCORES[slug].approved_via)) continue;
+    const e = entry({ ...raw, reviewed: raw.reviewed || FIXED_SCORES_REVIEWED, approved_via: raw.approved_via || "ops-queue" });
+    FIXED_SCORES[slug] = e;
+    ALIAS_INDEX[slug] = slug;
+    ALIAS_INDEX[slugifyTitle(e.title)] ||= slug;
+    for (const a of e.aliases || []) ALIAS_INDEX[a] ||= slug;
+    added++;
+  }
+  return added;
+}
+
 // Returns { slug, ...entry } or null. `year`, when known, must be within one
 // year of the checked film, so remakes with the same title don't match.
 export function getFixedScore(slugOrTitle, year) {

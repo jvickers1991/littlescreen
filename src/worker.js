@@ -10,6 +10,8 @@ import { applySiteChrome } from "./site-chrome.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs } from "./film-store.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
+import { loadApprovedScores } from "./approved-scores.js";
+import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle } from "./seo.js";
@@ -260,12 +262,24 @@ __name(setCache, "setCache");
 
 // ── Gemini ─────────────────────────────────────────────────────────────────
 
+// Daily Gemini call count for the weekly ops report (usage vs the free tier).
+// One KV read and write per call; kept 40 days.
+async function countGeminiCall(env) {
+  try {
+    const key = `usage:gemini:${new Date().toISOString().slice(0, 10)}`;
+    const n = parseInt((await env.VISITS.get(key)) || "0", 10) || 0;
+    await env.VISITS.put(key, String(n + 1), { expirationTtl: 40 * 24 * 60 * 60 });
+  } catch {}
+}
+__name(countGeminiCall, "countGeminiCall");
+
 async function generateGemini(env, prompt, opts = {}) {
   const GEMINI_KEY   = env.GEMINI_API_KEY;
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-2.0-flash-lite";
   if (!GEMINI_KEY) { console.error("[gemini] GEMINI_API_KEY is missing"); return ""; }
   try {
     const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`;
+    await countGeminiCall(env);
     const res  = await fetch(url, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
@@ -2379,6 +2393,7 @@ var worker_default = {
     // Every request comes through here (run_worker_first) so security headers
     // apply to the static pages in public/ as well.
     const url = new URL(request.url);
+    await loadApprovedScores(env);
     if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
@@ -2411,5 +2426,70 @@ var worker_default = {
     await runHealthAndAlert(env, ctx);
   },
 };
+
+// ── Ops bridge ─────────────────────────────────────────────────────────────
+// Private RPC entrypoint for the littlescreen-ops Worker (weekly content,
+// quality and report jobs). Only Workers in this account with a service
+// binding to entrypoint "OpsBridge" can call it; it has no URL. It lets the
+// ops Worker use TMDB and Gemini without its own copies of the API keys, and
+// read films exactly as the live site presents them.
+var TMDB_BRIDGE_PATHS = /^\/(discover\/movie|search\/movie|movie\/now_playing|movie\/upcoming|movie\/\d+(\/release_dates)?)$/;
+
+export class OpsBridge extends WorkerEntrypoint {
+  async fetch() { return new Response("Not found", { status: 404 }); }
+
+  // GET a TMDB v3 path from a fixed allow-list; returns the JSON or null.
+  async tmdb(path, params = {}) {
+    if (!TMDB_BRIDGE_PATHS.test(String(path)) || !this.env.TMDB_API_KEY) return null;
+    const qs = new URLSearchParams({ ...params, api_key: this.env.TMDB_API_KEY });
+    const res = await fetch(`${TMDB_BASE}${path}?${qs}`);
+    return res.ok ? res.json() : null;
+  }
+
+  // One Gemini call with a JSON schema; returns the text or { error }.
+  async gemini(prompt, schema) {
+    return generateGemini(this.env, String(prompt).slice(0, 20000), schema ? { schema } : { json: true });
+  }
+
+  // Checked scores as the live site has them (code + approved from KV).
+  async checkedScores() {
+    await loadApprovedScores(this.env);
+    return FIXED_SCORES;
+  }
+
+  // Slugs of every stored film record.
+  async storedSlugs() {
+    return listFilmSlugs(this.env, 2000);
+  }
+
+  // Films as every page shows them, for the weekly quality check.
+  async presentFilms(slugs) {
+    await loadApprovedScores(this.env);
+    const list = (Array.isArray(slugs) ? slugs : []).slice(0, 400);
+    const recs = await Promise.all(list.map((s) => readFilmBySlug(this.env, s)));
+    return list.map((slug, i) => {
+      const rec = recs[i];
+      if (!rec) return { slug, missing: true };
+      const f = presentFilm(rec, slug);
+      return {
+        slug, record_slug: rec.slug, tmdb_id: rec.tmdb_id, title: f.title, year: f.year,
+        runtime_mins: rec.runtime_mins ?? null, poster: Boolean(rec.poster_url),
+        stored_safe: rec.toddler_safe_score, stored_stim: rec.stimulation_score,
+        safe: f.toddler_safe_score, stim: f.stimulation_score, verdict: f.verdict,
+        suggested_age: f.suggested_age, min_age: f.min_age ?? null, score_source: f.score_source,
+      };
+    });
+  }
+
+  // Gemini calls per day for the last `days` days (newest first).
+  async geminiUsage(days = 7) {
+    const out = [];
+    for (let i = 0; i < Math.min(days, 31); i++) {
+      const d = new Date(Date.now() - i * 86400000).toISOString().slice(0, 10);
+      out.push({ date: d, calls: parseInt((await this.env.VISITS.get(`usage:gemini:${d}`)) || "0", 10) || 0 });
+    }
+    return out;
+  }
+}
 
 export { worker_default as default };
