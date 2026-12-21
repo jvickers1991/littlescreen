@@ -14,7 +14,8 @@
 // littlescreen.app/ops/* (src/review.js).
 //
 // Admin (Authorization: Bearer <OPS_ADMIN_KEY>, only if that secret is set):
-//   POST /ops/run?job=quality|content|report   run a job now
+//   POST /ops/run?job=quality|content|report   run a job now (GET also works,
+//                                              e.g. from Browser Rendering)
 //   GET  /ops/preview                          the report as HTML, not sent
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -49,7 +50,7 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
-    if (url.pathname === "/ops/run" && request.method === "POST") {
+    if (url.pathname === "/ops/run" && ["GET", "POST"].includes(request.method)) {
       if (!isAdmin(request, env)) return new Response("Not found", { status: 404 });
       const job = url.searchParams.get("job");
       if (!JOBS[job]) return Response.json({ error: "job must be quality, content or report" }, { status: 400 });
