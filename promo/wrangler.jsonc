@@ -40,4 +40,5 @@
   // Secrets (set with `wrangler secret put`, from the promo/ folder):
   //   DIGEST_TO   - the address to email; must be a verified Email Routing destination
   //   ADMIN_KEY   - optional; enables GET /preview and POST /run with "Authorization: Bearer <key>"
+  //   BUTTONDOWN_API_KEY - optional; Mondays also create the weekly email as a Buttondown draft
 }

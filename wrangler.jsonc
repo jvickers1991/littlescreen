@@ -43,6 +43,7 @@
   }
   // Secrets (NOT stored here; set with `wrangler secret put`):
   //   GEMINI_API_KEY, TMDB_API_KEY, ADMIN_SECRET_KEY
+  //   BUTTONDOWN_API_KEY: turns on the weekly email signup box and /api/subscribe
   //   ALERT_EMAIL_TO: where health check alerts go (a verified Email Routing address)
   //   GROQ_API_KEY is still set on the Worker but no longer used.
 }
