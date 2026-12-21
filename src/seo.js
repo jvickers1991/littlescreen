@@ -159,9 +159,15 @@ ul.cards{list-style:none;display:flex;flex-direction:column;gap:12px}
 .more a{display:inline-block;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F}
 .more a:hover{border-color:#4A6A90;text-decoration:none}
 .az{columns:2;column-gap:24px;list-style:none}@media(max-width:560px){.az{columns:1}}.az li{padding:4px 0}
-footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF}footer a{color:#6B6780}`;
+.kind-switch{display:inline-flex;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:14px;padding:4px;margin:0 0 20px;gap:2px}
+.kind-switch a{display:inline-flex;align-items:center;min-height:40px;padding:0 18px;border-radius:10px;font-weight:700;font-size:15px;color:#5C5870}
+.kind-switch a[aria-current="page"]{background:#FFFFFF;color:#2E2A3F;box-shadow:0 1px 3px rgba(46,42,63,.16)}
+.kind-switch a:hover{text-decoration:none;color:#2E2A3F}
+footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF}footer a{color:#6B6780}
+.ls-tabbar{display:none}
+@media(max-width:600px){.ls-tabbar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:150;padding:.25rem .25rem calc(.25rem + env(safe-area-inset-bottom));backdrop-filter:blur(8px)}.ls-tabbar a{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.15rem;text-decoration:none;position:relative}.ls-tabbar .ls-count{position:absolute;top:4px;left:calc(50% + 6px);min-width:16px;height:16px;padding:0 4px;border-radius:8px;font-size:.6rem;font-weight:700;display:none;align-items:center;justify-content:center}.ls-tabbar .ls-count.has{display:flex}body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}}`;
 
-function shell({ title, description, path, ld = [], body, noindex = false }) {
+function shell({ title, description, path, ld = [], body, noindex = false, head = "" }) {
   const url = SITE + path;
   return `<!DOCTYPE html>
 <html lang="en-GB">
@@ -182,12 +188,13 @@ ${noindex ? '<meta name="robots" content="noindex">' : ""}
 ${ld.map(jsonLd).join("\n")}
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,100,0&family=Nunito:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>${BASE_CSS}</style>
+${head}
 ${GA_SNIPPET}
 </head>
 <body>
 <header>
   <a class="logo" href="/">🎬 Little Screen</a>
-  <nav><a href="/films">Film guides</a><a href="/calm-films-for-toddlers">Calm films</a><a href="/stimulation">Stimulation</a><a href="/">Search a film</a></nav>
+  <nav><a href="/films">Film guides</a><a href="/tv">TV guides</a><a href="/stimulation">Stimulation</a><a href="/">Search</a></nav>
 </header>
 <main class="page">
 ${body}
@@ -203,6 +210,11 @@ function breadcrumbs(items) {
     "@type": "BreadcrumbList",
     itemListElement: items.map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE + path })),
   };
+}
+
+// Films / TV shows switch at the top of Browse (/films and /tv).
+export function kindSwitch(current) {
+  return `<nav class="kind-switch" aria-label="Browse films or TV shows"><a href="/films"${current === "film" ? ' aria-current="page"' : ""}>Films</a><a href="/tv"${current === "tv" ? ' aria-current="page"' : ""}>TV shows</a></nav>`;
 }
 
 // ── Data ───────────────────────────────────────────────────────────────────
@@ -337,6 +349,7 @@ export async function handleFilmsIndex(request, env, ctx, warm) {
     },
   ];
   const body = `<nav class="crumbs"><a href="/">Home</a> › Film guides</nav>
+${kindSwitch("film")}
 <h1>Film guides for parents of toddlers</h1>
 <p class="lede">Is it too scary? Too loud and fast? What age is it really for? Each guide gives a toddler safety score, a stimulation score, the scenes to watch out for and where to stream it in the UK.</p>
 ${popular.length ? `<h2 id="popular">Most searched right now</h2>
@@ -425,20 +438,22 @@ var STATIC_PATHS = [
   ["/stimulation", "0.8"], ["/how-we-score", "0.7"], ["/about", "0.6"], ["/privacy", "0.2"],
 ];
 
-export async function handleSitemap(request, env) {
+// `extra` is [path, priority, lastmod?] rows from other sections (TV shows).
+export async function handleSitemap(request, env, extra = []) {
   const today = new Date().toISOString().slice(0, 10);
   const urls = [
     ...STATIC_PATHS.map(([p, pr]) => [p, pr]),
     ...Object.keys(LIST_PAGES).map((p) => [p, "0.8"]),
     ...(await loadSeoFilms(env)).films.map((f) => [`/film/${f.slug}`, f.score_source === "checked" ? "0.7" : "0.6"]),
     ...allSlugs().filter((s) => !FIXED_SCORES?.[s]).map((s) => [`/film/${s}`, "0.6"]),
+    ...extra,
   ];
   const seenPaths = new Set();
   urls.splice(0, urls.length, ...urls.filter(([p]) => !seenPaths.has(p) && seenPaths.add(p)));
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([p, pr]) => {
-    const reviewed = p.startsWith("/film/") && FIXED_SCORES?.[p.slice(6)]?.reviewed;
+${urls.map(([p, pr, lastmod]) => {
+    const reviewed = lastmod || (p.startsWith("/film/") && FIXED_SCORES?.[p.slice(6)]?.reviewed);
     return `  <url><loc>${SITE}${p}</loc>${reviewed ? `<lastmod>${String(reviewed).slice(0, 10)}</lastmod>` : ""}<priority>${pr}</priority></url>`;
   }).join("\n")}
 </urlset>`;
@@ -449,4 +464,4 @@ function html(body) {
   return new Response(body, { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "public, max-age=600" } });
 }
 
-export { allSlugs as seoFilmSlugs };
+export { allSlugs as seoFilmSlugs, shell, esc, jsonLd, breadcrumbs, html, warnLabels };

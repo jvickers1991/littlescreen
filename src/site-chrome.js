@@ -4,12 +4,12 @@
 // The Worker runs every HTML response (static pages in public/ and the pages
 // it renders itself) through applySiteChrome(), which swaps each page's own
 // <header> and tab bar for these and adds the theme, fonts and favicons.
-// Four destinations only: Search, Browse films, In cinemas, How we score.
+// Four destinations only: Search, Browse (films and TV), In cinemas, How we score.
 // ─────────────────────────────────────────────────────────────────────────────
 
 const NAV = [
   ["/", "Search"],
-  ["/films", "Browse films"],
+  ["/films", "Browse"],
   ["/cinema", "In cinemas"],
   ["/how-we-score", "How we score"],
 ];
@@ -17,7 +17,7 @@ const NAV = [
 function currentNav(pathname) {
   const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (p === "/" || p === "/index") return "/";
-  if (p === "/films" || p === "/top10" || p.startsWith("/film/") || /^\/(calm|not-scary|too-scary|films-for)/.test(p)) return "/films";
+  if (p === "/films" || p === "/top10" || p === "/tv" || p.startsWith("/film/") || p.startsWith("/tv/") || /^\/(calm|not-scary|too-scary|films-for|overstimulating)/.test(p)) return "/films";
   if (p === "/cinema") return "/cinema";
   if (p === "/how-we-score" || p === "/stimulation" || p === "/about") return "/how-we-score";
   return "";

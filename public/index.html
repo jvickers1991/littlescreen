@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBF5EA">
-<title>Little Screen: is this film OK for my toddler?</title>
-<meta name="description" content="Check any film for toddlers and pre-schoolers: how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, for UK parents.">
-<meta name="keywords" content="toddler films, preschool movies, kids films safe, age-appropriate films, children's film guide, toddler movie recommendations, safe films for kids, AI film ratings">
+<title>Little Screen: is this film or TV show OK for my toddler?</title>
+<meta name="description" content="Check any film or TV show for toddlers and pre-schoolers: how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, for UK parents.">
+<meta name="keywords" content="toddler films, toddler TV shows, preschool movies, low stimulation shows, kids films safe, age-appropriate films, children's film guide, toddler movie recommendations, safe films for kids, AI film ratings">
 <meta name="author" content="Little Screen">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://littlescreen.app/">
@@ -31,7 +31,7 @@
   "@context": "https://schema.org",
   "@type": "WebApplication",
   "name": "Little Screen",
-  "description": "AI-powered film guide for parents of toddlers and pre-schoolers (ages 0-5). Get safety ratings, stimulation scores, and age-appropriate recommendations.",
+  "description": "Screen guide for parents of toddlers and pre-schoolers (ages 0-5): safety ratings, stimulation scores and suggested ages for films and TV shows.",
   "url": "https://littlescreen.app",
   "applicationCategory": "Entertainment",
   "operatingSystem": "Web Browser",
@@ -412,6 +412,12 @@
   </script>
 
 
+<style>
+.kind-switch{display:flex;width:fit-content;gap:2px;background:var(--paper-deep,#F4ECDD);border:1px solid var(--line,#E9DFCC);border-radius:12px;padding:3px;margin:0 auto 0.75rem}
+.kind-btn{min-height:40px;padding:0 1.1rem;border:none;border-radius:9px;background:transparent;color:#5C5870;font-family:'Nunito',sans-serif;font-size:0.92rem;font-weight:700;cursor:pointer}
+.kind-btn.active{background:#FFFFFF;color:#2E2A3F;box-shadow:0 1px 3px rgba(46,42,63,.16)}
+a.example-pill{text-decoration:none;color:inherit}
+</style>
 </head>
 <body>
 
@@ -437,8 +443,8 @@
 </header>
 
 <div class="hero">
-  <h1>Is this film OK for your toddler?</h1>
-  <p>Type a film and we'll tell you how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, no sign-up.</p>
+  <h1>Is this film or show OK for your toddler?</h1>
+  <p>Type a film or TV show and we'll tell you how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, no sign-up.</p>
 
   <div class="mode-tabs">
     <button class="mode-tab active" id="tabSearch" onclick="switchMode('search')">Search by title</button>
@@ -447,8 +453,12 @@
 
   <!-- SEARCH MODE -->
   <div id="searchMode">
+    <div class="kind-switch" role="group" aria-label="Search films or TV shows">
+      <button type="button" class="kind-btn active" id="kindFilm" aria-pressed="true" onclick="setKind('film')">Films</button>
+      <button type="button" class="kind-btn" id="kindTv" aria-pressed="false" onclick="setKind('tv')">TV shows</button>
+    </div>
     <div class="search-wrap">
-      <label for="searchInput" class="sr-only">Film title</label>
+      <label for="searchInput" class="sr-only" id="searchLabel">Film title</label>
       <input type="text" class="search-input" id="searchInput"
         placeholder="Search any film"
         onkeydown="handleSearchKeydown(event)"
@@ -458,7 +468,17 @@
       <button class="search-btn" id="searchBtn" onclick="searchFilm()">Check it</button>
       <div class="autocomplete-list" id="autocompleteList"></div>
     </div>
-    <div class="example-searches">
+    <div class="example-searches" id="tvExamples" style="display:none">
+      <button class="example-pill" onclick="quickShow('Bluey')">Bluey</button>
+      <button class="example-pill" onclick="quickShow('Hey Duggee')">Hey Duggee</button>
+      <button class="example-pill" onclick="quickShow('CoComelon')">CoComelon</button>
+      <button class="example-pill" onclick="quickShow('Peppa Pig')">Peppa Pig</button>
+      <button class="example-pill" onclick="quickShow('PAW Patrol')">PAW Patrol</button>
+      <button class="example-pill" onclick="quickShow('Ms Rachel')">Ms Rachel</button>
+      <button class="example-pill" onclick="quickShow('In the Night Garden')">In the Night Garden</button>
+      <a class="example-pill" href="/tv">All 40 shows →</a>
+    </div>
+    <div class="example-searches" id="filmExamples">
       <button class="example-pill" onclick="quickSearch('Peppa Pig: My First Cinema Experience')">Peppa Pig</button>
       <button class="example-pill" onclick="quickSearch('The Tiger Who Came to Tea')">Tiger Who Came to Tea</button>
       <button class="example-pill" onclick="quickSearch('Paddington')">Paddington</button>
@@ -772,7 +792,7 @@ async function discoverFilms(){
   }
 }
 
-function quickSearch(title){switchMode('search');document.getElementById('searchInput').value=title;closeSuggestions();searchFilm();}
+function quickSearch(title){switchMode('search');if(searchKind==='tv')setKind('film');document.getElementById('searchInput').value=title;closeSuggestions();searchFilm();}
 
 // Autocomplete / predictive text
 const FILM_SUGGESTIONS=[
@@ -968,7 +988,7 @@ function showSuggestions(){
   const q=input.value.trim().toLowerCase();
   acActiveIdx=-1;
   if(q.length<2){list.classList.remove('open');list.innerHTML='';return;}
-  const matches=FILM_SUGGESTIONS.filter(f=>f.t.toLowerCase().includes(q)).slice(0,8);
+  const matches=currentSuggestions().filter(f=>f.t.toLowerCase().includes(q)).slice(0,8);
   if(!matches.length){list.classList.remove('open');list.innerHTML='';return;}
   list.innerHTML=matches.map((f,i)=>{
     const idx=f.t.toLowerCase().indexOf(q);
@@ -983,6 +1003,7 @@ function showSuggestions(){
 
   // Fetch posters async and swap in when ready
   matches.forEach((f,i)=>{
+    if(searchKind==='tv') return;
     if(posterCache[f.t+'|'+f.y]!==undefined) return;
     fetchPoster(f.t,f.y).then(url=>{
       if(!url) return;
@@ -1021,7 +1042,7 @@ function handleSearchKeydown(e){
   if(list.classList.contains('open')&&items.length){
     if(e.key==='ArrowDown'){e.preventDefault();acActiveIdx=Math.min(acActiveIdx+1,items.length-1);highlightAcItem();return;}
     if(e.key==='ArrowUp'){e.preventDefault();acActiveIdx=Math.max(acActiveIdx-1,-1);highlightAcItem();return;}
-    if(e.key==='Enter'&&acActiveIdx>=0){e.preventDefault();const title=FILM_SUGGESTIONS.filter(f=>f.t.toLowerCase().includes(document.getElementById('searchInput').value.trim().toLowerCase()))[acActiveIdx];if(title){pickSuggestion(title.t);}return;}
+    if(e.key==='Enter'&&acActiveIdx>=0){e.preventDefault();const title=currentSuggestions().filter(f=>f.t.toLowerCase().includes(document.getElementById('searchInput').value.trim().toLowerCase()))[acActiveIdx];if(title){pickSuggestion(title.t);}return;}
     if(e.key==='Escape'){closeSuggestions();return;}
   }
   if(e.key==='Enter') searchFilm();
@@ -1029,9 +1050,50 @@ function handleSearchKeydown(e){
 
 document.addEventListener('click',function(e){if(!e.target.closest('.search-wrap'))closeSuggestions();});
 
+// ── Films / TV shows switch ──
+// TV shows only have checked scores (no AI estimates), so a TV search either
+// opens the show's guide or says we haven't checked it yet.
+let searchKind='film';
+let TV_SUGGESTIONS=[];
+function currentSuggestions(){return searchKind==='tv'?TV_SUGGESTIONS:FILM_SUGGESTIONS;}
+function setKind(kind){
+  searchKind=kind==='tv'?'tv':'film';
+  const tv=searchKind==='tv';
+  document.getElementById('kindFilm').classList.toggle('active',!tv);
+  document.getElementById('kindTv').classList.toggle('active',tv);
+  document.getElementById('kindFilm').setAttribute('aria-pressed',String(!tv));
+  document.getElementById('kindTv').setAttribute('aria-pressed',String(tv));
+  document.getElementById('tvExamples').style.display=tv?'':'none';
+  document.getElementById('filmExamples').style.display=tv?'none':'';
+  document.getElementById('searchInput').placeholder=tv?'Search a TV show, like Bluey':'Search any film';
+  document.getElementById('searchLabel').textContent=tv?'TV show title':'Film title';
+  closeSuggestions();
+  if(tv&&!TV_SUGGESTIONS.length){fetch('/api/tv-search?list=1').then(r=>r.ok?r.json():[]).then(l=>{TV_SUGGESTIONS=Array.isArray(l)?l:[];}).catch(()=>{});}
+}
+function quickShow(title){switchMode('search');setKind('tv');document.getElementById('searchInput').value=title;closeSuggestions();searchShow(title);}
+async function searchShow(query){
+  const area=document.getElementById('resultsArea');
+  try{
+    const res=await fetch('/api/tv-search?q='+encodeURIComponent(query));
+    const data=await res.json();
+    if(data&&data.match&&data.match.slug){location.href='/tv/'+data.match.slug;return;}
+    document.getElementById('welcomeState').style.display='none';
+    const safe=query.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    area.innerHTML=`
+      <div class="state-card" role="status">
+        <h3>We haven't checked "${safe}" yet</h3>
+        <p>We only score TV shows we've checked against published guidance, so we don't guess. We've noted that you asked, and the most-asked-for shows get checked next.</p>
+        <div class="state-actions"><a class="btn-primary" href="/tv">See the 40 shows we've checked</a> <button class="btn-primary" onclick="setKind('film');searchFilm()">Search it as a film</button></div>
+      </div>`;
+  }catch(e){
+    area.innerHTML='<div class="state-card" role="alert"><h3>Something went wrong</h3><p>Please try again in a minute.</p></div>';
+  }
+}
+
 async function searchFilm(){
   const query=document.getElementById('searchInput').value.trim();
   if(!query){document.getElementById('searchInput').focus();return;}
+  if(searchKind==='tv'){closeSuggestions();return searchShow(query);}
   closeSuggestions();
   showLoading('search');
   const msgs=['Checking for scary bits…','Looking for loud scenes…','Checking the scores…','Scanning for sad moments…'];
@@ -1482,6 +1544,7 @@ if ('serviceWorker' in navigator) {
 (function(){
   var p=new URLSearchParams(window.location.search);
   var q=p.get('q')||p.get('search');
+  if(p.get('kind')==='tv'){ setKind('tv'); if(q){ quickShow(q); q=null; } }
   if(q){ quickSearch(q); }
   if(p.get('list')){ openWatchlist(); }
   if(typeof syncPressed==='function') syncPressed();
