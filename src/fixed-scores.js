@@ -13,18 +13,22 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { verdictFor } from "./film-rules.js";
+import { MORE_FIXED_SCORES, MORE_REVIEWED } from "./fixed-scores-more.js";
 
-export const FIXED_SCORES_REVIEWED = "2026-12-20";
+// First batch (50 films) reviewed 2026-12-20; second batch (src/fixed-scores-more.js)
+// 2026-12-21. FIXED_SCORES_REVIEWED is the latest review, shown on /how-we-score.
+const FIRST_REVIEWED = "2026-12-20";
+export const FIXED_SCORES_REVIEWED = MORE_REVIEWED;
 
 // Shared defaults: every entry gets reviewed date and a derived verdict.
 // The verdict comes from the Safety score alone, with the fixed thresholds in
 // src/film-rules.js, so a checked film can't show a label its score contradicts.
 function entry(e) {
   const verdict = verdictFor(e.toddler_safe_score);
-  return { verdict, reviewed: FIXED_SCORES_REVIEWED, ...e };
+  return { verdict, reviewed: FIRST_REVIEWED, ...e };
 }
 
-export const FIXED_SCORES = {
+const FIRST_BATCH = {
   // ── Very calm (stimulation 1) ──────────────────────────────────────────────
   "my-neighbour-totoro": entry({
     title: "My Neighbour Totoro", year: 1988, aliases: ["my-neighbor-totoro", "totoro"],
@@ -586,6 +590,11 @@ export const FIXED_SCORES = {
   }),
 };
 
+export const FIXED_SCORES = { ...FIRST_BATCH };
+for (const [slug, e] of Object.entries(MORE_FIXED_SCORES)) {
+  if (!FIXED_SCORES[slug]) FIXED_SCORES[slug] = entry({ reviewed: MORE_REVIEWED, ...e });
+}
+
 // ── Lookup ───────────────────────────────────────────────────────────────────
 
 export function slugifyTitle(value) {
@@ -605,6 +614,32 @@ const ALIAS_INDEX = (() => {
   }
   return idx;
 })();
+
+// Films James approved from the weekly ops queue (littlescreen-ops Worker).
+// They live in one KV key, not in this file, and are merged in at runtime by
+// loadApprovedScores() in src/approved-scores.js. Pass the whole current set:
+// approved films no longer in it (withdrawn) are taken out again. An entry
+// written in this file always wins and is never replaced or removed.
+export function syncApprovedScores(entries) {
+  const next = entries && typeof entries === "object" ? entries : {};
+  for (const [slug, e] of Object.entries(FIXED_SCORES)) {
+    if (e.approved_via && !next[slug]) {
+      delete FIXED_SCORES[slug];
+      for (const [k, v] of Object.entries(ALIAS_INDEX)) if (v === slug) delete ALIAS_INDEX[k];
+    }
+  }
+  let added = 0;
+  for (const [slug, raw] of Object.entries(next)) {
+    if (!slug || !raw || (FIXED_SCORES[slug] && !FIXED_SCORES[slug].approved_via)) continue;
+    const e = entry({ ...raw, reviewed: raw.reviewed || FIXED_SCORES_REVIEWED, approved_via: raw.approved_via || "ops-queue" });
+    FIXED_SCORES[slug] = e;
+    ALIAS_INDEX[slug] = slug;
+    ALIAS_INDEX[slugifyTitle(e.title)] ||= slug;
+    for (const a of e.aliases || []) ALIAS_INDEX[a] ||= slug;
+    added++;
+  }
+  return added;
+}
 
 // Returns { slug, ...entry } or null. `year`, when known, must be within one
 // year of the checked film, so remakes with the same title don't match.

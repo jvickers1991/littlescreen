@@ -6,13 +6,16 @@
 // the film's slug. Facts (title, year, runtime, poster, streaming services)
 // come from TMDB. The model only supplies scores, tags and short prose, and
 // checked scores (src/fixed-scores.js) are laid over the record on every read.
+//
+// A film is scored once. Records never expire and are never overwritten, so a
+// parent sees the same Safe and Stimulation scores on every visit; asking the
+// model again would give a different answer (it is not deterministic).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { applyFixedScore } from "./fixed-scores.js";
+import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
 import { normaliseFilm, suggestedAge, VERDICTS } from "./film-rules.js";
 
 export const FILM_RECORD_PREFIX = "film:v3:";
-const RECORD_TTL_S = 60 * 24 * 60 * 60; // 60 days, then re-analysed on next visit
 
 export function slugify(title) {
   return String(title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
@@ -59,28 +62,42 @@ export async function readFilmBySlug(env, slug) {
   if (!slug) return null;
   try {
     const id = await env.FILM_CACHE.get(aliasKey(slug));
-    return id ? readFilmById(env, id) : null;
+    const rec = id ? await readFilmById(env, id) : null;
+    // A slug that belongs to a checked film must point at that film, not a
+    // same-titled one from another year (the-snowman once pointed at the 2017
+    // thriller). Treat a mismatch as missing so the page re-resolves via TMDB
+    // with the checked year and re-links the slug.
+    const fx = rec ? getFixedScore(slug) : null;
+    if (fx?.year && Number(rec.year) && Math.abs(Number(rec.year) - fx.year) > 1) return null;
+    return rec;
   } catch { return null; }
 }
 
 export async function linkSlug(env, slug, tmdbId) {
   if (!slug || !tmdbId) return;
-  try { await env.FILM_CACHE.put(aliasKey(slug), String(tmdbId), { expirationTtl: RECORD_TTL_S }); } catch {}
+  try { await env.FILM_CACHE.put(aliasKey(slug), String(tmdbId)); } catch {}
 }
 
 // Writes a record if it has valid scores and a TMDB id. `facts` are the TMDB
 // fields (title, year, runtime, poster, services) and always win over the
-// model's; a model-supplied runtime is never stored.
+// model's; a model-supplied runtime is never stored. If a scored record for
+// the film already exists (two first visits at once), that one is kept and
+// returned, so the first score stands.
 export async function writeFilm(env, facts, ai) {
   const clean = normaliseFilm({ ...ai, ...facts });
   if (!facts?.tmdb_id || !hasScores(clean)) return null;
+  const existing = await readFilmById(env, facts.tmdb_id);
+  if (hasScores(existing)) {
+    await linkSlug(env, facts.slug || slugify(facts.title), existing.tmdb_id);
+    return existing;
+  }
   const rec = {};
   for (const k of STORED_FIELDS) if (clean[k] !== undefined) rec[k] = clean[k];
   rec.slug = facts.slug || slugify(facts.title);
   rec.runtime_mins = Number.isInteger(facts.runtime_mins) && facts.runtime_mins > 0 ? facts.runtime_mins : null;
   rec.created = new Date().toISOString();
   try {
-    await env.FILM_CACHE.put(recKey(rec.tmdb_id), JSON.stringify(rec), { expirationTtl: RECORD_TTL_S });
+    await env.FILM_CACHE.put(recKey(rec.tmdb_id), JSON.stringify(rec));
   } catch {}
   await linkSlug(env, rec.slug, rec.tmdb_id);
   return rec;
