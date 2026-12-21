@@ -15,6 +15,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle } from "./seo.js";
+import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
 import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
@@ -50,8 +51,8 @@ var PROVIDER_NAME_MAP = {
 
 // ── SEO constants ──────────────────────────────────────────────────────────
 
-var SEO_TITLE       = "Little Screen \u2013 AI film guide for parents of toddlers & pre-schoolers";
-var SEO_DESCRIPTION = "AI-powered film guide for parents. Get toddler safety scores, stimulation ratings and honest parent notes for hundreds of kids\u2019 films. Free \u00b7 UK streaming info included.";
+var SEO_TITLE       = "Little Screen \u2013 screen guide for parents of toddlers & pre-schoolers: films and TV";
+var SEO_DESCRIPTION = "A screen guide for parents of under-6s. Toddler safety scores, stimulation ratings and honest parent notes for kids\u2019 films and TV shows. Free \u00b7 UK streaming info included.";
 var SEO_SITE_URL    = "https://littlescreen.app";
 var SEO_OG_IMAGE    = "https://littlescreen.app/og-image.png";
 var ADSENSE_META    = '<meta name="google-adsense-account" content="ca-pub-9242512126873187">';
@@ -1664,7 +1665,7 @@ function handlePrivacyPage() {
   <p class="updated">Last updated: April 2026</p>
   <p>Little Screen (&ldquo;we&rdquo;, &ldquo;us&rdquo;, &ldquo;our&rdquo;) operates littlescreen.app. This policy explains what data we collect, why we collect it, and how we use it. We are committed to protecting your privacy in accordance with UK GDPR and the Data Protection Act 2018.</p>
   <h2>1. Who we are</h2>
-  <p>Little Screen is a film guide for parents of toddlers and pre-schoolers, based in the United Kingdom. If you have any questions about this policy, contact us at: <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a></p>
+  <p>Little Screen is a screen guide for parents of toddlers and pre-schoolers, based in the United Kingdom. If you have any questions about this policy, contact us at: <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a></p>
   <h2>2. What data we collect</h2>
   <p>We collect the following data when you use the site:</p>
   <ul>
@@ -1749,6 +1750,7 @@ var ROUTES = {
   "/api/stats":         handleStats,
   "/api/health":        handleHealth,
   "/api/scene-times":   handleSceneTimes,
+  "/api/tv-search":     (req, env) => handleTvSearch(req, env, { jsonResponse, checkRateLimit }),
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
   "/how-we-score":      handleHowWeScore,
@@ -2191,7 +2193,7 @@ function addGuideLinks(pathname, response, env = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
-  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/films-for-3-year-olds">Films for 3 year olds</a>';
+  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/tv">TV show guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/calm-tv-shows-for-toddlers">Calm TV shows</a>';
   const tsKey  = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
   const amzTag = String(env.AMAZON_ASSOCIATE_TAG || "").replace(/[^\w-]/g, "");
   return new HTMLRewriter()
@@ -2199,8 +2201,8 @@ function addGuideLinks(pathname, response, env = {}) {
       if (tsKey) el.append(`<meta name="turnstile-site-key" content="${tsKey}">`, { html: true });
       if (amzTag) el.append(`<meta name="amazon-associate-tag" content="${amzTag}">`, { html: true });
     } })
-    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#5C5870">Parent film guides${footerLinks}</p>`, { html: true }); } })
-    .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent film guides${footerLinks}</p>`, { html: true }); } })
+    .on("#visitCounter", { element(el) { el.before(`<p style="text-align:center;margin:1rem 0 0;font-size:0.8rem;color:#5C5870">Parent guides${footerLinks}</p>`, { html: true }); } })
+    .on("footer", { element(el) { el.append(`<p style="margin-top:8px;font-size:0.8rem">Parent guides${footerLinks}</p>`, { html: true }); } })
     .transform(response);
 }
 __name(addGuideLinks, "addGuideLinks");
@@ -2467,8 +2469,15 @@ var worker_default = {
       response = await handleListPage(request, env, ctx, url.pathname.replace(/\/+$/, ""), warmFilmPages(request, env));
     } else if (url.pathname === "/films" || url.pathname === "/films/") {
       response = await handleFilmsIndex(request, env, ctx, warmFilmPages(request, env));
+    } else if (url.pathname.startsWith("/tv/") && url.pathname.length > 4) {
+      const slug = url.pathname.slice(4).replace(/\/+$/, "").toLowerCase();
+      response = await handleTvPage(request, env, slug, ctx);
+    } else if (url.pathname === "/tv" || url.pathname === "/tv/") {
+      response = handleTvIndex();
+    } else if (TV_LIST_PAGES[url.pathname.replace(/\/+$/, "")]) {
+      response = handleTvListPage(url.pathname.replace(/\/+$/, ""));
     } else if (url.pathname === "/sitemap.xml") {
-      response = await handleSitemap(request, env);
+      response = await handleSitemap(request, env, tvSitemapRows());
     } else {
       const handler = ROUTES[url.pathname];
       response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);

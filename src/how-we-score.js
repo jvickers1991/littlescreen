@@ -126,6 +126,9 @@ ${FILM_GA_SNIPPET}
   </div>
   <p>The BBFC doesn't rate stimulation, which is why we do. Trolls is a U and scores 5 for stimulation; Mary Poppins is a PG (for a dated slur) and scores 2.</p>
 
+  <h2>TV shows</h2>
+  <p>We score a TV series as a whole, on the same two scales. The BBFC doesn't rate most TV, so each show's Safety score starts from <a href="https://www.commonsensemedia.org/">Common Sense Media</a>'s published review (its suggested age and its violence and scariness rating). Stimulation is our own judgement, using published descriptions of pace and shot length where they exist. Where a source names a particular episode parents should know about, like Bluey's "The Sign", we list it on the show's page. We only show scores for shows we've checked; the AI never scores a TV show. <a href="/tv">See all checked TV shows</a>.</p>
+
   <h2>What our scores are not</h2>
   <ul>
     <li><strong>Not a lab measurement.</strong> We haven't timed every cut with software. Stimulation is a judgement made against the four points above, and two careful people could differ by one point.</li>
