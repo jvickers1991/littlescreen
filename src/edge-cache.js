@@ -39,15 +39,19 @@ export async function cachedJson(name, ttlSecs, build) {
 
   const value = await build();
   if (value === null || value === undefined) return value;
-  memo.set(name, { value, until: now + Math.min(ttlSecs * 1000, MEMO_MAX_MS) });
-  if (cache) {
-    try {
-      await cache.put(url, new Response(JSON.stringify(value), {
-        headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttlSecs}` },
-      }));
-    } catch {}
-  }
+  await storeCached(name, ttlSecs, value);
   return value;
+}
+
+// Put a value we already have (such as one just written to KV) in the memo and
+// this location's cache, so the next view doesn't read an older copy from KV.
+export async function storeCached(name, ttlSecs, value) {
+  memo.set(name, { value, until: Date.now() + Math.min(ttlSecs * 1000, MEMO_MAX_MS) });
+  try {
+    await edgeCache()?.put(ORIGIN + encodeURIComponent(name), new Response(JSON.stringify(value), {
+      headers: { "Content-Type": "application/json", "Cache-Control": `public, max-age=${ttlSecs}` },
+    }));
+  } catch {}
 }
 
 // Drop a value from this isolate and this location's cache (other locations

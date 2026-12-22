@@ -12,23 +12,21 @@ export const FILM_THEME_HEAD = `
   .logo{font-family:'Fraunces',serif;font-weight:700;color:var(--amber);}
   .back{color:var(--text-muted);}.back:hover{color:var(--amber);}
   .film-title{font-family:'Fraunces',serif;font-weight:600;color:var(--cream);}
-  .film-meta,.score-sub,.no-reviews,footer{color:var(--text-muted);}
+  .film-meta,.score-sub,footer{color:var(--text-muted);}
   .stream-pill{background:var(--navy-light);border-color:var(--card-border);color:var(--text-light);}
   .section{background:var(--card-bg);border-color:var(--card-border);}
   .section-title,.form-label{color:var(--text-muted);}
-  .summary,.review-text,.parent-note{color:var(--text-light);}
+  .summary,.parent-note{color:var(--text-light);}
   .parent-note{font-style:normal;border-left-color:var(--amber);}
   .tag{border-radius:14px;}
   .tag-pos{background:rgba(129,178,154,0.12);color:var(--mint-light);border-color:rgba(129,178,154,0.3);}
   .tag-warn{background:rgba(224,122,95,0.1);color:#B5452F;border-color:rgba(224,122,95,0.3);}
-  .vote-btn,.review-card{background:var(--navy-light);border-color:var(--card-border);color:var(--cream);}
+  .vote-btn{background:var(--navy-light);border-color:var(--card-border);color:var(--cream);}
   .vote-btn{min-height:44px;}.vote-btn:hover{border-color:var(--amber);color:var(--amber);}
   .form-input{background:var(--navy);border-color:var(--card-border);color:var(--cream);}.form-input:focus{border-color:var(--amber);}
-  .star-btn{color:#CFC4AE;min-width:44px;min-height:44px;}.star-btn.active{color:var(--amber);}
   .submit-btn{background:var(--amber);color:var(--navy);border-radius:40px;min-height:44px;}
   .cta-link{background:var(--amber);color:var(--navy);border:none;border-radius:40px;font-weight:600;min-height:44px;}
   .cta-link:hover{border-color:transparent;opacity:.9;}
-  .review-stars{color:var(--amber);}
   a[href="/how-we-score"]{color:var(--amber)!important;}
   :focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
   /* score meters (same component as the homepage card) */
