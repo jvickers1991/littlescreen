@@ -16,6 +16,7 @@ import { cachedJson } from "./edge-cache.js";
 import { TV_SHOWS, TV_REVIEWED, getTvShow, allTvShows, tvSlug } from "./tv-shows.js";
 import { suggestedAge, VERDICTS, POSITIVE_TAGS, WARNING_TAGS, platformUrl } from "./film-rules.js";
 import { FILM_THEME_HEAD, filmScoreMeters } from "./film-theme.js";
+import { readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS } from "./parent-taps.js";
 import { shell, esc, jsonLd, breadcrumbs, html, kindSwitch } from "./seo.js";
 
 const SITE = "https://littlescreen.app";
@@ -175,7 +176,7 @@ const TV_CSS = `<style>
 .tag-pos{background:#E1ECE4;color:#3F6B4F}.tag-warn{background:#FBE3CC;color:#9A4F16}
 .stream{display:flex;flex-wrap:wrap;gap:8px}.stream a,.stream span{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:5px 12px;font-size:13px;color:#4A4660}
 .pill{display:inline-block;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F;margin:0 8px 8px 0}
-</style>`;
+${TAPS_CSS}</style>`;
 
 function showCard(s) {
   return `<li class="card"><a href="/tv/${esc(s.slug)}">
@@ -291,6 +292,7 @@ export async function handleTvPage(request, env, slug, ctx) {
   let facts = null;
   try { facts = await tvFacts(env, s.slug, s); } catch {}
   const f = facts || {};
+  const taps = await readTaps(env, "tv", s.slug);
   const age = showAge(s);
   const v = VERDICTS[s.verdict] || VERDICTS.good;
   const path = `/tv/${s.slug}`;
@@ -346,6 +348,7 @@ export async function handleTvPage(request, env, slug, ctx) {
   <h2 class="section-title">Scores</h2>
   ${filmScoreMeters(s.toddler_safe_score, s.stimulation_score)}
   <div class="tags">${tags}</div>
+  ${tapsHeadline(taps)}
 </div>
 
 <div class="section">
@@ -367,6 +370,8 @@ export async function handleTvPage(request, env, slug, ctx) {
     ? `<ul class="eps">${s.episodes.map((e) => `<li><strong>${esc(e.title)}</strong>: ${esc(e.note)}</li>`).join("")}</ul>`
     : `<p style="font-size:14px;color:#5C5870;line-height:1.6">None of our sources singles out an episode of ${esc(s.title)}. We score the series as a whole, so if one episode upset your child, tell us at <a href="mailto:littlescreenai@gmail.com">littlescreenai@gmail.com</a>.</p>`}
 </div>
+
+${tapsSectionHtml({ kind: "tv", slug: s.slug, title: s.title, ages: taps, siteKey: env.TURNSTILE_SITE_KEY })}
 
 <div class="section">
   <h2 class="section-title">What age is ${esc(s.title)} for?</h2>

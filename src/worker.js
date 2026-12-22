@@ -15,6 +15,8 @@ import { handleHowWeScore } from "./how-we-score.js";
 import { loadApprovedScores } from "./approved-scores.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
+import { handleParentTaps, readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS } from "./parent-taps.js";
+import { getTvShow } from "./tv-shows.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
 import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
@@ -108,6 +110,7 @@ var RATE_LIMIT_CONFIG = {
   chat:    { max: 20,  windowSecs: 60  },
   searches:{ max: 10,  windowSecs: 60  },
   scenes:  { max: 10,  windowSecs: 600 },
+  taps:    { max: 10,  windowSecs: 600 },
   subscribe: { max: 5, windowSecs: 3600 },
 };
 
@@ -1614,6 +1617,7 @@ function handlePrivacyPage() {
   <ul>
     <li><strong>Film searches</strong> &mdash; we record anonymised search terms (film titles only) to improve our recommendations. No personal information is stored.</li>
     <li><strong>Reviews</strong> &mdash; if you submit a review, we store your chosen display name, star rating, review text, and submission date. Reviews are manually moderated before publication.</li>
+    <li><strong>Parent answers</strong> &mdash; if you answer the quick questions on a film or TV page (your child&rsquo;s age group, whether they were scared and by what, how they were afterwards, and whether you&rsquo;d watch it again), we add each answer to a running total for that title. We don&rsquo;t ask for a name or keep your answers as a separate record. To stop the same connection answering twice, we also keep a scrambled code made from your IP address, separate from the answers. It stops working after 30 days, and is deleted the next time someone answers for that title.</li>
     <li><strong>Visit counts</strong> &mdash; we maintain an anonymised counter of site visits. No IP addresses are stored against this counter.</li>
     <li><strong>Votes</strong> &mdash; up/down votes on films are stored anonymously without any personal identifier.</li>
     <li><strong>Weekly email</strong> &mdash; if you sign up, your email address, the page you signed up on, and your IP address (used only to block spam signups) are passed to our email service, Buttondown. We don&rsquo;t keep a copy on our own servers. You&rsquo;re only added once you confirm by clicking the link in the email we send.</li>
@@ -1623,18 +1627,21 @@ function handlePrivacyPage() {
   <ul>
     <li><strong>Google Analytics</strong> &mdash; collects anonymised usage data. You can opt out via <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google&rsquo;s opt-out tool</a>.</li>
     <li><strong>Buttondown</strong> &mdash; sends our weekly email and stores the list of people who signed up. Buttondown is based in the United States. Their privacy policy is at <a href="https://buttondown.com/legal/privacy" target="_blank" rel="noopener">buttondown.com/legal/privacy</a>.</li>
+    <li><strong>Cloudflare Turnstile</strong> &mdash; checks that forms are sent by a person, not a bot. It loads when you start filling in a form and sees your IP address and browser details. See <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noopener">Cloudflare&rsquo;s Turnstile privacy notice</a>.</li>
     <li><strong>TMDB (The Movie Database)</strong> &mdash; we fetch film data and poster images from TMDB. Their privacy policy is at <a href="https://www.themoviedb.org/privacy-policy" target="_blank" rel="noopener">themoviedb.org/privacy-policy</a>.</li>
     <li><strong>Google Fonts</strong> &mdash; fonts are loaded from Google&rsquo;s servers, which may log your IP address.</li>
   </ul>
   <h2>4. Legal basis for processing</h2>
   <ul>
     <li><strong>Legitimate interests</strong> &mdash; anonymised search tracking and visit counts help us improve the service.</li>
+    <li><strong>Legitimate interests</strong> &mdash; the scrambled code from your IP address keeps parent answers fair and free of spam.</li>
     <li><strong>Consent</strong> &mdash; by submitting a review, you consent to us storing and potentially publishing your display name and review text.</li>
     <li><strong>Consent</strong> &mdash; you choose to sign up for the weekly email and confirm it by email. You can unsubscribe at any time with the link at the bottom of every email.</li>
   </ul>
   <h2>5. How long we keep your data</h2>
   <ul>
     <li>Reviews are kept indefinitely unless you request deletion.</li>
+    <li>Totals from parent answers are kept indefinitely. They can&rsquo;t be traced back to you, so we can&rsquo;t pick out or delete one person&rsquo;s answers.</li>
     <li>Your email address is kept until you unsubscribe or ask us to delete it.</li>
     <li>Anonymised search counts and visit data are kept for up to 12 months.</li>
     <li>Vote data is kept indefinitely in anonymised form.</li>
@@ -1644,7 +1651,7 @@ function handlePrivacyPage() {
   <h2>7. Data storage and security</h2>
   <p>Site data is stored on Cloudflare&rsquo;s infrastructure. Weekly email addresses are stored by Buttondown in the United States. We do not sell or share your personal data with third parties for marketing purposes.</p>
   <h2>8. Children&rsquo;s privacy</h2>
-  <p>Little Screen is a service for parents and carers, not for children. We do not knowingly collect personal data from anyone under the age of 13.</p>
+  <p>Little Screen is a service for parents and carers, not for children. We do not knowingly collect personal data from anyone under the age of 13. When a parent tells us their child&rsquo;s age group, it only goes into a total, never next to a name or anything else that identifies the child.</p>
   <h2>9. Changes to this policy</h2>
   <p>We may update this policy from time to time. The date at the top of this page will always reflect the most recent version.</p>
   <hr class="rule">
@@ -1695,6 +1702,11 @@ var ROUTES = {
   "/api/stats":         handleStats,
   "/api/health":        handleHealth,
   "/api/scene-times":   handleSceneTimes,
+  "/api/parent-taps":   (req, env) => handleParentTaps(req, env, {
+    jsonResponse, checkRateLimit, getClientIP, verifyTurnstile,
+    isAdmin: (r, e) => getAdminKey(r, e).valid,
+    findId: async (kind, slug) => (kind === "tv" ? getTvShow(slug)?.slug : (await readFilmBySlug(env, slug))?.tmdb_id) || null,
+  }),
   "/api/subscribe":     (req, env) => handleSubscribe(req, env, { jsonResponse, checkRateLimit, getClientIP }),
   "/api/tv-search":     (req, env) => handleTvSearch(req, env, { jsonResponse, checkRateLimit }),
   "/admin":             handleAdminPage,
@@ -1808,6 +1820,8 @@ async function handleFilmPage(request, env, slug) {
   const sceneMarkers = sceneMarkersFor(film, slug);
   let sceneSection = "";
   try { sceneSection = sceneSectionHtml(film, sceneMarkers, film.tmdb_id ? await readSceneTimes(env, film.tmdb_id) : [], env.TURNSTILE_SITE_KEY); } catch {}
+  const taps = film.tmdb_id ? await readTaps(env, "film", film.tmdb_id) : null;
+  const tapsSection = film.tmdb_id ? tapsSectionHtml({ kind: "film", slug: film.slug, title: film.title, ages: taps, siteKey: env.TURNSTILE_SITE_KEY }) : "";
   if (sceneMarkers) film.scary_moments = []; // the scenes section lists them, with positions
 
   const positiveTags = Array.isArray(film.positive_tags) ? film.positive_tags : [];
@@ -1884,28 +1898,18 @@ ${FILM_GA_SNIPPET}
   .votes-row{display:flex;align-items:center;gap:16px;}
   .vote-btn{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:8px;padding:10px 20px;font-size:14px;font-weight:500;color:#2E2A3F;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
   .vote-btn:hover{border-color:#4A6A90;color:#4A6A90;}
-  .review-list{display:flex;flex-direction:column;gap:16px;margin-top:8px;}
-  .review-card{background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:16px 20px;}
-  .review-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;}
-  .review-name{font-weight:600;font-size:14px;color:#2E2A3F;}
-  .review-stars{color:#9A4F16;font-size:14px;}
-  .review-text{font-size:14px;color:#5C5870;line-height:1.6;}
-  .review-form{display:flex;flex-direction:column;gap:12px;margin-top:16px;padding-top:16px;border-top:1px solid #E9DFCC;}
   .form-label{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:#6B6780;margin-bottom:4px;display:block;}
   .form-input{width:100%;background:#FBF5EA;border:1px solid #E9DFCC;border-radius:8px;padding:10px 14px;font-family:'Nunito',sans-serif;font-size:14px;color:#2E2A3F;outline:none;transition:border-color .2s;}
   .form-input:focus{border-color:#4A6A90;}
-  .star-select{display:flex;gap:6px;margin-bottom:4px;}
-  .star-btn{font-size:22px;background:none;border:none;cursor:pointer;color:#E9DFCC;transition:color .15s;line-height:1;}
-  .star-btn.active{color:#9A4F16;}
   .submit-btn{background:#4A6A90;color:#fff;border:none;border-radius:8px;padding:11px 24px;font-family:'Nunito',sans-serif;font-size:14px;font-weight:600;cursor:pointer;transition:opacity .2s;align-self:flex-start;}
   .submit-btn:hover{opacity:.85;}
-  .no-reviews{font-size:14px;color:#6B6780;text-align:center;padding:24px 0;}
   .cta{text-align:center;padding:40px 24px 0;}
   .cta-link{display:inline-flex;align-items:center;gap:8px;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:10px;padding:12px 24px;font-size:15px;font-weight:500;color:#2E2A3F;text-decoration:none;transition:border-color .2s;}
   .cta-link:hover{border-color:#4A6A90;text-decoration:none;}
   footer{text-align:center;padding:32px 24px;font-size:13px;color:#6B6780;border-top:1px solid #FFFFFF;margin-top:40px;}
   .empty-poster{font-size:56px;opacity:.4;}
 ${SCENE_CSS}
+${TAPS_CSS}
 </style>
 ${FILM_THEME_HEAD}
 </head>
@@ -1945,10 +1949,13 @@ ${FILM_THEME_HEAD}
   <div class="section">
     <div class="section-title">Toddler scores</div>
     ${filmScoreMeters(safeScore, stimScore)}
+    ${tapsHeadline(taps)}
     ${scoreSourceBlock(film)}
   </div>
 
   ${sceneSection}
+
+  ${tapsSection}
 
   <!-- Parent note -->
   ${film.parent_note ? `
@@ -1986,36 +1993,6 @@ ${FILM_THEME_HEAD}
     </div>
   </div>
 
-  <!-- Reviews -->
-  <div class="section">
-    <div class="section-title">Parent reviews</div>
-    <div id="reviews-list"></div>
-    <div class="review-form">
-      <div>
-        <label class="form-label">Your rating</label>
-        <div class="star-select" id="stars">
-          <button class="star-btn" data-v="1" onclick="setStar(1)">★</button>
-          <button class="star-btn" data-v="2" onclick="setStar(2)">★</button>
-          <button class="star-btn" data-v="3" onclick="setStar(3)">★</button>
-          <button class="star-btn" data-v="4" onclick="setStar(4)">★</button>
-          <button class="star-btn" data-v="5" onclick="setStar(5)">★</button>
-        </div>
-      </div>
-      <div>
-        <label class="form-label">Display name (optional)</label>
-        <input class="form-input" id="review-name" type="text" placeholder="e.g. Sarah, parent of a 2-year-old" maxlength="40">
-      </div>
-      <div>
-        <label class="form-label">Your review</label>
-        <textarea class="form-input" id="review-text" rows="3" placeholder="What did your toddler think? Any tips for other parents?" maxlength="300" style="resize:vertical;"></textarea>
-      </div>
-      ${env.TURNSTILE_SITE_KEY ? `<div class="cf-turnstile" data-sitekey="${String(env.TURNSTILE_SITE_KEY).replace(/[^\w-]/g, "")}" data-size="flexible"></div>
-      <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>` : ""}
-      <button class="submit-btn" onclick="submitReview()">Submit review</button>
-      <span id="review-msg" style="font-size:13px;color:#6B6780;"></span>
-    </div>
-  </div>
-
   <!-- CTA -->
   <div class="cta">
     <a class="cta-link" href="/">Search another film</a>
@@ -2027,7 +2004,6 @@ ${FILM_THEME_HEAD}
 
 <script>
   const FILM_TITLE = ${JSON.stringify(film.title)};
-  let selectedStar = 0;
   let voted = false;
 
   // Load votes
@@ -2061,67 +2037,7 @@ ${FILM_THEME_HEAD}
     } catch {}
   }
 
-  // Load reviews
-  async function loadReviews() {
-    try {
-      // The API returns reviews for this film only once there are 5 recent ones.
-      const r = await fetch('/api/reviews?film=' + encodeURIComponent(FILM_TITLE));
-      const filmReviews = await r.json();
-      const list = document.getElementById('reviews-list');
-      if (!Array.isArray(filmReviews) || filmReviews.length < 5) return;
-      list.innerHTML = '<div class="review-list">' + filmReviews.map(rv => \`
-        <div class="review-card">
-          <div class="review-header">
-            <span class="review-name">\${esc(rv.name || 'Anonymous')}</span>
-            <span class="review-stars">\${'★'.repeat(rv.stars)}\${'☆'.repeat(5 - rv.stars)}</span>
-          </div>
-          <p class="review-text">\${esc(rv.text)}</p>
-        </div>\`).join('') + '</div>';
-    } catch {}
-  }
-
-  // Star picker
-  function setStar(n) {
-    selectedStar = n;
-    document.querySelectorAll('.star-btn').forEach(b => {
-      b.classList.toggle('active', parseInt(b.dataset.v) <= n);
-    });
-  }
-
-  // Submit review
-  async function submitReview() {
-    const text = document.getElementById('review-text').value.trim();
-    const name = document.getElementById('review-name').value.trim();
-    const msg  = document.getElementById('review-msg');
-    if (!selectedStar) { msg.textContent = 'Please pick a star rating.'; return; }
-    if (text.length < 10) { msg.textContent = 'Please write at least 10 characters.'; return; }
-    msg.textContent = 'Submitting…';
-    try {
-      const r = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name || 'Anonymous', stars: selectedStar, text, filmTitle: FILM_TITLE,
-          turnstileToken: (document.querySelector('[name="cf-turnstile-response"]') || {}).value || '' })
-      });
-      if (window.turnstile) { try { turnstile.reset(); } catch {} }
-      if (r.ok) {
-        msg.textContent = 'Thanks! Your review will appear after moderation.';
-        document.getElementById('review-text').value = '';
-        document.getElementById('review-name').value = '';
-        setStar(0);
-        selectedStar = 0;
-      } else {
-        msg.textContent = r.status === 403 ? 'Please tick the check box, then send again.' : 'Something went wrong. Please try again.';
-      }
-    } catch { msg.textContent = 'Something went wrong. Please try again.'; }
-  }
-
-  function esc(s) {
-    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
-  }
-
   loadVotes();
-  loadReviews();
 </script>
 ${MOBILE_TABBAR}
 </body>

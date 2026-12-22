@@ -95,7 +95,11 @@ Score colours always mean the same thing: **mint is good for a toddler, amber is
 | In Cinemas | Empty | No U/PG listings | "No U or PG films showing right now" | Search a film |
 | In Cinemas | Error / offline | Fetch failed | Specific title and message | Try again (shows the skeleton again) |
 | In Cinemas | Rating failed | Analyse failed | Inline "Couldn't rate this film just now" | Try again button |
-| Film page | Success | Cached or fresh scores | Meters, checked-score panel or AI note, guide sections | Vote, review, search another |
+| Parent answers (film, TV) | Under 5 answers | Page load | Intro, the age question, and "Results show here once 5 parents have answered". Never a count | Answer |
+| Parent answers (film, TV) | 5+ answers | Page load | "7 of 9 parents of 3-year-olds said it didn't scare their child" in the scores panel, with the full list in "What parents say" | Answer |
+| Parent answers (film, TV) | Invalid / error | Missing tap, failed check, 429, 5xx | Inline message. The answers are kept | Send again |
+| Parent answers (film, TV) | Sent / already sent | 200 / 409 | The form is replaced by a thank you, or a note that this connection has already answered | — |
+| Film page | Success | Cached or fresh scores | Meters, checked-score panel or AI note, guide sections | Vote, answer the parent questions, search another |
 | Film page | Scores unavailable | AI failed (503, noindex) | "We couldn't load the scores" | Try again (reload), Search another film |
 | Film page | Not found | No TMDB match | Plain 404 text | **Gap:** should use the styled 404 page |
 | Top 10 | Loading / empty / error | Fetch | Text message with a "Search a film" link | **Gap:** no skeleton or retry yet |

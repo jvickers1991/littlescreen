@@ -3,6 +3,7 @@
 // checked films from src/fixed-scores.js (so the page never goes out of date).
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { TAPS_MIN } from "./parent-taps.js";
 import { FIXED_SCORES, FIXED_SCORES_REVIEWED } from "./fixed-scores.js";
 import { FILM_GA_SNIPPET } from "./seo.js";
 import { MOBILE_TABBAR } from "./film-theme.js";
@@ -128,6 +129,9 @@ ${FILM_GA_SNIPPET}
 
   <h2>TV shows</h2>
   <p>We score a TV series as a whole, on the same two scales. The BBFC doesn't rate most TV, so each show's Safety score starts from <a href="https://www.commonsensemedia.org/">Common Sense Media</a>'s published review (its suggested age and its violence and scariness rating). Stimulation is our own judgement, using published descriptions of pace and shot length where they exist. Where a source names a particular episode parents should know about, like Bluey's "The Sign", we list it on the show's page. We only show scores for shows we've checked; the AI never scores a TV show. <a href="/tv">See all checked TV shows</a>.</p>
+
+  <h2>What parents say</h2>
+  <p>On every film and TV page, parents who've watched it can tell us how it went in a few taps. We show the results next to our scores once at least ${TAPS_MIN} parents have answered. They never change our scores, so you can see where parents and our guide disagree.</p>
 
   <h2>What our scores are not</h2>
   <ul>
