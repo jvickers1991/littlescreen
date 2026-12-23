@@ -13,6 +13,7 @@ import { cachedJson } from "./edge-cache.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
 import { loadApprovedScores } from "./approved-scores.js";
+import { geminiFetch } from "./gemini-fetch.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { handleParentTaps, readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS } from "./parent-taps.js";
@@ -285,12 +286,9 @@ async function generateGemini(env, prompt, opts = {}) {
   const GEMINI_MODEL = env.GEMINI_MODEL || "gemini-2.0-flash-lite";
   if (!GEMINI_KEY) { console.error("[gemini] GEMINI_API_KEY is missing"); return ""; }
   try {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${GEMINI_KEY}`;
     await countGeminiCall(env);
-    const res  = await fetch(url, {
-      method:  "POST",
-      headers: { "Content-Type": "application/json" },
-      body:    JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], ...(opts.json || opts.schema ? { generationConfig: { responseMimeType: "application/json", ...(opts.schema ? { responseJsonSchema: opts.schema } : {}) } } : {}) }),
+    const res = await geminiFetch(env, GEMINI_MODEL, {
+      contents: [{ parts: [{ text: prompt }] }], ...(opts.json || opts.schema ? { generationConfig: { responseMimeType: "application/json", ...(opts.schema ? { responseJsonSchema: opts.schema } : {}) } } : {}),
     });
     if (!res.ok && res.status === 400 && opts.schema) {
       // Model or API version doesn't accept the schema: fall back to plain JSON
