@@ -6,7 +6,7 @@ A separate Cloudflare Worker that helps promote littlescreen.app without posting
 |---|---|
 | Mondays 07:00 UTC | Emails a digest: 3 picks from the checked scores (rotating, two alternating themes), U/PG films at UK cinemas, and 3 drafts to post **by hand** (reply to a parent's question, local Facebook group post, own-accounts post). Links carry utm tags. |
 | Mondays 07:00 UTC | If `BUTTONDOWN_API_KEY` is set: creates the week's "calm film for the weekend" email as a **draft** in Buttondown (never sends it), from the calm checked films (Stimulation 1–2, Safety 4–5). The digest says the draft is ready and shows confirmed subscribers against the target (25 by 15 Feb 2027). |
-| Daily 09:00 UTC | IndexNow: reads `/sitemap.xml` and sends new or changed URLs to `api.indexnow.org` (Bing, Yandex and others; not Google). The key file is served by this Worker on the route `littlescreen.app/<key>.txt`. |
+| Daily 09:00 UTC | IndexNow: reads `/sitemap.xml` and sends new or changed URLs to `www.bing.com/indexnow` (Bing, Yandex and others; not Google). The key file is served by this Worker on the route `littlescreen.app/<key>.txt`. |
 
 It reads the sitemap and `/api/cinema` from the main Worker through a service binding, and the picks from `../src/fixed-scores.js`, so there is one source of scores.
 

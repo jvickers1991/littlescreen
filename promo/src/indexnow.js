@@ -9,7 +9,10 @@
 // over the main Worker's custom domain), so the main site needs no change.
 // ─────────────────────────────────────────────────────────────────────────────
 
-const ENDPOINT = "https://api.indexnow.org/indexnow";
+// api.indexnow.org kept answering 429 to Cloudflare Workers (shared egress
+// IPs, Dec 2026). Bing accepts the same protocol and shares URLs with the
+// other IndexNow engines.
+const ENDPOINT = "https://www.bing.com/indexnow";
 const SEEN_KEY = "indexnow:seen";
 export const LAST_KEY = "indexnow:last";
 const MAX_URLS = 10000; // protocol limit per request
