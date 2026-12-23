@@ -38,7 +38,7 @@ Anything else gets a 400. Rate limit: 20 requests a minute per IP.
 
 ## Gemini calls run from London (`gemini-relay/`)
 
-Gemini refuses calls from data centres in countries it doesn't support, and cron jobs can run in any of them. All Gemini calls go through the private Worker `littlescreen-gemini` (binding `GEMINI_RELAY`), which is placed near London. If it is missing or down, the call goes direct (`src/gemini-fetch.js`). It holds no secrets. Deploy it before the main Worker: `wrangler deploy -c gemini-relay/wrangler.jsonc`.
+Gemini refuses calls from data centres in countries it doesn't support, and cron jobs can run in any of them. All Gemini calls go through the private Worker `littlescreen-gemini` (binding `GEMINI_RELAY`), which is placed near London. If it is missing or down, the call goes direct (`src/gemini-fetch.js`). When Gemini is overloaded (503) the call is retried twice, after 0.6 s and 1.5 s. It holds no secrets. Deploy it before the main Worker: `wrangler deploy -c gemini-relay/wrangler.jsonc`.
 
 ## SEO pages (`src/seo.js`)
 

@@ -37,3 +37,30 @@ test("the relay refuses anything but generateContent", async (t) => {
   const other = await relay.fetch(new Request("https://x/v1beta/files", { method: "POST", body: "{}" }));
   assert.deepEqual([get.status, other.status, calls.length], [404, 404, 0]);
 });
+
+function relayAnswering(statuses) {
+  const env = { GEMINI_API_KEY: "k", calls: 0 };
+  env.GEMINI_RELAY = { fetch: async () => new Response("{}", { status: statuses[Math.min(env.calls++, statuses.length - 1)] }) };
+  return env;
+}
+const waits = () => { const list = []; return { list, wait: async (ms) => { list.push(ms); } }; };
+
+test("tries again when Gemini is overloaded, then returns the good answer", async () => {
+  const env = relayAnswering([503, 503, 200]), w = waits();
+  const res = await geminiFetch(env, "m", {}, w.wait);
+  assert.deepEqual([res.status, env.calls, w.list.length], [200, 3, 2]);
+});
+
+test("gives up after two retries and hands back Gemini's error", async () => {
+  const env = relayAnswering([503]);
+  const res = await geminiFetch(env, "m", {}, waits().wait);
+  assert.deepEqual([res.status, env.calls], [503, 3]);
+});
+
+test("never retries quota or bad-request errors", async () => {
+  for (const status of [429, 400, 404]) {
+    const env = relayAnswering([status]);
+    const res = await geminiFetch(env, "m", {}, waits().wait);
+    assert.deepEqual([res.status, env.calls], [status, 1]);
+  }
+});
