@@ -96,7 +96,7 @@ ${FILM_GA_SNIPPET}
   <h1>How we score films</h1>
   <p class="lede">Every film gets two scores out of 5. <strong>Safety</strong> is about what happens in the film. <strong>Stimulation</strong> is about how it feels to watch: pace, noise and colour. They measure different things, so a film can be very safe and still very stimulating.</p>
 
-  <div class="callout"><p><strong>✓ Checked scores.</strong> For the ${count} films parents search for most, we set both scores ourselves against the rules on this page, starting from the BBFC's published classification and advice, and we explain each score on the film's page. These are fixed: the AI cannot change them. Last reviewed ${esc(reviewed)}.</p></div>
+  <div class="callout"><p><strong>✓ Checked scores.</strong> For ${count} popular films, both scores are fixed and explained on the film's page. Each one is a judgement made with AI help against the rules on this page, starting from the BBFC's published classification and advice. Once set, the AI that scores other films can't change them. Last reviewed ${esc(reviewed)}.</p></div>
   <p>For every other film, the scores are an <strong>AI estimate</strong> made with the same rules, using the checked films as reference points. Film pages say clearly which kind of score you are looking at.</p>
 
   <h2>Safety score</h2>
@@ -128,7 +128,7 @@ ${FILM_GA_SNIPPET}
   <p>The BBFC doesn't rate stimulation, which is why we do. Trolls is a U and scores 5 for stimulation; Mary Poppins is a PG (for a dated slur) and scores 2.</p>
 
   <h2>TV shows</h2>
-  <p>We score a TV series as a whole, on the same two scales. The BBFC doesn't rate most TV, so each show's Safety score starts from <a href="https://www.commonsensemedia.org/">Common Sense Media</a>'s published review (its suggested age and its violence and scariness rating). Stimulation is our own judgement, using published descriptions of pace and shot length where they exist. Where a source names a particular episode parents should know about, like Bluey's "The Sign", we list it on the show's page. We only show scores for shows we've checked; the AI never scores a TV show. <a href="/tv">See all checked TV shows</a>.</p>
+  <p>We score a TV series as a whole, on the same two scales. The BBFC doesn't rate most TV, so each show's Safety score starts from <a href="https://www.commonsensemedia.org/">Common Sense Media</a>'s published review (its suggested age and its violence and scariness rating). Stimulation is our own judgement, using published descriptions of pace and shot length where they exist. Where a source names a particular episode parents should know about, like Bluey's "The Sign", we list it on the show's page. TV scores are set with AI help in the same way as checked films, and we only show them for shows we've checked. We don't show quick AI estimates for TV. <a href="/tv">See all checked TV shows</a>.</p>
 
   <h2>Parent reviews</h2>
   <p>On every film and TV page, parents who've watched it can tell us how it went in a few taps. We show the results next to our scores once at least ${TAPS_MIN} parents have answered. They never change our scores, so you can see where parents and our guide disagree.</p>

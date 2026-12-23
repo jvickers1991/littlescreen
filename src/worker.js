@@ -1756,7 +1756,7 @@ function scoreSourceBlock(film) {
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const link = `<a href="/how-we-score" style="color:#4A6A90;text-decoration:none;white-space:nowrap">How we score →</a>`;
   if (film.score_source !== "checked") {
-    return `<p style="margin-top:14px;font-size:13px;color:#5C5870;line-height:1.5">AI estimate: these scores have not been checked by hand yet. ${link}</p>`;
+    return `<p style="margin-top:14px;font-size:13px;color:#5C5870;line-height:1.5">AI estimate: this film doesn't have a checked score yet. ${link}</p>`;
   }
   const moments = Array.isArray(film.scary_moments) ? film.scary_moments : film.scary_moments ? [film.scary_moments] : [];
   const reviewed = film.reviewed ? new Date(film.reviewed).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
@@ -2068,7 +2068,7 @@ function addGuideLinks(pathname, response, env = {}) {
 }
 __name(addGuideLinks, "addGuideLinks");
 
-// Homepage "Films we've checked ourselves" grid (item 20), rendered on the
+// Homepage "Films with checked scores" grid (item 20), rendered on the
 // server from the same records as the film pages. Memoised per isolate.
 // A short, hand-picked mix of well-known films from gentle to intense; the
 // full list lives on /films.
