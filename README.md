@@ -36,6 +36,10 @@ The browser never sends a prompt. It sends a typed request and the Worker builds
 
 Anything else gets a 400. Rate limit: 20 requests a minute per IP.
 
+## Gemini calls run from London (`gemini-relay/`)
+
+Gemini refuses calls from data centres in countries it doesn't support, and cron jobs can run in any of them. All Gemini calls go through the private Worker `littlescreen-gemini` (binding `GEMINI_RELAY`), which is placed near London. If it is missing or down, the call goes direct (`src/gemini-fetch.js`). It holds no secrets. Deploy it before the main Worker: `wrangler deploy -c gemini-relay/wrangler.jsonc`.
+
 ## SEO pages (`src/seo.js`)
 
 - `/films` (A–Z hub), `/calm-films-for-toddlers`, `/not-scary-films-for-toddlers`, `/too-scary-for-toddlers`, `/films-for-{2,3,4,5}-year-olds`.

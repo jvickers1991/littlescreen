@@ -31,6 +31,10 @@
   "send_email": [
     { "name": "ALERT_EMAIL" }
   ],
+  // Gemini calls go out from London (gemini-relay/). Deploy that Worker first.
+  "services": [
+    { "binding": "GEMINI_RELAY", "service": "littlescreen-gemini" }
+  ],
   "kv_namespaces": [
     { "binding": "REVIEWS", "id": "c7b9ec811dfd4447ad3ba3d9aa0a28d5" },
     { "binding": "FILM_CACHE", "id": "8528d30d5cba4359a74a59c0bd7712e0" },
