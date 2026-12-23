@@ -64,7 +64,7 @@ const FIRST_BATCH = {
     parent_note: "A safe, calm choice for the very youngest viewers.",
   }),
   "the-tiger-who-came-to-tea": entry({
-    title: "The Tiger Who Came to Tea", year: 2019, aliases: ["tiger-who-came-to-tea"],
+    title: "The Tiger Who Came to Tea", year: 2019, tmdb_year: 2022, aliases: ["tiger-who-came-to-tea"],
     bbfc: "U", bbfc_advice: "very mild rude humour, brief threat",
     toddler_safe_score: 5, stimulation_score: 1, min_age: 2,
     summary: "A hungry tiger turns up at Sophie's house and eats and drinks everything in it. An adaptation of Judith Kerr's book.",
@@ -643,12 +643,17 @@ export function syncApprovedScores(entries) {
 
 // Returns { slug, ...entry } or null. `year`, when known, must be within one
 // year of the checked film, so remakes with the same title don't match.
+// `tmdb_year` is for films TMDB dates wrongly: that year is accepted too.
+export function yearMatches(e, year) {
+  const y = Number(year);
+  return !y || !e?.year || Math.abs(y - e.year) <= 1 || y === e.tmdb_year;
+}
+
 export function getFixedScore(slugOrTitle, year) {
   const key = ALIAS_INDEX[slugifyTitle(slugOrTitle)];
   if (!key) return null;
   const e = FIXED_SCORES[key];
-  const y = Number(year);
-  if (y && e.year && Math.abs(y - e.year) > 1) return null;
+  if (!yearMatches(e, year)) return null;
   return { slug: key, ...e };
 }
 

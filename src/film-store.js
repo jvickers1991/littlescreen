@@ -12,7 +12,7 @@
 // model again would give a different answer (it is not deterministic).
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { applyFixedScore, getFixedScore } from "./fixed-scores.js";
+import { applyFixedScore, getFixedScore, yearMatches } from "./fixed-scores.js";
 import { normaliseFilm, suggestedAge, VERDICTS } from "./film-rules.js";
 import { cachedJson, forgetCached } from "./edge-cache.js";
 
@@ -81,7 +81,7 @@ async function kvReadBySlug(env, slug) {
 
 function yearGuard(slug, rec) {
   const fx = rec ? getFixedScore(slug) : null;
-  if (fx?.year && Number(rec.year) && Math.abs(Number(rec.year) - fx.year) > 1) return null;
+  if (fx && !yearMatches(fx, rec.year)) return null;
   return rec;
 }
 

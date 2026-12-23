@@ -10,6 +10,7 @@ import { FIXED_SCORES } from "./fixed-scores.js";
 import { WARNING_TAGS, suggestedAge } from "./film-rules.js";
 import { presentFilm, loadFilmSnapshot, registerSnapshotSlugs } from "./film-store.js";
 import { cachedJson } from "./edge-cache.js";
+import { TOPIC_PAGES, buildTopic, topicPagesFor, runtimeOf } from "./list-topics.js";
 
 var SITE = "https://littlescreen.app";
 var GA_ID = "G-S0R63B9NYP";
@@ -111,7 +112,9 @@ function ageAnswer(f, age) {
   return { label: "Probably wait", text: `We'd suggest waiting: ${f.title} is better from about age ${min}.${warnTxt}` };
 }
 
-function filmCard(f) {
+// `line` ({ label, text }) replaces the general parent note with the one thing
+// this list is about; `mins` adds a running-time chip.
+function filmCard(f, { line = null, mins = null } = {}) {
   const min = suggestedMinAge(f);
   const checked = f.score_source === "checked" || FIXED_SCORES?.[f.slug];
   const poster = f.poster_url
@@ -121,8 +124,8 @@ function filmCard(f) {
   <div class="thumb">${poster}</div>
   <div class="info">
     <h3>${esc(f.title)}${f.year ? ` <span class="yr">(${esc(f.year)})</span>` : ""}</h3>
-    <div class="chips"><span class="chip safe">Safety ${esc(f.toddler_safe_score)}/5</span><span class="chip stim">Stimulation ${esc(f.stimulation_score)}/5</span><span class="chip age">Age ${min}+</span>${checked ? `<span class="chip ok">✓ Checked</span>` : ""}</div>
-    ${f.parent_note || f.summary ? `<p>${esc(f.parent_note || f.summary)}</p>` : ""}
+    <div class="chips"><span class="chip safe">Safety ${esc(f.toddler_safe_score)}/5</span><span class="chip stim">Stimulation ${esc(f.stimulation_score)}/5</span><span class="chip age">Age ${min}+</span>${mins ? `<span class="chip">${mins} mins</span>` : ""}${checked ? `<span class="chip ok">✓ Checked</span>` : ""}</div>
+    ${line ? `<p><strong>${esc(line.label)}:</strong> ${esc(line.text)}</p>` : f.parent_note || f.summary ? `<p>${esc(f.parent_note || f.summary)}</p>` : ""}
   </div></a></li>`;
 }
 
@@ -151,6 +154,10 @@ ul.cards{list-style:none;display:flex;flex-direction:column;gap:12px}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{font-size:12px;padding:2px 9px;border-radius:100px;border:1px solid #E9DFCC;color:#5C5870}
 .chip.safe{color:#3F6B4F;border-color:#E1ECE4}.chip.stim{color:#9A4F16;border-color:#FBE3CC}.chip.ok{color:#4A6A90;border-color:#E9DFCC}
+.rows{list-style:none;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:14px}
+.rows li{padding:12px 16px;border-top:1px solid #E9DFCC;font-size:15px}.rows li:first-child{border-top:0}
+.rows a{font-weight:700}.rows .meta{color:#6B6780;font-size:13px;white-space:nowrap}.rows p{font-size:14px;color:#5C5870}
+.answer{background:#FFFFFF;border-left:4px solid #4A6A90;border-radius:0 12px 12px 0;padding:14px 18px;margin:16px 0;font-size:16px}
 .more{display:flex;flex-wrap:wrap;gap:8px;list-style:none}
 .more a{display:inline-block;background:#FFFFFF;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F}
 .more a:hover{border-color:#4A6A90;text-decoration:none}
@@ -286,6 +293,8 @@ for (const age of [2, 3, 4, 5]) {
   };
 }
 
+for (const [p, cfg] of Object.entries(TOPIC_PAGES)) LIST_PAGES[p] = cfg;
+
 function otherLists(currentPath) {
   const links = Object.entries(LIST_PAGES)
     .filter(([p]) => p !== currentPath)
@@ -300,6 +309,7 @@ export async function handleListPage(request, env, ctx, path, warm) {
   const cfg = LIST_PAGES[path];
   const { films, missing } = await loadSeoFilms(env);
   if (missing.length && warm && ctx) ctx.waitUntil(warm(missing.slice(0, 2)));
+  if (TOPIC_PAGES[path]) return topicPage(path, films);
   const list = films.filter(cfg.filter).sort(cfg.sort || ((a, b) => a.title.localeCompare(b.title)));
 
   const ld = [
@@ -316,9 +326,48 @@ export async function handleListPage(request, env, ctx, path, warm) {
 <h1>${esc(cfg.h1)}</h1>
 <p class="lede">${esc(cfg.intro)}</p>
 ${SCORE_NOTE}
-${list.length ? `<ul class="cards">${list.map(filmCard).join("")}</ul>` : `<p class="lede">We're still scoring the films for this list. Try <a href="/">searching for a film</a> in the meantime.</p>`}
+${list.length ? `<ul class="cards">${list.map((f) => filmCard(f)).join("")}</ul>` : `<p class="lede">We're still scoring the films for this list. Try <a href="/">searching for a film</a> in the meantime.</p>`}
 ${otherLists(path)}`;
   return html(shell({ title: cfg.title, description: cfg.description, path, ld, body, noindex: list.length < 3 }));
+}
+
+// A topic page (src/list-topics.js): a quick answer worked out from the scores,
+// then grouped films. Checked films only, shown with the checked film's year.
+function topicPage(path, films) {
+  const checked = films
+    .filter((f) => FIXED_SCORES?.[f.slug])
+    .map((f) => ({ ...f, year: FIXED_SCORES[f.slug].year || f.year }));
+  const { cfg, groups, answer } = buildTopic(path, checked);
+  const listed = groups.flatMap((g) => g.films);
+  const row = (f, line) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a> <span class="meta">Age ${suggestedMinAge(f)}+ · Safety ${f.toddler_safe_score}/5</span>${line ? `<p>${esc(line.text)}</p>` : ""}</li>`;
+  const sections = groups.map((g) => {
+    let list;
+    if (g.rows) list = `<ul class="rows">${g.rows.map((r) => `<li><strong>${esc(r.title)}</strong> <span class="meta">(${esc(r.year)})</span><p>${esc(r.text)}</p></li>`).join("")}</ul>`;
+    else if (g.compact) list = `<ul class="rows">${g.films.map((f) => row(f, g.line?.(f))).join("")}</ul>`;
+    else list = `<ul class="cards">${g.films.map((f) => filmCard(f, { line: g.line?.(f), mins: g.runtime ? runtimeOf(f) : null })).join("")}</ul>`;
+    return `<section><h2${g.id ? ` id="${g.id}"` : ""}>${esc(g.h2)}</h2>
+${g.intro ? `<p class="lede">${esc(g.intro)}</p>` : ""}
+${list}</section>`;
+  }).join("\n");
+  const ld = [
+    breadcrumbs([["Little Screen", "/"], ["Film guides", "/films"], [cfg.h1, path]]),
+    {
+      "@context": "https://schema.org",
+      "@type": "ItemList",
+      name: cfg.h1,
+      numberOfItems: listed.length,
+      itemListElement: listed.map((f, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/film/${f.slug}`, name: f.title })),
+    },
+  ];
+  const body = `<nav class="crumbs"><a href="/">Home</a> › <a href="/films">Film guides</a> › ${esc(cfg.h1)}</nav>
+<h1>${esc(cfg.h1)}</h1>
+<p class="lede">${esc(cfg.intro)}</p>
+${answer ? `<p class="answer"><strong>Quick answer:</strong> ${cfg.answerIsHtml ? answer : esc(answer)}</p>` : ""}
+${sections}
+${cfg.after ? `<p class="lede" style="margin-top:24px">${cfg.after}</p>` : ""}
+${SCORE_NOTE}
+${otherLists(path)}`;
+  return html(shell({ title: cfg.title, description: cfg.description, path, ld, body, noindex: listed.length < 3 }));
 }
 
 // The ten most searched titles, ranking only (counts are not shown).
@@ -361,7 +410,9 @@ ${kindSwitch("film")}
 ${popular.length ? `<h2 id="popular">Most searched right now</h2>
 <ol class="more">${popular.map((p) => `<li><a href="/?q=${encodeURIComponent(p.title)}">${esc(p.title)}</a></li>`).join("")}</ol>` : ""}
 <h2>Lists by age and mood</h2>
-<ul class="more">${Object.entries(LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
+<ul class="more">${Object.entries(LIST_PAGES).filter(([p]) => !TOPIC_PAGES[p]).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
+<h2>Lists by studio and theme</h2>
+<ul class="more">${Object.entries(TOPIC_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
 <h2>All film guides A–Z</h2>
 <ul class="az">${all.map((f) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#6B6780;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
 <p class="lede" style="margin-top:24px">Can't see your film? <a href="/">Search any film</a> and we'll rate it.</p>`;
@@ -416,6 +467,7 @@ export async function filmSeoSections(env, film) {
   const lists = [
     [ageList, LIST_PAGES[ageList].h1],
     film.stimulation_score <= 2 ? ["/calm-films-for-toddlers", "Calm films for toddlers"] : ["/not-scary-films-for-toddlers", "Films that aren't too scary for toddlers"],
+    ...(FIXED_SCORES?.[film.slug] ? topicPagesFor(film) : []),
     ["/films", "All film guides A–Z"],
   ];
   const pill = "display:inline-block;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F;margin:0 8px 8px 0";
