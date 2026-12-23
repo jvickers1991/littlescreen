@@ -129,6 +129,7 @@
   <p><a href="/">Little Screen</a>: a screen guide for parents of toddlers and pre-schoolers</p>
 </footer>
 <script defer>
+const US=document.documentElement.getAttribute('data-region')==='us';
 const TMDB_BASE='https://api.themoviedb.org/3';
 const TMDB_IMG='https://image.tmdb.org/t/p/w500';
 // TMDB key is accessed server-side only — this page calls our own /api/cinema endpoint
@@ -143,7 +144,7 @@ async function loadCinema(){
     if(!res.ok) throw new Error('Failed to load cinema listings');
     const films=await res.json();
     if(!films.length){
-      grid.innerHTML='<div class="state-card"><h3>No U or PG family films showing right now</h3><p>New family releases usually arrive on Fridays. In the meantime, you can check any film at home.</p><a class="state-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/">Search a film</a></div>';
+      grid.innerHTML='<div class="state-card"><h3>No '+(US?'G':'U')+' or PG family films showing right now</h3><p>New family releases usually arrive on Fridays. In the meantime, you can check any film at home.</p><a class="state-btn" style="display:inline-flex;align-items:center;text-decoration:none" href="/">Search a film</a></div>';
       return;
     }
     grid.removeAttribute('aria-busy');
@@ -178,7 +179,7 @@ function renderCard(film){
         ${film.summary?`<div class="summary">${esc(film.summary)}</div>`:''}
         ${warn.length?`<div class="tags">${warn.map(t=>`<span class="tag warn">${WARN[t]}</span>`).join('')}</div>`:''}
         ${pos.length?`<div class="tags">${pos.map(t=>`<span class="tag good">${POS[t]}</span>`).join('')}</div>`:''}
-        <div class="basis">Based on the published synopsis${film.certification?' and BBFC '+esc(film.certification)+' rating':''}. We haven't seen this film.</div>`;
+        <div class="basis">Based on the published synopsis${film.certification?' and '+(US?'MPA':'BBFC')+' '+esc(film.certification)+' rating':''}. We haven't seen this film.</div>`;
   }else if(film.not_enough_info){
     body=`<div class="no-info"><strong>Not enough info yet.</strong> The published synopsis doesn't say enough to score this film for toddlers. We'll score it once there's more to go on.</div>`;
   }else{

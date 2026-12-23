@@ -233,3 +233,31 @@ a.platform-link:hover, a.stream-pill:hover { color: var(--ink) !important; }
 
 /* Keep the header list link on one line on narrow phones. */
 .ls-list { white-space: nowrap; }
+
+/* UK or US (src/region.js): a small control in the header, and a one-tap offer
+   for visitors in the US who haven't chosen. */
+.ls-region { margin-left: auto; position: relative; display: inline-flex; align-items: center; }
+.ls-region + .ls-list { margin-left: 0 !important; }
+.ls-region-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.ls-region select { appearance: none; -webkit-appearance: none; min-height: 44px; padding: 0 2rem 0 0.9rem; border: 1.5px solid var(--line); border-radius: 12px;
+  background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%232E2A3F' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 0.8rem center / 11px;
+  color: var(--ink); font-weight: 600; font-size: 1rem; cursor: pointer; }
+.ls-region select:hover { border-color: var(--apricot); }
+@media (max-width: 400px) { .ls-header { padding: 0 0.9rem; gap: 0.5rem; } .ls-header .ls-list { padding: 0 0.7rem; } .ls-region select { padding: 0 1.6rem 0 0.7rem; background-position: right 0.6rem center; } }
+@media (max-width: 340px) { .ls-header .ls-list { display: none; } } /* it's in the tab bar too */
+.ls-us-offer { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.6rem 1.25rem; padding: 0.75rem 1.25rem; background: var(--sage-soft); border-bottom: 1px solid var(--line); text-align: center; }
+.ls-us-offer p { margin: 0; font-weight: 600; color: var(--ink); }
+.ls-us-offer div { display: flex; gap: 0.6rem; }
+.ls-us-offer button { min-height: 44px; padding: 0 1rem; border-radius: 12px; border: 1.5px solid var(--ink-soft); background: var(--card); color: var(--ink); font-size: 0.95rem; font-weight: 700; cursor: pointer; }
+.ls-us-offer button.yes { background: var(--apricot); border-color: var(--apricot); }
+
+/* "Made in" filter on film and TV lists (src/made-in.js) */
+.made-filter { margin: 1.25rem 0; }
+.made-options { display: inline-flex; background: var(--paper-deep); border: 1px solid var(--line); border-radius: 14px; padding: 4px; gap: 2px; max-width: 100%; }
+.made-options button { min-height: 44px; padding: 0 1.1rem; border: 0; border-radius: 10px; background: transparent; color: var(--ink-soft); font-size: 0.95rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.made-options button[aria-pressed="true"] { background: var(--card); color: var(--ink); box-shadow: 0 1px 3px rgba(46,42,63,0.16); }
+.made-options button:hover { color: var(--ink); }
+.made-status { margin: 0.5rem 0 0; font-size: 0.9rem; color: var(--ink-soft); }
+.made-status:empty { display: none; }
+.made-filter[hidden], main [hidden] { display: none !important; }
+@media (max-width: 400px) { .made-options { display: flex; } .made-options button { flex: 1; padding: 0 0.4rem; } }

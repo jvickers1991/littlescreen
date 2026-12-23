@@ -27,7 +27,7 @@ export function slugify(title) {
 const STORED_FIELDS = [
   "slug", "title", "year", "tmdb_id", "runtime_mins", "poster_url", "streaming_platforms",
   "emoji", "toddler_safe_score", "stimulation_score", "summary", "parent_note",
-  "positive_tags", "warning_tags", "created",
+  "positive_tags", "warning_tags", "made_in", "created",
 ];
 
 function hasScores(f) {
