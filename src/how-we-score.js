@@ -96,7 +96,7 @@ ${FILM_GA_SNIPPET}
   <h1>How we score films</h1>
   <p class="lede">Every film gets two scores out of 5. <strong>Safety</strong> is about what happens in the film. <strong>Stimulation</strong> is about how it feels to watch: pace, noise and colour. They measure different things, so a film can be very safe and still very stimulating.</p>
 
-  <div class="callout"><p><strong>✓ Checked scores.</strong> For ${count} popular films, both scores are fixed and explained on the film's page. Each one is a judgement made with AI help against the rules on this page, starting from the BBFC's published classification and advice. We work from published information, not from watching each film. Once set, the AI that scores other films can't change them. Last reviewed ${esc(reviewed)}.</p></div>
+  <div class="callout"><p><strong>✓ Checked scores.</strong> For ${count} popular films, both scores are fixed and explained on the film's page. Each one is a judgement made with AI help against the rules on this page, starting from the BBFC's published classification and advice. Once set, the AI that scores other films can't change them. Last reviewed ${esc(reviewed)}.</p></div>
   <p>For every other film, the scores are an <strong>AI estimate</strong> made with the same rules, using the checked films as reference points. Film pages say clearly which kind of score you are looking at.</p>
 
   <h2>Safety score</h2>
