@@ -1,0 +1,12 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // Runs the site's Gemini calls from London. See src/index.js.
+  "name": "littlescreen-gemini",
+  "main": "src/index.js",
+  "compatibility_date": "2025-06-05",
+  "account_id": "cd641d8ba5800f04f9962d6c6788bc73",
+  // Private: no routes and no public URL, only the main Worker's GEMINI_RELAY binding.
+  "workers_dev": false,
+  "preview_urls": false,
+  "placement": { "region": "gcp:europe-west2" }
+}
