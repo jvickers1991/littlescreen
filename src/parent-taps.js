@@ -195,7 +195,7 @@ export function tapsHeadline(ages) {
   if (!v) return "";
   const top = v.byAge.slice().sort((a, b) => b.n - a.n)[0];
   const line = top ? ageLine(top) : notScared(v.scared, v.total, "parents");
-  return `<p class="taps-headline"><strong>${esc(line)}.</strong> <a href="#parents">What parents say</a></p>`;
+  return `<p class="taps-headline"><strong>${esc(line)}.</strong> <a href="#parents">Parent reviews</a></p>`;
 }
 
 function resultsHtml(v) {
@@ -210,7 +210,12 @@ function resultsHtml(v) {
     <p class="taps-note">From ${v.total} parents who answered here. Their answers don't change our scores.</p>`;
 }
 
+// Button near the top of every film and show page, down to the questions.
+export const TAPS_LINK = '<div><a class="taps-link" href="#parents">Seen it? Rate it for other parents</a></div>';
+
 export const TAPS_CSS = `
+  .taps-link{display:inline-flex;align-items:center;min-height:44px;margin-top:12px;padding:8px 18px;border-radius:999px;border:1.5px solid var(--ink);color:var(--ink);font-size:15px;font-weight:700;line-height:1.25;text-decoration:none;}
+  .taps-link:hover{background:var(--ink);color:var(--paper);}
   .taps-headline{margin-top:16px;font-size:15px;line-height:1.5;color:var(--ink);}
   #parents{scroll-margin-top:80px;}
   .taps-results{list-style:none;margin:0 0 12px;padding:0;}
@@ -249,7 +254,7 @@ export function tapsSectionHtml({ kind, slug, title, ages, siteKey }) {
   const cfg = JSON.stringify({ kind, slug, sk: String(siteKey || "").replace(/[^\w-]/g, "") }).replace(/</g, "\\u003c");
   return `
   <div class="section" id="parents">
-    <h2 class="section-title">What parents say</h2>
+    <h2 class="section-title">Parent reviews</h2>
     ${resultsHtml(v)}
     <form class="taps-form" id="taps-form" novalidate>
       <p class="taps-intro">Has your child seen ${esc(title)}? Tell other parents how it went. It takes a few taps, with no sign-up.${v ? "" : ` Results show here once ${TAPS_MIN} parents have answered.`}</p>

@@ -16,7 +16,7 @@ import { cachedJson } from "./edge-cache.js";
 import { TV_SHOWS, TV_REVIEWED, getTvShow, allTvShows, tvSlug } from "./tv-shows.js";
 import { suggestedAge, VERDICTS, POSITIVE_TAGS, WARNING_TAGS, platformUrl } from "./film-rules.js";
 import { FILM_THEME_HEAD, filmScoreMeters } from "./film-theme.js";
-import { readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS } from "./parent-taps.js";
+import { readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS, TAPS_LINK } from "./parent-taps.js";
 import { shell, esc, jsonLd, breadcrumbs, html, kindSwitch } from "./seo.js";
 
 const SITE = "https://littlescreen.app";
@@ -341,6 +341,7 @@ export async function handleTvPage(request, env, slug, ctx) {
     <div style="margin-bottom:14px"><span class="verdict ${esc(s.verdict)}">${esc(v.label)} · age ${age}+</span>${v.age_warning ? ` <span style="font-size:13px;font-weight:700;color:#B5452F">${esc(v.age_warning)}</span>` : ""}</div>
     <p class="lede" style="margin-bottom:8px">${esc(s.summary)}</p>
     ${f.streaming_platforms?.length ? `<div class="stream" aria-label="Where to watch in the UK">${f.streaming_platforms.map((p) => { const u = platformUrl(p, s.title, null, null); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p)}</a>` : `<span>${esc(p)}</span>`; }).join("")}</div>` : ""}
+    ${TAPS_LINK}
   </div>
 </div>
 
