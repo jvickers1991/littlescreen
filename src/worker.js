@@ -16,7 +16,7 @@ import { loadApprovedScores } from "./approved-scores.js";
 import { geminiFetch } from "./gemini-fetch.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
-import { handleParentTaps, readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS } from "./parent-taps.js";
+import { handleParentTaps, readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS, TAPS_LINK } from "./parent-taps.js";
 import { getTvShow } from "./tv-shows.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
@@ -1940,6 +1940,7 @@ ${FILM_THEME_HEAD}
           ${film.streaming_platforms.map(p => { const u = platformUrl(p, film.title, film.tmdb_id, env.AMAZON_ASSOCIATE_TAG); return u ? `<a class="stream-pill" href="${u.replace(/"/g, "&quot;")}" target="_blank" rel="noopener sponsored">${p}</a>` : `<span class="stream-pill">${p}</span>`; }).join("")}
         </div>
       </div>` : ""}
+      ${tapsSection ? TAPS_LINK : ""}
     </div>
   </div>
 
@@ -2069,14 +2070,19 @@ __name(addGuideLinks, "addGuideLinks");
 
 // Homepage "Films we've checked ourselves" grid (item 20), rendered on the
 // server from the same records as the film pages. Memoised per isolate.
+// A short, hand-picked mix of well-known films from gentle to intense; the
+// full list lives on /films.
+var HOME_PICKS = [
+  "the-gruffalo", "winnie-the-pooh", "my-neighbour-totoro", "paddington-2",
+  "finding-nemo", "frozen", "toy-story", "moana-2",
+  "encanto", "paw-patrol-the-movie", "the-lion-king", "the-super-mario-bros-movie",
+];
 var _checkedGrid = { html: "", at: 0 };
 async function checkedGridHtml(env) {
   if (_checkedGrid.html && Date.now() - _checkedGrid.at < 10 * 60 * 1000) return _checkedGrid.html;
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const order = Object.keys(FIXED_SCORES);
   const { films } = await loadSeoFilms(env);
-  const checked = films.filter((f) => f.score_source === "checked")
-    .sort((a, b) => order.indexOf(a.slug) - order.indexOf(b.slug));
+  const checked = HOME_PICKS.map((slug) => films.find((f) => f.slug === slug && f.score_source === "checked")).filter(Boolean);
   const html = checked.map((f) => `<li><a href="/film/${esc(f.slug)}">${f.poster_url
     ? `<img loading="lazy" src="${esc(f.poster_url.replace("/w342/", "/w185/"))}" alt="" width="185" height="278">`
     : '<span class="ph"></span>'}<div class="t">${esc(f.title)}</div><div class="b">${esc(f.badge || "")}</div></a></li>`).join("");
