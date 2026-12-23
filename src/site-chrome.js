@@ -1,4 +1,5 @@
 import { SIGNUP_HTML } from "./newsletter.js";
+import { regionPicker, usOfferBar, REGION_SCRIPT } from "./region.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // One header, one mobile tab bar and one set of head tags for every page.
@@ -25,11 +26,12 @@ function currentNav(pathname) {
   return "";
 }
 
-export function siteHeader(pathname) {
+export function siteHeader(pathname, region = "uk") {
   const cur = currentNav(pathname);
   return `<header class="ls-header">
   <a class="ls-logo" href="/" aria-label="Little Screen home"><img src="/brand/logo.svg" alt="Little Screen" width="133" height="34"></a>
   <nav class="ls-nav" aria-label="Main">${NAV.map(([href, label]) => `<a href="${href}"${href === cur ? ' aria-current="page"' : ""}>${label}</a>`).join("")}</nav>
+  ${regionPicker(region)}
   <a class="ls-list" href="/?list=1" id="lsHeaderList">My list <span class="ls-list-count" id="watchlistCount"></span></a>
 </header>`;
 }
@@ -82,19 +84,22 @@ const SUPPORT_LINK = `<a class="ls-support" href="https://buymeacoffee.com/littl
 
 // opts.signup: add the weekly email signup box above the footer (only once the
 // Buttondown key is set; see src/newsletter.js). Never on error pages.
+// opts.region: "uk" or "us"; opts.offerUs: show the one-tap US offer (src/region.js).
 export function applySiteChrome(response, pathname, opts = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   if (pathname.startsWith("/admin")) return response;
+  const region = opts.region || "uk";
   const signup = Boolean(opts.signup) && response.status < 400 ? SIGNUP_HTML : "";
   let headerDone = false, tabDone = false, footerDone = false;
   return new HTMLRewriter()
     // Drop the old per-page font links and favicons; ours go in below.
     .on('link[href*="fonts.googleapis.com/css"]', { element(el) { el.remove(); } })
     .on('link[rel="icon"], link[rel="apple-touch-icon"], meta[name="theme-color"]', { element(el) { el.remove(); } })
+    .on("html", { element(el) { el.setAttribute("data-region", region); } })
     .on("head", { element(el) { el.prepend(HEAD_TAGS, { html: true }); el.append(THEME_LINK, { html: true }); } })
     .on("body > header, header.ls-header", { element(el) {
       if (headerDone) { el.remove(); return; }
-      headerDone = true; el.replace(siteHeader(pathname), { html: true });
+      headerDone = true; el.replace(siteHeader(pathname, region) + (opts.offerUs ? usOfferBar() : ""), { html: true });
     } })
     .on("nav.ls-tabbar", { element(el) {
       if (tabDone) { el.remove(); return; }
@@ -110,7 +115,7 @@ export function applySiteChrome(response, pathname, opts = {}) {
       el.onEndTag((end) => {
         if (!footerDone) end.before(`${signup}<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</footer>`, { html: true });
         if (!tabDone) end.before(siteTabbar(pathname), { html: true });
-        end.before(CHROME_SCRIPT, { html: true });
+        end.before(CHROME_SCRIPT + REGION_SCRIPT, { html: true });
       });
     } })
     .transform(response);

@@ -12,6 +12,8 @@ import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm
 import { cachedJson } from "./edge-cache.js";
 import { normaliseFilm, platformUrl, filmJsonSchema, SAFETY_RUBRIC, WRITING_RULES, POSITIVE_TAGS, WARNING_TAGS } from "./film-rules.js";
 import { handleHowWeScore } from "./how-we-score.js";
+import { regionOf, shouldOfferUs, usFacts, usJson, usPage, usWords, varyByRegion } from "./region.js";
+import { madeIn, madeFromCountries } from "./made-in.js";
 import { loadApprovedScores } from "./approved-scores.js";
 import { geminiFetch } from "./gemini-fetch.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
@@ -37,6 +39,7 @@ var ALLOWED_TMDB_SIZES = new Set(["w92","w154","w185","w300","w342","w500","w780
 
 var CACHE_TTL_MS     = 7 * 24 * 60 * 60 * 1_000;
 var CINEMA_CACHE_TTL = 60 * 60;
+var CINEMA_CACHE_KEY_US = "cinema:us:now_playing:v1";
 var CINEMA_CACHE_KEY = "cinema:gb:now_playing:v4"; // v2: family genres only, synopsis-based scores
 
 var PROVIDER_NAME_MAP = {
@@ -85,7 +88,7 @@ function corsHeaders(request) {
     "Access-Control-Allow-Methods": "GET, POST, DELETE, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization",
     "Access-Control-Max-Age":       "86400",
-    "Vary":                         "Origin",
+    "Vary":                         "Origin, Cookie",
   };
 }
 __name(corsHeaders, "corsHeaders");
@@ -427,6 +430,9 @@ ${CHAT_STIM_GUIDE}`;
     const agePrompt     = CHAT_AGE_PROMPTS[body.age] || "";
     const strictRuntime = want.includes("short");
     const maxFilms      = body.attempt === 2 ? 12 : 8;
+    const madePrompt = MADE_IN_NAMES[body.made]
+      ? `\nSTRICT RULE: The parent only wants films made in ${MADE_IN_NAMES[body.made]}. Do not recommend films made anywhere else.\n`
+      : "";
     const wantList  = want.join(", ")  || "any toddler-friendly content";
     const avoidList = avoid.join(", ") || "nothing specific";
     const lowStimPrompt = body.lowStim
@@ -441,7 +447,7 @@ A parent wants film recommendations with these preferences:
 - WANTS films with: ${wantList}
 - WANTS TO AVOID: ${avoidList}
 ${agePrompt ? `- AGE GUIDANCE: ${agePrompt}` : ""}
-${runtimePrompt}${lowStimPrompt}
+${runtimePrompt}${lowStimPrompt}${madePrompt}
 Recommend up to 8 well-known films that genuinely suit toddlers and pre-schoolers (ages 0-5) and match the preferences. Only include films that genuinely match. If fewer than 8 fit well, return only those that do. Choose varied films — not all from the same studio.
 
 Return ONLY valid JSON: an array of between 1 and ${maxFilms} objects, each in this shape (placeholders in angle brackets; score each film on its own merits):
@@ -524,6 +530,7 @@ async function tmdbFacts(env, match) {
       const d = await dRes.json();
       facts.runtime_mins = Number.isInteger(d.runtime) && d.runtime > 0 ? d.runtime : null;
       if (d.overview) facts.overview = d.overview;
+      facts.made_in = madeFromCountries(d.origin_country?.length ? d.origin_country : (d.production_countries || []).map((c) => c.iso_3166_1));
     }
     if (pRes.ok) {
       const pd = await pRes.json();
@@ -607,12 +614,14 @@ __name(resolveListedFilm, "resolveListedFilm");
 
 // Discover filters are applied here, in code, against the stored record. The
 // model suggests films; it never decides whether one passes a filter.
+var MADE_IN_NAMES = { uk: "the United Kingdom", us: "the United States" };
 var AGE_MAX = { "0-2": 2, "2-4": 4, "4-6": 6 };
 function passesDiscoverFilters(film, body) {
   const avoid = (Array.isArray(body?.avoid) ? body.avoid : []).filter((t) => CHAT_WARNING_TAGS.includes(t));
   if (avoid.some((t) => (film.warning_tags || []).includes(t))) return false;
   if (body?.lowStim && !(film.stimulation_score <= 2)) return false;
   if (Array.isArray(body?.want) && body.want.includes("short") && !(film.runtime_mins && film.runtime_mins < 60)) return false;
+  if (MADE_IN_NAMES[body?.made] && !madeIn("film", film.slug, film).includes(body.made)) return false;
   if (AGE_MAX[body?.age] && !(film.suggested_age <= AGE_MAX[body.age])) return false;
   return true;
 }
@@ -763,7 +772,7 @@ Give your best judgement from the overview, title, genres and rating. A synopsis
 
 SOURCE MATERIAL
 Title: ${cleanTitle(title)} (${year || "year unknown"})
-BBFC rating: ${source.certification || "unknown"}
+${source.board || "BBFC"} rating: ${source.certification || "unknown"}
 Genres: ${(source.genres || []).join(", ") || "unknown"}
 Overview: ${overview.replace(/[\u0000-\u001f]/g, " ").slice(0, 1200)}
 END OF SOURCE MATERIAL
@@ -840,11 +849,19 @@ async function handleCinema(req, env) {
   const TMDB_KEY = env.TMDB_API_KEY;
   if (!TMDB_KEY) return jsonResponse({ error: "TMDB key not configured" }, req, { status: 500 });
 
+  // UK listings and BBFC U/PG by default; US listings and MPA G/PG for
+  // visitors who chose US. Each country has its own hourly list; a film's
+  // scores are shared, so it never scores differently in the two.
+  const us        = regionOf(req) === "us";
+  const cacheKey  = us ? CINEMA_CACHE_KEY_US : CINEMA_CACHE_KEY;
+  const country   = us ? "US" : "GB";
+  const language  = us ? "en-US" : "en-GB";
+  const gentlest  = us ? "G" : "U";
   const url       = new URL(req.url);
   const bustCache = url.searchParams.get("bust") === "1";
   if (!bustCache) {
     try {
-      const raw = await env.FILM_CACHE.get(CINEMA_CACHE_KEY);
+      const raw = await env.FILM_CACHE.get(cacheKey);
       if (raw) {
         const { data, expires } = JSON.parse(raw);
         if (Date.now() < expires) return jsonResponse(data, req);
@@ -858,7 +875,7 @@ async function handleCinema(req, env) {
     // (It's a Wonderful Life is a U).
     const FAMILY_GENRES = new Set([10751, 16]);
     const pages = await Promise.all([1, 2].map((pg) =>
-      fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=en-GB&region=GB&page=${pg}`).then((r) => (r.ok ? r.json() : { results: [] }))
+      fetch(`${TMDB_BASE}/movie/now_playing?api_key=${TMDB_KEY}&language=${language}&region=${country}&page=${pg}`).then((r) => (r.ok ? r.json() : { results: [] }))
     ));
     if (!pages.some((d) => d.results?.length)) throw new Error("TMDB error");
     const seen   = new Set();
@@ -873,26 +890,27 @@ async function handleCinema(req, env) {
       await Promise.all(
         movies.map(async (m) => {
           const [detailRes, releasesRes] = await Promise.all([
-            fetch(`${TMDB_BASE}/movie/${m.id}?api_key=${TMDB_KEY}&language=en-GB`),
+            fetch(`${TMDB_BASE}/movie/${m.id}?api_key=${TMDB_KEY}&language=${language}`),
             fetch(`${TMDB_BASE}/movie/${m.id}/release_dates?api_key=${TMDB_KEY}`),
           ]);
           const detail   = detailRes.ok   ? await detailRes.json()   : {};
           const releases = releasesRes.ok ? await releasesRes.json() : {};
-          const ALLOWED_CERTS = ["U", "PG"];
-          const gbRelease     = releases.results?.find((r) => r.iso_3166_1 === "GB");
-          const cert          = (gbRelease?.release_dates || [])
+          const ALLOWED_CERTS = [gentlest, "PG"];
+          const release       = releases.results?.find((r) => r.iso_3166_1 === country);
+          const cert          = (release?.release_dates || [])
             .filter((d) => d?.certification && [3, 2, 1].includes(d.type ?? d.release_type))
             .map((d) => String(d.certification).trim().toUpperCase())
             .find((v) => v) || "";
           if (!ALLOWED_CERTS.includes(cert)) return null;
           // Animation alone isn't a children's film (Ray Gunn is an animated PG noir):
-          // it must be filed as Family, or be animated and rated U.
+          // it must be filed as Family, or be animated and rated U (G in the US).
           const ids = m.genre_ids || [];
-          if (!ids.includes(10751) && !(ids.includes(16) && cert === "U")) return null;
+          if (!ids.includes(10751) && !(ids.includes(16) && cert === gentlest)) return null;
           const year     = m.release_date ? parseInt(m.release_date.split("-")[0]) : 0;
           const genres   = (detail.genres || []).map((g) => g.name);
           const overview = detail.overview || m.overview || "";
-          const aiScores = await cinemaScores(env, m.id, m.title, year, { overview, certification: cert, genres });
+          const aiScores = await cinemaScores(env, m.id, m.title, year, { overview, certification: cert, genres, board: us ? "MPA" : "BBFC" });
+          if (us) for (const k of ["summary", "parent_note"]) if (aiScores[k]) aiScores[k] = usWords(aiScores[k]);
           return {
             tmdb_id:       m.id,
             title:         m.title,
@@ -910,7 +928,7 @@ async function handleCinema(req, env) {
 
     try {
       await env.FILM_CACHE.put(
-        CINEMA_CACHE_KEY,
+        cacheKey,
         JSON.stringify({ data: enriched, expires: Date.now() + CINEMA_CACHE_TTL * 1_000 }),
         { expirationTtl: CINEMA_CACHE_TTL + 60 }
       );
@@ -1621,6 +1639,7 @@ function handlePrivacyPage() {
     <li><strong>Weekly email</strong> &mdash; if you sign up, your email address, the page you signed up on, and your IP address (used only to block spam signups) are passed to our email service, Buttondown. We don&rsquo;t keep a copy on our own servers. You&rsquo;re only added once you confirm by clicking the link in the email we send.</li>
   </ul>
   <h2>3. Cookies and third-party services</h2>
+  <p>If you choose UK or US at the top of the page, we store that choice in a cookie called <code>ls_region</code> for up to a year, so the site remembers it. It holds only &ldquo;uk&rdquo; or &ldquo;us&rdquo;. We use the country your connection comes from, provided by Cloudflare, only to offer visitors in the United States the US version, and we don&rsquo;t store it. If you filter a list by where films and shows were made, that choice stays on your device.</p>
   <p>We use the following third-party services which may set cookies or collect data:</p>
   <ul>
     <li><strong>Google Analytics</strong> &mdash; collects anonymised usage data. You can opt out via <a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">Google&rsquo;s opt-out tool</a>.</li>
@@ -1752,7 +1771,7 @@ __name(scoreCircles, "scoreCircles");
 
 // "Checked score" panel (hand-set scores with reasons) or "AI estimate" note,
 // both linking to /how-we-score. Fields come from src/fixed-scores.js.
-function scoreSourceBlock(film) {
+function scoreSourceBlock(film, region = "uk") {
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const link = `<a href="/how-we-score" style="color:#4A6A90;text-decoration:none;white-space:nowrap">How we score →</a>`;
   if (film.score_source !== "checked") {
@@ -1762,7 +1781,7 @@ function scoreSourceBlock(film) {
   const reviewed = film.reviewed ? new Date(film.reviewed).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "";
   return `<div style="margin-top:16px;padding:14px 16px;border:1px solid rgba(52,211,153,0.35);border-radius:12px;background:rgba(52,211,153,0.06);font-size:14px;line-height:1.55;color:#4A4660">
       <div style="font-weight:600;color:#3F6B4F;margin-bottom:6px">✓ Checked score${reviewed ? ` <span style="font-weight:400;color:#5C5870">· reviewed ${esc(reviewed)}</span>` : ""}</div>
-      ${film.bbfc ? `<p style="margin:0 0 8px"><strong>BBFC ${esc(film.bbfc)}</strong>${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}</p>` : ""}
+      ${region === "us" && film.bbfc ? `<p style="margin:0 0 8px">${film.us_rating ? `<strong>Rated ${esc(film.us_rating)}</strong> in the United States. ` : ""}Our safety score starts from the UK's film ratings board (BBFC), which rates it ${esc(film.bbfc)}${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}.</p>` : film.bbfc ? `<p style="margin:0 0 8px"><strong>BBFC ${esc(film.bbfc)}</strong>${film.bbfc_advice ? `: ${esc(film.bbfc_advice)}` : ""}</p>` : ""}
       ${film.safe_reason ? `<p style="margin:0 0 6px"><strong>Why safety ${esc(film.toddler_safe_score)}/5:</strong> ${esc(film.safe_reason)}</p>` : ""}
       ${film.stim_reason ? `<p style="margin:0 0 6px"><strong>Why stimulation ${esc(film.stimulation_score)}/5:</strong> ${esc(film.stim_reason)}</p>` : ""}
       ${moments.length ? `<p style="margin:0 0 6px"><strong>Moments to watch for:</strong> ${moments.map(esc).join("; ")}.</p>` : ""}
@@ -1803,6 +1822,13 @@ async function handleFilmPage(request, env, slug) {
   if (!(typeof film.toddler_safe_score === "number" && film.toddler_safe_score >= 1)) {
     const t = String(film.title || slugToTitle(slug)).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
     return new Response(`<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="robots" content="noindex"><title>${t} | Little Screen</title></head><body style="font-family:system-ui,sans-serif;background:#FBF5EA;color:#2E2A3F;padding:48px 20px;text-align:center;line-height:1.6"><h1 style="font-size:24px;font-family:Georgia,serif">${t}</h1><p style="margin:12px auto 20px;color:#4A4660;max-width:420px">We couldn't load the scores for this film just now. This is usually temporary, so try again in a minute.</p><p><a style="display:inline-block;background:#9A4F16;color:#FBF5EA;font-weight:600;border-radius:40px;padding:12px 24px;text-decoration:none" href="">Try again</a></p><p style="margin-top:16px"><a style="color:#9A4F16" href="/">Search another film</a></p></body></html>`, { status: 503, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", "Retry-After": "300" } });
+  }
+
+  const region = regionOf(request);
+  if (region === "us") {
+    const us = await usFacts(env, "film", film.tmdb_id);
+    film.us_rating = us?.rating || null;
+    film.streaming_platforms = us?.streaming || [];
   }
 
   // 3. Build meta
@@ -1932,12 +1958,13 @@ ${FILM_THEME_HEAD}
       <div class="film-meta">
         ${film.year ? `<span>${film.year}</span>` : ""}
         ${film.runtime_mins ? `<span>${film.runtime_mins} mins</span>` : ""}
+        ${film.us_rating ? `<span>Rated ${film.us_rating}</span>` : ""}
       </div>
       ${film.badge ? `<div><span class="verdict-badge">${film.badge}</span>${film.age_warning ? ` <span class="age-warning">${film.age_warning}</span>` : ""}</div>` : ""}
       ${film.streaming_platforms?.length ? `
       <div>
         <div class="streaming">
-          ${film.streaming_platforms.map(p => { const u = platformUrl(p, film.title, film.tmdb_id, env.AMAZON_ASSOCIATE_TAG); return u ? `<a class="stream-pill" href="${u.replace(/"/g, "&quot;")}" target="_blank" rel="noopener sponsored">${p}</a>` : `<span class="stream-pill">${p}</span>`; }).join("")}
+          ${film.streaming_platforms.map(p => { const u = platformUrl(p, film.title, film.tmdb_id, env.AMAZON_ASSOCIATE_TAG, region); return u ? `<a class="stream-pill" href="${u.replace(/"/g, "&quot;")}" target="_blank" rel="noopener sponsored">${p}</a>` : `<span class="stream-pill">${p}</span>`; }).join("")}
         </div>
       </div>` : ""}
       ${tapsSection ? TAPS_LINK : ""}
@@ -1949,7 +1976,7 @@ ${FILM_THEME_HEAD}
     <div class="section-title">Toddler scores</div>
     ${filmScoreMeters(safeScore, stimScore)}
     ${tapsHeadline(taps)}
-    ${scoreSourceBlock(film)}
+    ${scoreSourceBlock(film, region)}
   </div>
 
   ${sceneSection}
@@ -2077,16 +2104,38 @@ var HOME_PICKS = [
   "finding-nemo", "frozen", "toy-story", "moana-2",
   "encanto", "paw-patrol-the-movie", "the-lion-king", "the-super-mario-bros-movie",
 ];
-var _checkedGrid = { html: "", at: 0 };
-async function checkedGridHtml(env) {
-  if (_checkedGrid.html && Date.now() - _checkedGrid.at < 10 * 60 * 1000) return _checkedGrid.html;
+// The same mix for US visitors, with films better known there.
+var HOME_PICKS_US = [
+  "winnie-the-pooh", "my-neighbour-totoro", "the-peanuts-movie", "paddington-2",
+  "finding-nemo", "frozen", "toy-story", "moana-2",
+  "encanto", "zootropolis", "the-lion-king", "the-super-mario-bros-movie",
+];
+// Example searches on the homepage for US visitors (the UK ones are in index.html).
+var US_EXAMPLES = {
+  "#filmExamples": ["quickSearch", ["Toy Story", "Frozen", "Paddington", "Finding Nemo", "Zootopia", "Encanto", "Winnie the Pooh", "Moana"]],
+  "#tvExamples":   ["quickShow", ["Bluey", "Daniel Tiger", "Ms Rachel", "CoComelon", "Sesame Street", "PAW Patrol", "Peppa Pig"]],
+};
+function usHomepage(response) {
+  let rw = new HTMLRewriter();
+  for (const [sel, [fn, titles]] of Object.entries(US_EXAMPLES)) {
+    const more = sel === "#tvExamples" ? '<a class="example-pill" href="/tv">All 40 shows \u2192</a>' : "";
+    rw = rw.on(sel, { element(el) { el.setInnerContent(titles.map((t) => `<button class="example-pill" onclick="${fn}('${t}')">${t}</button>`).join("") + more, { html: true }); } });
+  }
+  return rw.transform(response);
+}
+__name(usHomepage, "usHomepage");
+
+var _checkedGrids = {};
+async function checkedGridHtml(env, region = "uk") {
+  const kept = _checkedGrids[region];
+  if (kept && Date.now() - kept.at < 10 * 60 * 1000) return kept.html;
   const esc = (v) => String(v ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const { films } = await loadSeoFilms(env);
-  const checked = HOME_PICKS.map((slug) => films.find((f) => f.slug === slug && f.score_source === "checked")).filter(Boolean);
+  const checked = (region === "us" ? HOME_PICKS_US : HOME_PICKS).map((slug) => films.find((f) => f.slug === slug && f.score_source === "checked")).filter(Boolean);
   const html = checked.map((f) => `<li><a href="/film/${esc(f.slug)}">${f.poster_url
     ? `<img loading="lazy" src="${esc(f.poster_url.replace("/w342/", "/w185/"))}" alt="" width="185" height="278">`
     : '<span class="ph"></span>'}<div class="t">${esc(f.title)}</div><div class="b">${esc(f.badge || "")}</div></a></li>`).join("");
-  _checkedGrid = { html, at: Date.now() };
+  if (html) _checkedGrids[region] = { html, at: Date.now() };
   return html;
 }
 __name(checkedGridHtml, "checkedGridHtml");
@@ -2314,6 +2363,13 @@ async function handleHealth(req, env, ctx) {
 }
 __name(handleHealth, "handleHealth");
 
+function withoutConditionals(request) {
+  const headers = new Headers(request.headers);
+  headers.delete("If-None-Match"); headers.delete("If-Modified-Since");
+  return new Request(request, { headers });
+}
+__name(withoutConditionals, "withoutConditionals");
+
 var worker_default = {
   async fetch(request, env, ctx) {
     // Every request comes through here (run_worker_first) so security headers
@@ -2323,6 +2379,7 @@ var worker_default = {
     if (request.method === "OPTIONS" && url.pathname.startsWith("/api/")) {
       return new Response(null, { status: 204, headers: corsHeaders(request) });
     }
+    const region = regionOf(request);
     let response;
     if (/^\/top10(\.html)?\/?$/.test(url.pathname)) {
       // Top 10 now lives on Browse films (four-link nav).
@@ -2346,14 +2403,20 @@ var worker_default = {
       response = await handleSitemap(request, env, tvSitemapRows());
     } else {
       const handler = ROUTES[url.pathname];
-      response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(request);
+      // The browser's saved copy may be the other country's page, so a US visitor
+      // always gets a full one.
+      response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(region === "us" ? withoutConditionals(request) : request);
+      if (region === "us" && /^\/api\/(chat|film)$/.test(url.pathname)) response = await usJson(env, response);
       if (!handler) response = addGuideLinks(url.pathname, response, env);
       if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);
       if (!handler && /^\/(index(\.html)?)?$/.test(url.pathname)) {
-        try { response = fillCheckedGrid(response, await checkedGridHtml(env)); } catch {}
+        try { response = fillCheckedGrid(response, await checkedGridHtml(env, region)); } catch {}
+        if (region === "us") response = usHomepage(response);
       }
     }
-    return applySecurityHeaders(applySiteChrome(response, url.pathname, { signup: Boolean(env.BUTTONDOWN_API_KEY) }));
+    response = applySiteChrome(response, url.pathname, { signup: Boolean(env.BUTTONDOWN_API_KEY), region, offerUs: shouldOfferUs(request) });
+    if (region === "us") response = await usPage(response, url.pathname);
+    return applySecurityHeaders(varyByRegion(response));
   },
   async scheduled(controller, env, ctx) {
     await runHealthAndAlert(env, ctx);

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="theme-color" content="#FBF5EA">
 <title>Little Screen: is this film or TV show OK for my toddler?</title>
-<meta name="description" content="Check any film or TV show for toddlers and pre-schoolers: how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, for UK parents.">
+<meta name="description" content="Check any film or TV show for toddlers and pre-schoolers: how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, for parents in the UK and US.">
 <meta name="keywords" content="toddler films, toddler TV shows, preschool movies, low stimulation shows, kids films safe, age-appropriate films, children's film guide, toddler movie recommendations, safe films for kids, AI film ratings">
 <meta name="author" content="Little Screen">
 <meta name="robots" content="index, follow">
@@ -15,7 +15,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://littlescreen.app/">
 <meta property="og:title" content="Little Screen: is this film OK for my toddler?">
-<meta property="og:description" content="How scary, how fast and loud, and the youngest age we'd suggest, for any film. Free, for UK parents of under-6s.">
+<meta property="og:description" content="How scary, how fast and loud, and the youngest age we'd suggest, for any film. Free, for UK and US parents of under-6s.">
 <meta property="og:image" content="https://littlescreen.app/og-image.png">
 
 <!-- Twitter -->
@@ -510,6 +510,15 @@ a.example-pill{text-decoration:none;color:inherit}
         </div>
       </div>
 
+      <div class="discover-section">
+        <span class="discover-label">Made in</span>
+        <div class="age-filter">
+          <button class="age-btn made-btn active-age" data-made="all" onclick="setMade('all')">Anywhere</button>
+          <button class="age-btn made-btn" data-made="uk" onclick="setMade('uk')">UK</button>
+          <button class="age-btn made-btn" data-made="us" onclick="setMade('us')">US</button>
+        </div>
+      </div>
+
       <div class="discover-divider"></div>
 
       <div class="discover-section">
@@ -679,7 +688,8 @@ const AMAZON_TAG=(document.querySelector('meta[name="amazon-associate-tag"]')||{
 
 function platformLink(name, film) {
   const make = PLATFORM_SEARCH[name];
-  const url = make && film ? make(encodeURIComponent(film.title)) : (film && film.tmdb_id ? `https://www.themoviedb.org/movie/${film.tmdb_id}/watch?locale=GB` : '');
+  // US visitors: the server sends each service's US address with the film.
+  const url = film && film.watch_links ? (film.watch_links[name]||'') : make && film ? make(encodeURIComponent(film.title)) : (film && film.tmdb_id ? `https://www.themoviedb.org/movie/${film.tmdb_id}/watch?locale=GB` : '');
   return url ? `<a href="${url}" target="_blank" rel="noopener sponsored" class="platform-link">${name}</a>` : `<span class="platform-link">${name}</span>`;
 }
 
@@ -710,8 +720,17 @@ const AVOID_LABELS={death_of_parent:'parent death',death_of_pet:'pet death',scar
 
 function setAge(el,age){
   discoverAge=age;
-  document.querySelectorAll('.age-btn').forEach(b=>b.classList.remove('active-age'));
+  document.querySelectorAll('.age-btn[data-age]').forEach(b=>b.classList.remove('active-age'));
   el.classList.add('active-age');
+  updateDiscoverSummary();
+}
+
+// "Made in" is shared with the filter on the list pages (src/made-in.js).
+let discoverMade='all';
+function setMade(m,quiet){
+  discoverMade=m==='uk'||m==='us'?m:'all';
+  if(!quiet){try{localStorage.setItem('ls_made',discoverMade);}catch(e){}}
+  document.querySelectorAll('.made-btn').forEach(b=>b.classList.toggle('active-age',b.dataset.made===discoverMade));
   updateDiscoverSummary();
 }
 
@@ -727,6 +746,7 @@ function toggleDiscover(el,type){
 function updateDiscoverSummary(){
   let parts=[];
   if(discoverAge&&discoverAge!=='any') parts.push('Age: '+AGE_LABELS[discoverAge]);
+  if(discoverMade!=='all') parts.push('Made in the '+discoverMade.toUpperCase());
   if(lowStimOnly) parts.push('Low stimulation only');
   if(discoverWant.size) parts.push('Want: '+[...discoverWant].map(k=>WANT_LABELS[k]||k).join(', '));
   if(discoverAvoid.size) parts.push('Avoid: '+[...discoverAvoid].map(k=>AVOID_LABELS[k]||k).join(', '));
@@ -744,7 +764,8 @@ function syncPressed(){
 function clearDiscoverFilters(){
   discoverWant.clear();discoverAvoid.clear();discoverAge='any';lowStimOnly=false;
   document.querySelectorAll('.dtag').forEach(el=>el.classList.remove('active-want','active-avoid'));
-  document.querySelectorAll('.age-btn').forEach(b=>b.classList.remove('active-age'));
+  setMade('all');
+  document.querySelectorAll('.age-btn[data-age]').forEach(b=>b.classList.remove('active-age'));
   document.querySelector('.age-btn[data-age="any"]').classList.add('active-age');
   document.getElementById('lowStimToggle').classList.remove('active');
   updateDiscoverSummary();
@@ -764,7 +785,7 @@ async function discoverFilms(){
   const iv=setInterval(()=>{msgEl.textContent=msgs[++mi%msgs.length];},1800);
 
   const fetchFilms=async(attempt)=>{
-    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'discover',want:[...discoverWant],avoid:[...discoverAvoid],age:discoverAge,lowStim:!!lowStimOnly,attempt})});
+    const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:'discover',want:[...discoverWant],avoid:[...discoverAvoid],age:discoverAge,lowStim:!!lowStimOnly,made:discoverMade,attempt})});
     if(!res.ok){const e=await res.json().catch(()=>({}));throw apiError(res,e);}
     const data=await res.json();
     if(!data.text)throw new Error('Empty response from server');
@@ -1308,7 +1329,7 @@ function buildCard(film,delay,opts){
         <span class="safe-verdict ${vCls}">${vText}</span>${ageWarn?`<div class="age-warn">${ageWarn}</div>`:''}
       </div>
     </div>
-    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}${opts.example?'':`<a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score">${film.score_source==='checked'?'✓ Checked score'+(film.bbfc?' · BBFC '+film.bbfc:''):'AI estimate · how we score'}</a>`}</div>
+    <div class="card-scores">${scoreMeter('stim',film.stimulation_score)}${scoreMeter('safe',film.toddler_safe_score)}${opts.example?'':`<a class="score-src${film.score_source==='checked'?' checked':''}" href="/how-we-score">${film.score_source==='checked'?'✓ Checked score'+(film.watch_links?(film.us_rating?' · Rated '+film.us_rating:''):film.bbfc?' · BBFC '+film.bbfc:''):'AI estimate · how we score'}</a>`}</div>
     <div class="card-body">
       ${warnTags?`<div class="tags-section"><div class="tags-heading">Heads up for parents</div><div class="tags-row">${warnTags}</div></div>`:`<p class="no-worries">No major worries flagged for under-6s.</p>`}
       ${film.parent_note?`<div class="parent-note" style="margin:0 0 1rem"><div class="parent-note-label">Parent note</div>${film.parent_note}</div>`:''}
@@ -1563,6 +1584,7 @@ if ('serviceWorker' in navigator) {
   if(p.get('kind')==='tv'){ setKind('tv'); if(q){ quickShow(q); q=null; } }
   if(q){ quickSearch(q); }
   if(p.get('list')){ openWatchlist(); }
+  try{ setMade(localStorage.getItem('ls_made'),true); }catch(e){}
   if(typeof syncPressed==='function') syncPressed();
   var ex=document.getElementById('exampleCard');
   // The example is Paddington's real stored record, the same one its film page

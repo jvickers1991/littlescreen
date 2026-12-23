@@ -208,7 +208,22 @@ export const PLATFORM_SEARCH = {
   "ITVX":               (q) => `https://www.itv.com/watch/search?q=${q}`,
   "MUBI":               (q) => `https://mubi.com/en/gb/search/films?query=${q}`,
 };
-export function platformUrl(name, title, tmdbId, amazonTag) {
+// US addresses, for visitors who chose US (src/region.js). Services without a
+// known search address (HBO Max, Peacock, PBS Kids...) use TMDB's US page.
+export const US_PLATFORM_SEARCH = {
+  "Netflix":            PLATFORM_SEARCH["Netflix"],
+  "Disney+":            (q) => `https://www.disneyplus.com/search?q=${q}`,
+  "Hulu":               (q) => `https://www.hulu.com/search?q=${q}`,
+  "Amazon Prime Video": (q) => `https://www.amazon.com/s?k=${q}&i=instant-video`,
+  "Apple TV+":          (q) => `https://tv.apple.com/us/search?term=${q}`,
+  "MUBI":               (q) => `https://mubi.com/en/us/search/films?query=${q}`,
+};
+export function platformUrl(name, title, tmdbId, amazonTag, region = "uk", kind = "film") {
+  if (region === "us") {
+    const us = US_PLATFORM_SEARCH[name];
+    if (us && title) return us(encodeURIComponent(title));
+    return tmdbId ? `https://www.themoviedb.org/${kind === "tv" ? "tv" : "movie"}/${tmdbId}/watch?locale=US` : null;
+  }
   const make = PLATFORM_SEARCH[name];
   if (make && title) return make(encodeURIComponent(title), amazonTag);
   return tmdbId ? `https://www.themoviedb.org/movie/${tmdbId}/watch?locale=GB` : null;

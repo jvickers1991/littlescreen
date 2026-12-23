@@ -17,6 +17,8 @@ import { TV_SHOWS, TV_REVIEWED, getTvShow, allTvShows, tvSlug } from "./tv-shows
 import { suggestedAge, VERDICTS, POSITIVE_TAGS, WARNING_TAGS, platformUrl } from "./film-rules.js";
 import { FILM_THEME_HEAD, filmScoreMeters } from "./film-theme.js";
 import { readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS, TAPS_LINK } from "./parent-taps.js";
+import { madeAttr, madeFilterBar } from "./made-in.js";
+import { regionOf, usFacts } from "./region.js";
 import { shell, esc, jsonLd, breadcrumbs, html, kindSwitch } from "./seo.js";
 
 const SITE = "https://littlescreen.app";
@@ -179,7 +181,7 @@ const TV_CSS = `<style>
 ${TAPS_CSS}</style>`;
 
 function showCard(s) {
-  return `<li class="card"><a href="/tv/${esc(s.slug)}">
+  return `<li class="card"${madeAttr("tv", s.slug)}><a href="/tv/${esc(s.slug)}">
   <div class="thumb" aria-hidden="true">📺</div>
   <div class="info">
     <h3>${esc(s.title)} <span class="yr">(TV, ${esc(s.year)})</span></h3>
@@ -231,6 +233,7 @@ export function handleTvListPage(path) {
 <h1>${esc(cfg.h1)}</h1>
 <p class="lede">${esc(cfg.intro)}</p>
 ${TV_SCORE_NOTE}
+${madeFilterBar("tv")}
 <ul class="cards">${list.map(showCard).join("")}</ul>
 ${otherTvLists(path)}`;
   return html(shell({ title: cfg.title, description: cfg.description, path, ld, body }));
@@ -251,13 +254,14 @@ export function handleTvIndex() {
 ${kindSwitch("tv")}
 <h1>TV show guides for parents of toddlers</h1>
 <p class="lede">Is it scary? Is it too fast and loud? What age is it for? We've checked ${all.length} of the most-watched preschool shows, from Bluey and Hey Duggee to CoComelon and PAW Patrol.</p>
+${madeFilterBar("tv")}
 ${TV_SCORE_NOTE}
 <h2>Lists</h2>
 <ul class="more">${Object.entries(TV_LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
 <h2>The calmest shows</h2>
 <ul class="cards">${calmest.slice(0, 6).map(showCard).join("")}</ul>
 <h2>All TV show guides A–Z</h2>
-<ul class="az">${all.map((s) => `<li><a href="/tv/${esc(s.slug)}">${esc(s.title)}</a> <span style="color:#6B6780;font-size:13px">· age ${showAge(s)}+ · stimulation ${s.stimulation_score}/5</span></li>`).join("")}</ul>
+<ul class="az">${all.map((s) => `<li${madeAttr("tv", s.slug)}><a href="/tv/${esc(s.slug)}">${esc(s.title)}</a> <span style="color:#6B6780;font-size:13px">· age ${showAge(s)}+ · stimulation ${s.stimulation_score}/5</span></li>`).join("")}</ul>
 <p class="lede" style="margin-top:24px">Can't see your show? <a href="/?kind=tv">Search for it</a> and we'll add the most-asked-for shows next.</p>`;
   return html(shell({
     title: "TV show guides for parents of toddlers and pre-schoolers | Little Screen",
@@ -291,7 +295,12 @@ export async function handleTvPage(request, env, slug, ctx) {
   if (s.slug !== slug) return Response.redirect(`${new URL(request.url).origin}/tv/${s.slug}`, 301);
   let facts = null;
   try { facts = await tvFacts(env, s.slug, s); } catch {}
-  const f = facts || {};
+  let f = facts || {};
+  const region = regionOf(request);
+  if (region === "us") {
+    const us = await usFacts(env, "tv", f.tmdb_id);
+    f = { ...f, us_rating: us?.rating || null, streaming_platforms: us?.streaming || [] };
+  }
   const taps = await readTaps(env, "tv", s.slug);
   const age = showAge(s);
   const v = VERDICTS[s.verdict] || VERDICTS.good;
@@ -304,6 +313,7 @@ export async function handleTvPage(request, env, slug, ctx) {
     f.episode_mins ? `${f.episode_mins} min episodes` : "",
     f.seasons ? `${f.seasons} series` : "",
     f.networks?.length ? f.networks.join(", ") : "",
+    f.us_rating ? `Rated ${f.us_rating}` : "",
   ].filter(Boolean);
 
   const title = `Is ${s.title} OK for toddlers? Age ${age}+ guide | Little Screen`;
@@ -340,7 +350,7 @@ export async function handleTvPage(request, env, slug, ctx) {
     <div class="tv-meta">${meta.map((m) => `<span>${esc(m)}</span>`).join("")}</div>
     <div style="margin-bottom:14px"><span class="verdict ${esc(s.verdict)}">${esc(v.label)} · age ${age}+</span>${v.age_warning ? ` <span style="font-size:13px;font-weight:700;color:#B5452F">${esc(v.age_warning)}</span>` : ""}</div>
     <p class="lede" style="margin-bottom:8px">${esc(s.summary)}</p>
-    ${f.streaming_platforms?.length ? `<div class="stream" aria-label="Where to watch in the UK">${f.streaming_platforms.map((p) => { const u = platformUrl(p, s.title, null, null); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p)}</a>` : `<span>${esc(p)}</span>`; }).join("")}</div>` : ""}
+    ${f.streaming_platforms?.length ? `<div class="stream" aria-label="Where to watch in the UK">${f.streaming_platforms.map((p) => { const u = region === "us" ? platformUrl(p, s.title, f.tmdb_id, null, "us", "tv") : platformUrl(p, s.title, null, null); return u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(p)}</a>` : `<span>${esc(p)}</span>`; }).join("")}</div>` : ""}
     ${TAPS_LINK}
   </div>
 </div>

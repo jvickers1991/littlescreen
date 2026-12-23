@@ -10,6 +10,7 @@ import { FIXED_SCORES } from "./fixed-scores.js";
 import { WARNING_TAGS, suggestedAge } from "./film-rules.js";
 import { presentFilm, loadFilmSnapshot, registerSnapshotSlugs } from "./film-store.js";
 import { cachedJson } from "./edge-cache.js";
+import { madeAttr, madeFilterBar } from "./made-in.js";
 import { TOPIC_PAGES, buildTopic, topicPagesFor, runtimeOf } from "./list-topics.js";
 
 var SITE = "https://littlescreen.app";
@@ -120,7 +121,7 @@ function filmCard(f, { line = null, mins = null } = {}) {
   const poster = f.poster_url
     ? `<img src="${esc(f.poster_url)}" alt="${esc(f.title)} poster" loading="lazy" width="92" height="138">`
     : `<span></span>`;
-  return `<li class="card"><a href="/film/${esc(f.slug)}">
+  return `<li class="card"${madeAttr("film", f.slug, f)}><a href="/film/${esc(f.slug)}">
   <div class="thumb">${poster}</div>
   <div class="info">
     <h3>${esc(f.title)}${f.year ? ` <span class="yr">(${esc(f.year)})</span>` : ""}</h3>
@@ -326,6 +327,7 @@ export async function handleListPage(request, env, ctx, path, warm) {
 <h1>${esc(cfg.h1)}</h1>
 <p class="lede">${esc(cfg.intro)}</p>
 ${SCORE_NOTE}
+${madeFilterBar("film")}
 ${list.length ? `<ul class="cards">${list.map((f) => filmCard(f)).join("")}</ul>` : `<p class="lede">We're still scoring the films for this list. Try <a href="/">searching for a film</a> in the meantime.</p>`}
 ${otherLists(path)}`;
   return html(shell({ title: cfg.title, description: cfg.description, path, ld, body, noindex: list.length < 3 }));
@@ -339,10 +341,10 @@ function topicPage(path, films) {
     .map((f) => ({ ...f, year: FIXED_SCORES[f.slug].year || f.year }));
   const { cfg, groups, answer } = buildTopic(path, checked);
   const listed = groups.flatMap((g) => g.films);
-  const row = (f, line) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a> <span class="meta">Age ${suggestedMinAge(f)}+ · Safety ${f.toddler_safe_score}/5</span>${line ? `<p>${esc(line.text)}</p>` : ""}</li>`;
+  const row = (f, line) => `<li${madeAttr("film", f.slug, f)}><a href="/film/${esc(f.slug)}">${esc(f.title)}</a> <span class="meta">Age ${suggestedMinAge(f)}+ · Safety ${f.toddler_safe_score}/5</span>${line ? `<p>${esc(line.text)}</p>` : ""}</li>`;
   const sections = groups.map((g) => {
     let list;
-    if (g.rows) list = `<ul class="rows">${g.rows.map((r) => `<li><strong>${esc(r.title)}</strong> <span class="meta">(${esc(r.year)})</span><p>${esc(r.text)}</p></li>`).join("")}</ul>`;
+    if (g.rows) list = `<ul class="rows">${g.rows.map((r) => `<li data-made="uk"><strong>${esc(r.title)}</strong> <span class="meta">(${esc(r.year)})</span><p>${esc(r.text)}</p></li>`).join("")}</ul>`;
     else if (g.compact) list = `<ul class="rows">${g.films.map((f) => row(f, g.line?.(f))).join("")}</ul>`;
     else list = `<ul class="cards">${g.films.map((f) => filmCard(f, { line: g.line?.(f), mins: g.runtime ? runtimeOf(f) : null })).join("")}</ul>`;
     return `<section><h2${g.id ? ` id="${g.id}"` : ""}>${esc(g.h2)}</h2>
@@ -363,6 +365,7 @@ ${list}</section>`;
 <h1>${esc(cfg.h1)}</h1>
 <p class="lede">${esc(cfg.intro)}</p>
 ${answer ? `<p class="answer"><strong>Quick answer:</strong> ${cfg.answerIsHtml ? answer : esc(answer)}</p>` : ""}
+${madeFilterBar("film")}
 ${sections}
 ${cfg.after ? `<p class="lede" style="margin-top:24px">${cfg.after}</p>` : ""}
 ${SCORE_NOTE}
@@ -414,7 +417,8 @@ ${popular.length ? `<h2 id="popular">Most searched right now</h2>
 <h2>Lists by studio and theme</h2>
 <ul class="more">${Object.entries(TOPIC_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
 <h2>All film guides A–Z</h2>
-<ul class="az">${all.map((f) => `<li><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#6B6780;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
+${madeFilterBar("film")}
+<ul class="az">${all.map((f) => `<li${madeAttr("film", f.slug, f)}><a href="/film/${esc(f.slug)}">${esc(f.title)}</a>${hasScores(f) ? ` <span style="color:#6B6780;font-size:13px">· age ${suggestedMinAge(f)}+</span>` : ""}</li>`).join("")}</ul>
 <p class="lede" style="margin-top:24px">Can't see your film? <a href="/">Search any film</a> and we'll rate it.</p>`;
   return html(shell({
     title: "Film guides for parents of toddlers and pre-schoolers | Little Screen",
