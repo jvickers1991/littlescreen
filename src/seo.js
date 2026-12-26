@@ -344,7 +344,7 @@ function topicPage(path, films) {
   const row = (f, line) => `<li${madeAttr("film", f.slug, f)}><a href="/film/${esc(f.slug)}">${esc(f.title)}</a> <span class="meta">Age ${suggestedMinAge(f)}+ · Safety ${f.toddler_safe_score}/5</span>${line ? `<p>${esc(line.text)}</p>` : ""}</li>`;
   const sections = groups.map((g) => {
     let list;
-    if (g.rows) list = `<ul class="rows">${g.rows.map((r) => `<li data-made="uk"><strong>${esc(r.title)}</strong> <span class="meta">(${esc(r.year)})</span><p>${esc(r.text)}</p></li>`).join("")}</ul>`;
+    if (g.rows) list = `<ul class="rows">${g.rows.map((r) => `<li data-made="uk">${r.slug ? `<a href="/film/${esc(r.slug)}">${esc(r.title)}</a>` : `<strong>${esc(r.title)}</strong>`} <span class="meta">(${esc(r.year)})</span><p>${esc(r.text)}</p></li>`).join("")}</ul>`;
     else if (g.compact) list = `<ul class="rows">${g.films.map((f) => row(f, g.line?.(f))).join("")}</ul>`;
     else list = `<ul class="cards">${g.films.map((f) => filmCard(f, { line: g.line?.(f), mins: g.runtime ? runtimeOf(f) : null })).join("")}</ul>`;
     return `<section><h2${g.id ? ` id="${g.id}"` : ""}>${esc(g.h2)}</h2>
@@ -448,6 +448,36 @@ export function filmSeoMeta(film) {
   return { title, description, ldHtml: ld.map(jsonLd).join("\n") };
 }
 
+var PILL = "display:inline-block;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F;margin:0 8px 8px 0";
+
+// Every list page a film is really on, as [path, h1]. The age lists nest (a
+// film for 2s is on all four), so only the one for its own age is given.
+// Topic lists take checked films only, and the parent-death list is left out
+// because a link to it would give the plot away. A film scoring 4+ for safety
+// can be on both the "not scary" and "too scary" lists (it is there for its
+// age, like Luca), and only the first is linked so the page doesn't disagree
+// with itself.
+export function listsFor(film) {
+  if (!hasScores(film)) return [];
+  const ageList = `/films-for-${Math.min(Math.max(suggestedMinAge(film), 2), 5)}-year-olds`;
+  const general = ["/calm-films-for-toddlers", "/not-scary-films-for-toddlers", "/too-scary-for-toddlers"];
+  return [
+    ...(FIXED_SCORES?.[film.slug] ? topicPagesFor(film) : []),
+    ...[ageList, ...general].filter((p) => LIST_PAGES[p].filter(film) && !(p === "/too-scary-for-toddlers" && film.toddler_safe_score >= 4))
+      .map((p) => [p, LIST_PAGES[p].h1]),
+  ];
+}
+
+// "Lists that include Zootropolis", shown above the reviews on the film page.
+export function filmListSection(film) {
+  const lists = listsFor(film);
+  if (!lists.length) return "";
+  return `<div class="section">
+    <h2 class="section-title">Lists that include ${esc(film.title)}</h2>
+    <div>${lists.map(([p, t]) => `<a style="${PILL}" href="${p}">${esc(t)}</a>`).join("")}</div>
+  </div>`;
+}
+
 // HTML sections for the film page: per-age answers and internal links.
 export async function filmSeoSections(env, film) {
   const ages = [2, 3, 4, 5].map((age) => {
@@ -466,15 +496,13 @@ export async function filmSeoSections(env, film) {
       .map(({ f }) => f);
   } catch {}
 
-  const min = suggestedMinAge(film);
-  const ageList = `/films-for-${Math.min(Math.max(min, 2), 5)}-year-olds`;
+  // The lists this film is on have their own section higher up (filmListSection).
+  const on = new Set(listsFor(film).map(([p]) => p));
   const lists = [
-    [ageList, LIST_PAGES[ageList].h1],
-    film.stimulation_score <= 2 ? ["/calm-films-for-toddlers", "Calm films for toddlers"] : ["/not-scary-films-for-toddlers", "Films that aren't too scary for toddlers"],
-    ...(FIXED_SCORES?.[film.slug] ? topicPagesFor(film) : []),
+    ["/not-scary-films-for-toddlers", LIST_PAGES["/not-scary-films-for-toddlers"].h1],
+    ["/calm-films-for-toddlers", LIST_PAGES["/calm-films-for-toddlers"].h1],
     ["/films", "All film guides A–Z"],
-  ];
-  const pill = "display:inline-block;background:#F4ECDD;border:1px solid #E9DFCC;border-radius:100px;padding:6px 14px;font-size:14px;color:#2E2A3F;margin:0 8px 8px 0";
+  ].filter(([p]) => !on.has(p));
   return `
   <div class="section">
     <h2 class="section-title">What age is ${esc(film.title)} suitable for?</h2>
@@ -483,11 +511,11 @@ export async function filmSeoSections(env, film) {
   </div>
   ${similar.length ? `<div class="section">
     <h2 class="section-title">Similar films for toddlers</h2>
-    <div>${similar.map((f) => `<a style="${pill}" href="/film/${esc(f.slug)}">${esc(f.title)} <span style="color:#6B6780">· ${f.stimulation_score}/5 stim</span></a>`).join("")}</div>
+    <div>${similar.map((f) => `<a style="${PILL}" href="/film/${esc(f.slug)}">${esc(f.title)} <span style="color:#6B6780">· ${f.stimulation_score}/5 stim</span></a>`).join("")}</div>
   </div>` : ""}
   <div class="section">
     <h2 class="section-title">More film lists</h2>
-    <div>${lists.map(([p, t]) => `<a style="${pill}" href="${p}">${esc(t)}</a>`).join("")}</div>
+    <div>${lists.map(([p, t]) => `<a style="${PILL}" href="${p}">${esc(t)}</a>`).join("")}</div>
   </div>`;
 }
 

@@ -23,7 +23,7 @@ import { getTvShow } from "./tv-shows.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
 import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
-import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, FILM_GA_SNIPPET } from "./seo.js";
+import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, filmListSection, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
@@ -1841,6 +1841,8 @@ async function handleFilmPage(request, env, slug) {
   const metaDesc  = seo.description;
   let seoSections = "";
   try { seoSections = await filmSeoSections(env, { ...film, slug: film.slug || slug }); } catch {}
+  let listSection = "";
+  try { listSection = filmListSection({ ...film, slug: film.slug || slug }); } catch {}
   const sceneMarkers = sceneMarkersFor(film, slug);
   let sceneSection = "";
   try { sceneSection = sceneSectionHtml(film, sceneMarkers, film.tmdb_id ? await readSceneTimes(env, film.tmdb_id) : [], env.TURNSTILE_SITE_KEY); } catch {}
@@ -1980,6 +1982,8 @@ ${FILM_THEME_HEAD}
   </div>
 
   ${sceneSection}
+
+  ${listSection}
 
   ${tapsSection}
 

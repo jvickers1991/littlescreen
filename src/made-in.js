@@ -17,6 +17,7 @@
 const UK_FILMS = [
   "the-gruffalo", "the-gruffalo-s-child", "room-on-the-broom", "stick-man", "zog", "zog-and-the-flying-doctors",
   "the-highway-rat", "the-snail-and-the-whale", "superworm", "the-smeds-and-the-smoos", "tabby-mctat",
+  "tiddler", "the-scarecrows-wedding",
   "the-tiger-who-came-to-tea", "the-snowman", "the-snowman-and-the-snowdog", "we-re-going-on-a-bear-hunt",
   "paddington", "paddington-2", "paddington-in-peru", "shaun-the-sheep-movie",
   "a-shaun-the-sheep-movie-farmageddon", "wallace-gromit-vengeance-most-fowl",
@@ -38,6 +39,7 @@ const US_FILMS = [
   "bambi", "dumbo", "the-muppet-christmas-carol", "mary-poppins-returns", "christopher-robin",
   "the-polar-express", "a-bug-s-life", "monsters-university", "cars-2", "cars-3", "the-incredibles",
   "incredibles-2", "onward", "the-good-dinosaur", "brave", "turning-red", "lightyear", "elio", "elemental",
+  "soul", "hoppers", "toy-story-5",
   "ratatouille", "wish", "aladdin", "hercules", "mulan", "the-princess-and-the-frog", "bolt", "big-hero-6",
   "wreck-it-ralph", "ralph-breaks-the-internet", "raya-and-the-last-dragon", "zootropolis-2", "shrek", "shrek-2",
   "madagascar", "how-to-train-your-dragon", "kung-fu-panda-3", "kung-fu-panda-4", "puss-in-boots-the-last-wish",

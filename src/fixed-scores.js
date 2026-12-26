@@ -13,12 +13,12 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { verdictFor } from "./film-rules.js";
-import { MORE_FIXED_SCORES, MORE_REVIEWED } from "./fixed-scores-more.js";
+import { MORE_FIXED_SCORES, MORE_REVIEWED, LIST_GAPS_REVIEWED } from "./fixed-scores-more.js";
 
 // First batch (50 films) reviewed 2026-12-20; second batch (src/fixed-scores-more.js)
-// 2026-12-21. FIXED_SCORES_REVIEWED is the latest review, shown on /how-we-score.
+// 2026-12-21, plus five added 2026-12-26. FIXED_SCORES_REVIEWED is the latest review, shown on /how-we-score.
 const FIRST_REVIEWED = "2026-12-20";
-export const FIXED_SCORES_REVIEWED = MORE_REVIEWED;
+export const FIXED_SCORES_REVIEWED = LIST_GAPS_REVIEWED;
 
 // Shared defaults: every entry gets reviewed date and a derived verdict.
 // The verdict comes from the Safety score alone, with the fixed thresholds in
