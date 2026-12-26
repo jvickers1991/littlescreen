@@ -50,7 +50,7 @@ export const PIXAR = [
   "toy-story", "toy-story-2", "toy-story-3", "toy-story-4", "a-bug-s-life", "monsters-inc",
   "monsters-university", "finding-nemo", "finding-dory", "the-incredibles", "incredibles-2", "cars", "cars-2",
   "cars-3", "ratatouille", "wall-e", "up", "brave", "inside-out", "inside-out-2", "the-good-dinosaur", "coco",
-  "onward", "luca", "turning-red", "lightyear", "elemental", "elio",
+  "onward", "luca", "turning-red", "lightyear", "elemental", "elio", "soul", "hoppers", "toy-story-5",
 ];
 
 // "For a 2 year old, start with…" worked out from the scores.
@@ -119,6 +119,8 @@ export const OTHER_LOSS = {
   "encanto": "Abuela's husband is killed in a flashback.",
   "inside-out": "Bing Bong, an imaginary friend, fades away for good.",
   "frozen-ii": "Goes back to how Anna and Elsa's parents died. Olaf also fades away, and comes back.",
+  "hoppers": "Mabel's grandmother has died by the time Mabel is grown up. The Insect Queen is also squashed by accident.",
+  "soul": "Joe falls down a manhole and nearly dies. Much of the film is set where souls go, and he gets a second chance.",
   "raya-and-the-last-dragon": "Raya's father is turned to stone, and comes back at the end.",
 };
 export const NOBODY_LOST = {
@@ -138,13 +140,13 @@ export const NOBODY_LOST = {
 export const DONALDSON = [
   "the-gruffalo", "the-gruffalo-s-child", "room-on-the-broom", "stick-man", "the-highway-rat", "zog",
   "the-snail-and-the-whale", "zog-and-the-flying-doctors", "superworm", "the-smeds-and-the-smoos", "tabby-mctat",
+  "tiddler", "the-scarecrows-wedding",
 ];
 // Out, or about to be, but with no checked score. Move to the list above once
-// each has one. The BBFC line is from its Scarecrows' Wedding page.
+// each has one. Checked scores start from the BBFC's advice, and The Baddies had
+// no BBFC rating when it was first shown (looked up 2026-12-26).
 export const DONALDSON_UNSCORED = [
-  { title: "Tiddler", year: 2024, text: "Not checked by us yet." },
-  { title: "The Scarecrows' Wedding", year: 2025, text: "Not checked by us yet. The BBFC notes very mild threat: a fire traps one of the scarecrows, and nobody is hurt." },
-  { title: "The Baddies", year: 2026, text: "BBC One, Christmas Day 2026, 3.10pm. Not checked by us yet." },
+  { title: "The Baddies", slug: "the-baddies", year: 2026, text: "First shown on Christmas Day 2026. The BBFC hasn't rated it yet, so we haven't checked its scores. A troll, a ghost and a witch try to scare a girl. Rob Brydon, who voices the ghost, has said some young children may find it quite scary." },
 ];
 
 // ── Short films ────────────────────────────────────────────────────────────
@@ -153,7 +155,7 @@ export const DONALDSON_UNSCORED = [
 const RUNTIMES = {
   "the-gruffalo": 27, "the-gruffalo-s-child": 26, "room-on-the-broom": 25, "stick-man": 27, "the-highway-rat": 25,
   "zog": 27, "zog-and-the-flying-doctors": 25, "the-snail-and-the-whale": 26, "superworm": 25,
-  "the-smeds-and-the-smoos": 25, "tabby-mctat": 25, "the-snowman": 25, "the-snowman-and-the-snowdog": 24,
+  "the-smeds-and-the-smoos": 25, "tabby-mctat": 25, "tiddler": 23, "the-scarecrows-wedding": 25, "the-snowman": 25, "the-snowman-and-the-snowdog": 24,
   "we-re-going-on-a-bear-hunt": 30, "the-tiger-who-came-to-tea": 24, "winnie-the-pooh": 63,
   "peppa-pig-my-first-cinema-experience": 72, "octonauts-and-the-caves-of-sac-actun": 72,
   "the-many-adventures-of-winnie-the-pooh": 74,
@@ -197,7 +199,7 @@ export const TOPIC_PAGES = {
       { h2: "From age 4", filter: (f) => age(f) === 4, line: watchFor, compact: true },
       { h2: "From age 5", filter: (f) => age(f) >= 5, line: watchFor, compact: true },
     ],
-    after: `We haven't checked Soul, Hoppers or Toy Story 5 yet. For the rest of Disney, see <a href="/least-scary-disney-films">the least scary Disney films</a>.`,
+    after: `For the rest of Disney, see <a href="/least-scary-disney-films">the least scary Disney films</a>.`,
   },
   "/kids-films-with-no-villain": {
     h1: "Kids' films with no villain",
@@ -241,7 +243,7 @@ export const TOPIC_PAGES = {
     pool: inSet(DONALDSON),
     groups: [
       { h2: "In order of release", slugs: DONALDSON, line: watchFor },
-      { h2: "Newer films", rows: DONALDSON_UNSCORED },
+      { h2: "Not scored yet", rows: DONALDSON_UNSCORED },
     ],
     after: `More half-hour films, including The Snowman and The Tiger Who Came to Tea, are in <a href="/short-films-for-toddlers">short films for toddlers</a>.`,
   },

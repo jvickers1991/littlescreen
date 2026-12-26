@@ -17,6 +17,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 export const MORE_REVIEWED = "2026-12-21";
+export const LIST_GAPS_REVIEWED = "2026-12-26";
 
 export const MORE_FIXED_SCORES = {
   // ── Picture-book films and very young favourites ──────────────────────────
@@ -1094,5 +1095,66 @@ export const MORE_FIXED_SCORES = {
     scary_moments: ["Wonka trapped in a chocolate vat"],
     positive_tags: ["music_songs", "magic", "funny"], warning_tags: ["scary_villain"],
     parent_note: "Charming, but long at nearly two hours and the plot suits 5 and up.",
+  },
+
+  // ── Added 2026-12-26: gaps in the Pixar and Julia Donaldson lists ─────────
+  // BBFC advice read on each film's bbfc.co.uk page (The Scarecrows' Wedding:
+  // from a cinema listing that quotes it). Story facts from Wikipedia plots,
+  // the BBC's synopses, Common Sense Media and Raising Children Network. The
+  // Baddies has no BBFC rating yet, so it has no checked score.
+  "soul": {
+    title: "Soul", year: 2020, aliases: [], reviewed: LIST_GAPS_REVIEWED,
+    bbfc: "PG", bbfc_advice: "mild bad language, fantasy threat",
+    toddler_safe_score: 3, stimulation_score: 3, min_age: 5,
+    summary: "A music teacher falls down a manhole on the day of his big break, and his soul has to find a way back to his body with help from a soul who doesn't want to be born.",
+    safe_reason: "Joe seems to die early on and spends the film between life and the afterlife. The 'lost souls' are dark, hulking creatures, and his friend 22 becomes one and swallows him.",
+    stim_reason: "Quiet scenes of music and city life, broken up by bright, busy sequences in the world of souls and a few chases.",
+    scary_moments: ["Joe falls down a manhole and is seen lying in a hospital bed", "Lost souls loom out of the dark", "22 turns into a large, snarling lost soul and swallows Joe"],
+    positive_tags: ["music_songs", "moral_lesson", "happy_ending"], warning_tags: ["nightmares"],
+    parent_note: "About death and what makes life worth living, so most of it will go over a young child's head; better for 5 and up, and later for many.",
+  },
+  "hoppers": {
+    title: "Hoppers", year: 2026, aliases: [], reviewed: LIST_GAPS_REVIEWED,
+    bbfc: "U", bbfc_advice: "very mild threat, violence, upsetting scenes, rude humour, language",
+    toddler_safe_score: 2, stimulation_score: 4, min_age: 5,
+    summary: "A student puts her mind into a robot beaver to save a woodland glade, and accidentally starts an animal uprising against the local mayor.",
+    safe_reason: "Rated U, but the last part is one long stretch of danger. A villain in a robot body has his face torn off to show a mechanical skull, he plans to wipe out the humans, and a wildfire spreads.",
+    stim_reason: "Starts gently, then turns into fast, noisy chases and crashes that run through most of the final third.",
+    scary_moments: ["A robot's face comes off, showing a mechanical skull", "A shark is dropped onto a car and chases the mayor", "A wildfire forces people and animals to flee", "The Insect Queen is squashed by accident"],
+    positive_tags: ["funny", "animals", "nature", "friendship"], warning_tags: ["scary_villain", "nightmares", "loud_intense", "animal_peril"],
+    parent_note: "The cute beavers and the U rating make it look younger than it is; save it for 5 and up.",
+  },
+  "toy-story-5": {
+    title: "Toy Story 5", year: 2026, aliases: [], reviewed: LIST_GAPS_REVIEWED,
+    bbfc: "PG", bbfc_advice: "mild bad language, rude humour",
+    toddler_safe_score: 4, stimulation_score: 3, min_age: 4,
+    summary: "Bonnie gets a tablet and stops playing with her toys, so Jessie sets out to find her a real friend.",
+    safe_reason: "The toys are chased and fall from heights, but the BBFC says every moment of threat ends reassuringly. The upset comes from Bonnie being laughed at by other children, and Jessie's fear of being left behind.",
+    stim_reason: "Several rescues and escapes, with a squad of Buzz Lightyears for noise, balanced by quieter scenes with Jessie.",
+    scary_moments: ["Other children make fun of Bonnie in a group chat", "Jessie and Bullseye are lost and away from Bonnie", "A large hog tries to eat the toys"],
+    positive_tags: ["friendship", "funny", "adventure", "happy_ending"], warning_tags: ["separation_anxiety"],
+    parent_note: "The PG is for a mild swear word and toilet jokes rather than scares; the unkind messages may need a chat afterwards.",
+  },
+  "tiddler": {
+    title: "Tiddler", year: 2024, aliases: ["tiddler-the-story-telling-fish"], reviewed: LIST_GAPS_REVIEWED,
+    bbfc: "U", bbfc_advice: "very mild threat",
+    toddler_safe_score: 4, stimulation_score: 2, min_age: 2,
+    summary: "A small fish who tells tall stories about why he is late for school gets lost far out in the ocean, and his own stories help him find the way home.",
+    safe_reason: "Tiddler cries when he is lost, and bigger sea creatures threaten him, but the BBFC says these scenes aren't too intense. He gets home safely.",
+    stim_reason: "Narrated and short, with livelier moments when Tiddler's stories come to life.",
+    scary_moments: ["Tiddler is lost far from home and cries", "Bigger sea creatures threaten him"],
+    positive_tags: ["gentle_pace", "short", "animals", "happy_ending"], warning_tags: ["separation_anxiety"],
+    parent_note: "Being lost is the only upsetting part, and it ends happily.",
+  },
+  "the-scarecrows-wedding": {
+    title: "The Scarecrows' Wedding", year: 2025, aliases: ["scarecrows-wedding", "the-scarecrow-s-wedding", "the-scarecrows-wedding-2025"], reviewed: LIST_GAPS_REVIEWED,
+    bbfc: "U", bbfc_advice: "very mild threat",
+    toddler_safe_score: 4, stimulation_score: 2, min_age: 2,
+    summary: "Betty and Harry, two scarecrows, are planning their wedding when Harry goes missing on an errand and a smooth-talking rival turns up.",
+    safe_reason: "A fire traps one of the scarecrows near the end, but nobody is hurt. Reginald Rake is a show-off rather than a frightening villain.",
+    stim_reason: "A gentle, narrated story on a farm, with one busier stretch around the fire.",
+    scary_moments: ["A fire traps one of the scarecrows", "Harry is away and Betty doesn't know when he'll be back"],
+    positive_tags: ["gentle_pace", "short", "friendship", "happy_ending"], warning_tags: [],
+    parent_note: "The fire is short; you could use it to talk about keeping away from flames.",
   },
 };
