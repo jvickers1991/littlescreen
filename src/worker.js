@@ -23,7 +23,8 @@ import { getTvShow, TV_SHOWS } from "./tv-shows.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
 import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
-import { LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, filmListSection, FILM_GA_SNIPPET } from "./seo.js";
+import { handleLowStimPage, lowStimSitemapRows } from "./low-stim.js";
+import { LOW_STIM_PATH, LIST_PAGES, handleListPage, handleFilmsIndex, handleSitemap, filmSeoMeta, filmSeoSections, filmListSection, FILM_GA_SNIPPET } from "./seo.js";
 
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
@@ -2085,7 +2086,7 @@ function addGuideLinks(pathname, response, env = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
   const p = pathname.replace(/\.html$/, "").replace(/\/+$/, "") || "/";
   if (!["/", "/index", "/stimulation", "/about", "/top10", "/cinema"].includes(p)) return response;
-  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/tv">TV show guides</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/calm-tv-shows-for-toddlers">Calm TV shows</a>';
+  const footerLinks = ' · <a href="/films">Film guides</a> · <a href="/tv">TV show guides</a> · <a href="/low-stimulation-movies-and-shows">Low stimulation movies and shows</a> · <a href="/calm-films-for-toddlers">Calm films for toddlers</a> · <a href="/calm-tv-shows-for-toddlers">Calm TV shows</a>';
   const tsKey  = String(env.TURNSTILE_SITE_KEY || "").replace(/[^\w-]/g, "");
   const amzTag = String(env.AMAZON_ASSOCIATE_TAG || "").replace(/[^\w-]/g, "");
   return new HTMLRewriter()
@@ -2417,8 +2418,10 @@ var worker_default = {
       response = handleTvIndex();
     } else if (TV_LIST_PAGES[url.pathname.replace(/\/+$/, "")]) {
       response = handleTvListPage(url.pathname.replace(/\/+$/, ""));
+    } else if (url.pathname.replace(/\/+$/, "") === LOW_STIM_PATH) {
+      response = handleLowStimPage();
     } else if (url.pathname === "/sitemap.xml") {
-      response = await handleSitemap(request, env, tvSitemapRows());
+      response = await handleSitemap(request, env, [...lowStimSitemapRows(), ...tvSitemapRows()]);
     } else {
       const handler = ROUTES[url.pathname];
       // The browser's saved copy may be the other country's page, so a US visitor
