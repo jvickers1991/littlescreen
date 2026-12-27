@@ -524,7 +524,7 @@ export var FILM_GA_SNIPPET = GA_SNIPPET;
 // ── Sitemap ────────────────────────────────────────────────────────────────
 
 var STATIC_PATHS = [
-  ["/", "1.0"], ["/films", "0.9"], ["/cinema", "0.8"], ["/top10", "0.7"],
+  ["/", "1.0"], ["/films", "0.9"], ["/cinema", "0.8"],
   ["/stimulation", "0.8"], ["/how-we-score", "0.7"], ["/about", "0.6"], ["/privacy", "0.2"],
 ];
 
