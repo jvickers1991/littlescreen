@@ -19,7 +19,7 @@ import { FILM_THEME_HEAD, filmScoreMeters } from "./film-theme.js";
 import { readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS, TAPS_LINK } from "./parent-taps.js";
 import { madeAttr, madeFilterBar } from "./made-in.js";
 import { regionOf, usFacts } from "./region.js";
-import { shell, esc, jsonLd, breadcrumbs, html, kindSwitch } from "./seo.js";
+import { shell, esc, jsonLd, breadcrumbs, html, kindSwitch, LOW_STIM_PATH, LOW_STIM_H1 } from "./seo.js";
 
 const SITE = "https://littlescreen.app";
 const TMDB_BASE = "https://api.themoviedb.org/3";
@@ -217,7 +217,7 @@ export const TV_LIST_PAGES = {
 
 function otherTvLists(current) {
   const links = Object.entries(TV_LIST_PAGES).filter(([p]) => p !== current).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`);
-  links.push(`<li><a href="/tv">All TV show guides A–Z</a></li>`, `<li><a href="/calm-films-for-toddlers">Calm films for toddlers</a></li>`);
+  links.push(`<li><a href="${LOW_STIM_PATH}">${LOW_STIM_H1}</a></li>`, `<li><a href="/tv">All TV show guides A–Z</a></li>`, `<li><a href="/calm-films-for-toddlers">Calm films for toddlers</a></li>`);
   return `<h2>More lists</h2><ul class="more">${links.join("")}</ul>`;
 }
 
@@ -257,7 +257,7 @@ ${kindSwitch("tv")}
 ${madeFilterBar("tv")}
 ${TV_SCORE_NOTE}
 <h2>Lists</h2>
-<ul class="more">${Object.entries(TV_LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
+<ul class="more">${Object.entries(TV_LIST_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}<li><a href="${LOW_STIM_PATH}">${LOW_STIM_H1}</a></li></ul>
 <h2>The calmest shows</h2>
 <ul class="cards">${calmest.slice(0, 6).map(showCard).join("")}</ul>
 <h2>All TV show guides A–Z</h2>
@@ -398,7 +398,7 @@ ${swaps.length ? `<div class="section">
 <div class="section">
   <h2 class="section-title">Similar shows</h2>
   <div>${similar.map((o) => `<a class="pill" href="/tv/${esc(o.slug)}">${esc(o.title)} <span style="color:#6B6780">· ${o.stimulation_score}/5 stim</span></a>`).join("")}</div>
-  <div style="margin-top:6px">${Object.entries(TV_LIST_PAGES).map(([p, c]) => `<a class="pill" href="${p}">${esc(c.h1)}</a>`).join("")}<a class="pill" href="/tv">All TV show guides</a></div>
+  <div style="margin-top:6px">${Object.entries(TV_LIST_PAGES).map(([p, c]) => `<a class="pill" href="${p}">${esc(c.h1)}</a>`).join("")}<a class="pill" href="${LOW_STIM_PATH}">${LOW_STIM_H1}</a><a class="pill" href="/tv">All TV show guides</a></div>
 </div>
 
 <div class="section">

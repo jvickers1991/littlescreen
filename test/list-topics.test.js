@@ -47,7 +47,7 @@ test("each page renders with one h1, its films, and is indexable", async () => {
 test("internal links between lists point at real pages", async () => {
   for (const path of Object.keys(T.TOPIC_PAGES)) {
     for (const [, href] of (await page(path)).matchAll(/href="(\/[a-z0-9-]+)"/g)) {
-      assert.ok(LIST_PAGES[href] || ["/films", "/tv", "/stimulation", "/about", "/privacy", "/how-we-score"].includes(href), `${path} -> ${href}`);
+      assert.ok(LIST_PAGES[href] || ["/low-stimulation-movies-and-shows", "/films", "/tv", "/stimulation", "/about", "/privacy", "/how-we-score"].includes(href), `${path} -> ${href}`);
     }
   }
 });

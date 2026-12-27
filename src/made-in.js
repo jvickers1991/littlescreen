@@ -92,8 +92,8 @@ export function madeAttr(kind, slug, record) {
 // so a Pixar or Julia Donaldson list never shows a pointless filter. The choice
 // is remembered on the device only (localStorage, "ls_made").
 export function madeFilterBar(kind) {
-  const noun = kind === "tv" ? "shows" : "films";
-  const other = kind === "tv" ? "Bluey (Australia)" : "My Neighbour Totoro (Japan)";
+  const noun = { tv: "shows", both: "movies and shows" }[kind] || "films";
+  const other = kind !== "film" ? "Bluey (Australia)" : "My Neighbour Totoro (Japan)";
   return `<div class="made-filter" id="madeFilter" hidden>
   <div class="made-options" role="group" aria-label="Where the ${noun} were made">
     <button type="button" data-made-pick="all" aria-pressed="true">All ${noun}</button><button type="button" data-made-pick="uk" aria-pressed="false">UK-made</button><button type="button" data-made-pick="us" aria-pressed="false">US-made</button>
@@ -117,7 +117,7 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     [].forEach.call(document.querySelectorAll('main .answer'),function(e){e.hidden=c!=='all';});
     [].forEach.call(bar.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',String(b.getAttribute('data-made-pick')===c));});
-    bar.querySelector('.made-status').textContent=c==='all'?'':'Showing '+n[c]+' made in the '+c.toUpperCase()+'. ${noun === "shows" ? "Shows" : "Films"} from other countries, like ${other}, are under All ${noun}.';
+    bar.querySelector('.made-status').textContent=c==='all'?'':'Showing '+n[c]+' made in the '+c.toUpperCase()+'. ${noun[0].toUpperCase() + noun.slice(1)} from other countries, like ${other}, are under All ${noun}.';
   }
   bar.hidden=false;
   bar.addEventListener('click',function(e){
