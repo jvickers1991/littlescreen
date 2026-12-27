@@ -429,10 +429,20 @@ ${madeFilterBar("film")}
 
 // ── Film page additions ────────────────────────────────────────────────────
 
+// Leads with the age question, because that is what most parents search for.
+// Google cuts titles at about 600px, roughly 66 of these characters, so a longer
+// film name gets a shorter ending and the age always stays in view. The site
+// name is left off because Google shows it above the title.
+export function filmPageTitle(name, age) {
+  const ask = `What age is ${name} suitable for? Age ${age}+`;
+  return [`${ask}, scary bits & stimulation`, `${ask} and scary bits`, ask].find((t) => t.length <= 66)
+    || `What age is ${name} for? Age ${age}+`;
+}
+
 // <title>, description and extra JSON-LD for /film/<slug>.
 export function filmSeoMeta(film) {
   const min = suggestedMinAge(film);
-  const title = `Is ${film.title} too scary for toddlers? Age ${min}+ guide | Little Screen`;
+  const title = filmPageTitle(film.title, min);
   const warn = asList(film.scary_moments).concat(warnLabels(film.warning_tags)).slice(0, 2);
   const description = (`${film.title}${film.year ? ` (${film.year})` : ""} for 2, 3 and 4 year olds: safety ${film.toddler_safe_score}/5, stimulation ${film.stimulation_score}/5, suggested age ${min}+.`
     + (warn.length ? ` Watch out for ${warn.join(", ").toLowerCase()}.` : "")
