@@ -7,6 +7,7 @@
 
 import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
 import { applySiteChrome } from "./site-chrome.js";
+import { hasSearchBox, searchBoxHtml, handleTitles } from "./search-box.js";
 import { handleSubscribe } from "./newsletter.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs, kvTrouble } from "./film-store.js";
 import { cachedJson } from "./edge-cache.js";
@@ -1726,6 +1727,7 @@ var ROUTES = {
     findId: async (kind, slug) => (kind === "tv" ? getTvShow(slug)?.slug : (await readFilmBySlug(env, slug))?.tmdb_id) || null,
   }),
   "/api/subscribe":     (req, env) => handleSubscribe(req, env, { jsonResponse, checkRateLimit, getClientIP }),
+  "/api/titles":        (req, env) => handleTitles(req, env, { jsonResponse }),
   "/api/tv-search":     (req, env) => handleTvSearch(req, env, { jsonResponse, checkRateLimit }),
   "/admin":             handleAdminPage,
   "/privacy":           handlePrivacyPage,
@@ -2436,7 +2438,7 @@ var worker_default = {
         if (region === "us") response = usHomepage(response);
       }
     }
-    response = applySiteChrome(response, url.pathname, { signup: Boolean(env.BUTTONDOWN_API_KEY), region, offerUs: shouldOfferUs(request) });
+    response = applySiteChrome(response, url.pathname, { signup: Boolean(env.BUTTONDOWN_API_KEY), region, offerUs: shouldOfferUs(request), search: hasSearchBox(url.pathname) ? searchBoxHtml(url.pathname, region) : "" });
     if (region === "us") response = await usPage(response, url.pathname);
     return applySecurityHeaders(varyByRegion(response));
   },
