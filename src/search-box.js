@@ -8,7 +8,7 @@
 // JavaScript; public/search-box.js adds the suggestions and counts the search.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { LIST_PAGES, loadSeoFilms, esc } from "./seo.js";
+import { LIST_PAGES, LOW_STIM_PATH, loadSeoFilms, esc } from "./seo.js";
 import { TV_LIST_PAGES } from "./tv.js";
 import { allTvShows } from "./tv-shows.js";
 import { cachedJson } from "./edge-cache.js";
@@ -16,7 +16,7 @@ import { usWords } from "./region.js";
 
 export function hasSearchBox(pathname) {
   const p = pathname.replace(/\/+$/, "");
-  return p === "/films" || p === "/tv" || /^\/(film|tv)\/./.test(p) || Boolean(LIST_PAGES[p] || TV_LIST_PAGES[p]);
+  return p === "/films" || p === "/tv" || p === LOW_STIM_PATH || /^\/(film|tv)\/./.test(p) || Boolean(LIST_PAGES[p] || TV_LIST_PAGES[p]);
 }
 
 export function searchBoxHtml(pathname, region = "uk") {

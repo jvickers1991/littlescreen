@@ -25,7 +25,7 @@ const LIST = [
 ];
 
 test("film, TV and list pages have the search box; the homepage and others don't", () => {
-  for (const p of ["/film/frozen", "/films", "/films/", "/calm-films-for-toddlers", "/films-for-3-year-olds", "/tv", "/tv/bluey"]) {
+  for (const p of ["/film/frozen", "/films", "/films/", "/calm-films-for-toddlers", "/films-for-3-year-olds", "/low-stimulation-movies-and-shows", "/tv", "/tv/bluey"]) {
     assert.equal(hasSearchBox(p), true, p);
   }
   for (const p of ["/", "/index.html", "/about", "/privacy", "/admin", "/how-we-score", "/api/titles"]) assert.equal(hasSearchBox(p), false, p);
