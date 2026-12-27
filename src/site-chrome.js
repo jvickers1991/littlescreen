@@ -84,6 +84,7 @@ const SUPPORT_LINK = `<a class="ls-support" href="https://buymeacoffee.com/littl
 
 // opts.signup: add the weekly email signup box above the footer (only once the
 // Buttondown key is set; see src/newsletter.js). Never on error pages.
+// opts.search: search box HTML to go under the header (src/search-box.js).
 // opts.region: "uk" or "us"; opts.offerUs: show the one-tap US offer (src/region.js).
 export function applySiteChrome(response, pathname, opts = {}) {
   if (!(response.headers.get("Content-Type") || "").includes("text/html")) return response;
@@ -99,7 +100,7 @@ export function applySiteChrome(response, pathname, opts = {}) {
     .on("head", { element(el) { el.prepend(HEAD_TAGS, { html: true }); el.append(THEME_LINK, { html: true }); } })
     .on("body > header, header.ls-header", { element(el) {
       if (headerDone) { el.remove(); return; }
-      headerDone = true; el.replace(siteHeader(pathname, region) + (opts.offerUs ? usOfferBar() : ""), { html: true });
+      headerDone = true; el.replace(siteHeader(pathname, region) + (opts.offerUs ? usOfferBar() : "") + (opts.search || ""), { html: true });
     } })
     .on("nav.ls-tabbar", { element(el) {
       if (tabDone) { el.remove(); return; }

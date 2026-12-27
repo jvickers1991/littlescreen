@@ -1132,7 +1132,9 @@ async function searchShow(query){
   }
 }
 
+let cameFromPage=false; // set when /?q= came from the search box on another page
 async function searchFilm(){
+  const fromPage=cameFromPage;cameFromPage=false;
   const query=document.getElementById('searchInput').value.trim();
   if(!query){document.getElementById('searchInput').focus();return;}
   if(searchKind==='tv'){closeSuggestions();return searchShow(query);}
@@ -1190,7 +1192,8 @@ async function searchFilm(){
     loadSimilarFilms(film);
     if(film.stimulation_score>=4) loadCalmAlternative(film);
     trackSearch(film.title);
-    if(typeof gtag!=='undefined') gtag('event','search_film',{film_title:film.title,safe_score:film.toddler_safe_score,stim_score:film.stimulation_score});
+    // A search sent here from a film or list page was already counted there (search-box.js).
+    if(!fromPage&&typeof gtag!=='undefined') gtag('event','search_film',{film_title:film.title,safe_score:film.toddler_safe_score,stim_score:film.stimulation_score,search_from:'/',page_location:location.origin+'/'});
 
   }catch(err){clearInterval(iv);hideLoading();showError(err,{retry:searchFilm});}
 }
@@ -1588,7 +1591,7 @@ if ('serviceWorker' in navigator) {
   var p=new URLSearchParams(window.location.search);
   var q=p.get('q')||p.get('search');
   if(p.get('kind')==='tv'){ setKind('tv'); if(q){ quickShow(q); q=null; } }
-  if(q){ quickSearch(q); }
+  if(q){ cameFromPage=!!p.get('from'); quickSearch(q); }
   if(p.get('list')){ openWatchlist(); }
   try{ setMade(localStorage.getItem('ls_made'),true); }catch(e){}
   if(typeof syncPressed==='function') syncPressed();
