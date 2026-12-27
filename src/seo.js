@@ -259,6 +259,11 @@ var AGE_INTRO = {
   5: "By five, many children enjoy bigger adventures with some peril, sad moments and louder action. These are the films in our guide we'd suggest for five year olds.",
 };
 
+// Films and TV together (src/low-stim.js). Named here so every page can link to it.
+export var LOW_STIM_PATH = "/low-stimulation-movies-and-shows";
+export var LOW_STIM_H1 = "Low stimulation movies and shows for toddlers";
+var LOW_STIM_LINK = `<li><a href="${LOW_STIM_PATH}">${LOW_STIM_H1}</a></li>`;
+
 export var LIST_PAGES = {
   "/calm-films-for-toddlers": {
     h1: "Calm films for toddlers",
@@ -300,7 +305,7 @@ function otherLists(currentPath) {
   const links = Object.entries(LIST_PAGES)
     .filter(([p]) => p !== currentPath)
     .map(([p, cfg]) => `<li><a href="${p}">${esc(cfg.h1)}</a></li>`);
-  links.push(`<li><a href="/films">All film guides A–Z</a></li>`);
+  links.push(LOW_STIM_LINK, `<li><a href="/films">All film guides A–Z</a></li>`);
   return `<h2>More film lists</h2><ul class="more">${links.join("")}</ul>`;
 }
 
@@ -413,7 +418,7 @@ ${kindSwitch("film")}
 ${popular.length ? `<h2 id="popular">Most searched right now</h2>
 <ol class="more">${popular.map((p) => `<li><a href="/?q=${encodeURIComponent(p.title)}">${esc(p.title)}</a></li>`).join("")}</ol>` : ""}
 <h2>Lists by age and mood</h2>
-<ul class="more">${Object.entries(LIST_PAGES).filter(([p]) => !TOPIC_PAGES[p]).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
+<ul class="more">${Object.entries(LIST_PAGES).filter(([p]) => !TOPIC_PAGES[p]).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}${LOW_STIM_LINK}</ul>
 <h2>Lists by studio and theme</h2>
 <ul class="more">${Object.entries(TOPIC_PAGES).map(([p, c]) => `<li><a href="${p}">${esc(c.h1)}</a></li>`).join("")}</ul>
 <h2>All film guides A–Z</h2>
@@ -511,6 +516,7 @@ export async function filmSeoSections(env, film) {
   const lists = [
     ["/not-scary-films-for-toddlers", LIST_PAGES["/not-scary-films-for-toddlers"].h1],
     ["/calm-films-for-toddlers", LIST_PAGES["/calm-films-for-toddlers"].h1],
+    [LOW_STIM_PATH, LOW_STIM_H1],
     ["/films", "All film guides A–Z"],
   ].filter(([p]) => !on.has(p));
   return `
