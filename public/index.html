@@ -94,6 +94,10 @@
   .hero h1 { font-family:'Fraunces',serif; font-size:clamp(1.8rem,4.5vw,3.2rem); font-weight:300; line-height:1.15; margin-bottom:0.6rem; color:var(--cream); }
   .hero h1 em { font-style:italic; color:var(--amber); }
   .hero p { color:var(--text-muted); font-size:0.95rem; margin-bottom:2rem; max-width:460px; margin-left:auto; margin-right:auto; }
+  .hero .hero-counts { color:var(--cream); font-size:1rem; line-height:1.8; max-width:520px; text-wrap:balance; margin-top:-1.25rem; margin-bottom:1.5rem; }
+  .hero-counts a { color:inherit; padding:0.35rem 0; text-underline-offset:3px; }
+  .hero-counts a:hover { color:var(--amber); }
+  .hero-counts b { font-weight:700; }
 
   /* MODE TABS */
   .mode-tabs { display:inline-flex; background:var(--card-bg); border:1px solid var(--card-border); border-radius:50px; padding:4px; gap:2px; margin-bottom:2rem; }
@@ -445,6 +449,8 @@ a.example-pill{text-decoration:none;color:inherit}
 <div class="hero">
   <h1>Is this film or show OK for your toddler?</h1>
   <p>Type a film or TV show and we'll tell you how scary it is, how fast and loud it is, and the youngest age we'd suggest. Free, no sign-up.</p>
+  <!-- The Worker fills in the [data-count] numbers from the checked scores (fillCheckedCounts). -->
+  <p class="hero-counts"><a href="/films"><b data-count="films">152</b> films</a> and <a href="/tv"><b data-count="tv">40</b> TV shows</a> checked against <a href="/how-we-score">our published rules</a></p>
 
   <div class="mode-tabs">
     <button class="mode-tab active" id="tabSearch" onclick="switchMode('search')">Search by title</button>
@@ -476,7 +482,7 @@ a.example-pill{text-decoration:none;color:inherit}
       <button class="example-pill" onclick="quickShow('PAW Patrol')">PAW Patrol</button>
       <button class="example-pill" onclick="quickShow('Ms Rachel')">Ms Rachel</button>
       <button class="example-pill" onclick="quickShow('In the Night Garden')">In the Night Garden</button>
-      <a class="example-pill" href="/tv">All 40 shows →</a>
+      <a class="example-pill" href="/tv">All <span data-count="tv">40</span> shows →</a>
     </div>
     <div class="example-searches" id="filmExamples">
       <button class="example-pill" onclick="quickSearch('Peppa Pig: My First Cinema Experience')">Peppa Pig</button>
@@ -614,7 +620,7 @@ a.example-pill{text-decoration:none;color:inherit}
 
 <section class="checked-section" id="checkedSection" hidden>
   <h2>Films with checked scores</h2>
-  <p class="lede">A few favourites to start with. Both scores are set against our published rules, starting from the BBFC's advice, and explained on the film's page.</p>
+  <p class="lede">A few favourites to start with. Both scores are set with AI help against our published rules, starting from the BBFC's advice, and explained on the film's page.</p>
   <ul class="checked-grid" id="checkedGrid"></ul>
   <div class="checked-links"><a class="checked-more" href="/films">See all film guides</a><a class="checked-more" href="/how-we-score">How we score</a></div>
 </section>

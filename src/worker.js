@@ -19,7 +19,7 @@ import { geminiFetch } from "./gemini-fetch.js";
 import { WorkerEntrypoint } from "cloudflare:workers";
 import { sceneMarkersFor, readSceneTimes, addSceneTime, clearSceneTimes, agreedTimes, sceneSectionHtml, SCENE_CSS, SCENE_TYPES, parseTime } from "./scene-times.js";
 import { handleParentTaps, readTaps, tapsHeadline, tapsSectionHtml, TAPS_CSS, TAPS_LINK } from "./parent-taps.js";
-import { getTvShow } from "./tv-shows.js";
+import { getTvShow, TV_SHOWS } from "./tv-shows.js";
 import { FILM_THEME_HEAD, filmScoreMeters, MOBILE_TABBAR } from "./film-theme.js";
 import { loadSeoFilms, displayTitle, popularSearches } from "./seo.js";
 import { handleTvPage, handleTvIndex, handleTvListPage, handleTvSearch, tvSitemapRows, TV_LIST_PAGES } from "./tv.js";
@@ -2120,9 +2120,10 @@ var US_EXAMPLES = {
   "#tvExamples":   ["quickShow", ["Bluey", "Daniel Tiger", "Ms Rachel", "CoComelon", "Sesame Street", "PAW Patrol", "Peppa Pig"]],
 };
 function usHomepage(response) {
+  const shows = Object.keys(TV_SHOWS).length;
   let rw = new HTMLRewriter();
   for (const [sel, [fn, titles]] of Object.entries(US_EXAMPLES)) {
-    const more = sel === "#tvExamples" ? '<a class="example-pill" href="/tv">All 40 shows \u2192</a>' : "";
+    const more = sel === "#tvExamples" ? `<a class="example-pill" href="/tv">All ${shows} shows \u2192</a>` : "";
     rw = rw.on(sel, { element(el) { el.setInnerContent(titles.map((t) => `<button class="example-pill" onclick="${fn}('${t}')">${t}</button>`).join("") + more, { html: true }); } });
   }
   return rw.transform(response);
@@ -2152,6 +2153,19 @@ function fillCheckedGrid(response, html) {
     .transform(response);
 }
 __name(fillCheckedGrid, "fillCheckedGrid");
+
+// How many films and shows have checked scores, wherever the homepage says so.
+// Counted from the scores themselves, so newly approved films are included.
+function fillCheckedCounts(response) {
+  const counts = { films: Object.keys(FIXED_SCORES).length, tv: Object.keys(TV_SHOWS).length };
+  return new HTMLRewriter()
+    .on("[data-count]", { element(el) {
+      const n = counts[el.getAttribute("data-count")];
+      if (n) el.setInnerContent(String(n));
+    } })
+    .transform(response);
+}
+__name(fillCheckedCounts, "fillCheckedCounts");
 
 // /stimulation: the example films and both lists are filled from the checked
 // scores (src/fixed-scores.js), the same record each film page uses, so the
@@ -2415,6 +2429,7 @@ var worker_default = {
       if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);
       if (!handler && /^\/(index(\.html)?)?$/.test(url.pathname)) {
         try { response = fillCheckedGrid(response, await checkedGridHtml(env, region)); } catch {}
+        response = fillCheckedCounts(response);
         if (region === "us") response = usHomepage(response);
       }
     }
