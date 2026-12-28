@@ -143,10 +143,10 @@ test("report: subject, review links with key, escaping, free limits", async () =
   await env.OPS.put("draft:102", JSON.stringify({ id: "102", status: "pending", reason: "New UK U/PG release", created: "2026-12-28", slug: "bear-story",
     facts: { tmdb_id: 102, title: "Bear <Story>", year: 2026, bbfc: "U" }, draft: { toddler_safe_score: 4, stimulation_score: 2, confidence: "medium" } }));
   await env.OPS.put("quality:last", JSON.stringify({ at: "2026-12-28T05:30:00Z", ok: true, counts: { checked: 2, approved: 0, aiRecords: 3, noRecord: 0, pagesChecked: 10 }, problems: [], notes: [], times: { films: 1, total: 3, recent: 1, flagged: [], busySenders: [] } }));
-  await env.OPS.put("visits:snapshot", JSON.stringify({ at: "2026-12-21T07:30:00Z", count: 1000 }));
   const r = await gatherReport(env, new Date("2026-12-28T07:30:00Z"));
   const out = buildReport(r, { site: "https://littlescreen.app", linkKey: "abc123abc123abc123abc1", geminiLimit: 1000 });
-  assert.equal(out.subject, "Little Screen weekly: 1 film to approve · no problems · 200 visits");
+  assert.equal(out.subject, "Little Screen weekly: 1 film to approve · no problems");
+  assert.doesNotMatch(out.text, /\d visits/);
   assert.match(out.html, /\/ops\/review\/102\?k=abc123abc123abc123abc1/);
   assert.match(out.html, /Bear &lt;Story&gt;/);
   assert.doesNotMatch(out.html, /<Story>/);
@@ -156,7 +156,6 @@ test("report: subject, review links with key, escaping, free limits", async () =
   const sent = await runReport(env, new Date("2026-12-28T07:30:00Z"));
   assert.equal(sent.sent, true);
   assert.equal(env.sent.length, 1);
-  assert.equal(JSON.parse(env.OPS.m.get("visits:snapshot")).count, 1200);
 });
 
 test("review pages: key required, approve publishes to the main Worker's key, withdraw removes", async () => {

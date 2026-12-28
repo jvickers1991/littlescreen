@@ -7,7 +7,7 @@ Free Cloudflare features only: one cron trigger, KV, service bindings, Email Rou
 |---|---|---|
 | 05:30 | quality | Checks every checked film shows its checked scores, verdicts match the rule, ages never go below a checked minimum, every AI record has valid scores, a rotating sample of 8 film pages matches the data, the sitemap lists every checked film, /films loads. Flags parent scene times that are after the film ends, far from where the plot puts the moment, or that parents disagree on. Changes nothing. |
 | 06:30 | content | Finds up to 4 films a week worth checking: new UK U/PG family/animation releases (last 4 weeks, next 3) and this week's most-searched titles without a checked score. Drafts scores with Gemini from the BBFC rating and advice (via TMDB) into a queue. **Nothing goes live until James approves it.** |
-| 07:30 | report | One email: drafts to approve (with review links), quality problems, odd scene times, visits and searches this week, Gemini calls per day, Cloudflare requests and KV operations vs the free plan (if `CF_API_TOKEN` is set), Buy Me a Coffee tips (if `BMC_TOKEN` is set). |
+| 07:30 | report | One email: drafts to approve (with review links), quality problems, odd scene times, searches this week, Gemini calls per day, Cloudflare requests and KV operations vs the free plan (if `CF_API_TOKEN` is set), Buy Me a Coffee tips (if `BMC_TOKEN` is set). |
 
 ## The weekly review (about 10 minutes)
 
@@ -22,7 +22,7 @@ Links carry a random key that expires after 14 days. Opening a link changes noth
 - `SITE_WORKER` service binding: fetches pages as a visitor sees them.
 - `BRIDGE` service binding to the main Worker's `OpsBridge` RPC entrypoint (src/worker.js): TMDB and Gemini with the main Worker's keys, checked scores as the live site has them, films exactly as pages present them, daily Gemini call counts. It has no URL, so only Workers in this account can call it.
 - Approved films are written to `checked:v1:approved` in `FILM_CACHE`; the main Worker merges that key into `FIXED_SCORES` (src/approved-scores.js). Entries in src/fixed-scores.js always win.
-- Its own KV namespace `OPS` holds drafts, link keys, last results and the weekly search/visit snapshots.
+- Its own KV namespace `OPS` holds drafts, link keys, last results and the weekly search snapshot.
 
 Scene markers (src/scene-markers.js) are bundled into this Worker: redeploy it after changing them.
 
