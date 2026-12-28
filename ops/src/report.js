@@ -4,7 +4,9 @@
 //
 //   Needs you    drafts waiting for approval (each with a review link) and
 //                any quality problems
-//   Traffic      searches this week (visitor numbers are in Google Analytics)
+//   Traffic      visits, visitors and Google search numbers against the week
+//                before (src/google.js, if GOOGLE_SA_KEY is set), and the
+//                site's own count of searches
 //   Free limits  Gemini calls per day (counted by the main Worker), and, if a
 //                read-only Cloudflare API token is set (CF_API_TOKEN), Worker
 //                requests and KV operations per day against the free plan
@@ -12,6 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { pendingDrafts } from "./content.js";
+import { googleTraffic } from "./google.js";
 import { DAY_MS, esc, getJson, putJson, isoDate, randomKey, sendEmail } from "./util.js";
 
 // Cloudflare Workers Free plan, per day (developers.cloudflare.com/workers/platform/limits,
@@ -75,7 +78,7 @@ async function coffeeTips(env, now) {
 }
 
 export async function gatherReport(env, now = new Date()) {
-  const [drafts, quality, searches, content, geminiDays, cf, tips, health] = await Promise.all([
+  const [drafts, quality, searches, content, geminiDays, cf, tips, health, google] = await Promise.all([
     pendingDrafts(env),
     getJson(env.OPS, "quality:last"),
     getJson(env.OPS, "searches:week"),
@@ -84,6 +87,7 @@ export async function gatherReport(env, now = new Date()) {
     cloudflareUsage(env, now),
     coffeeTips(env, now),
     getJson(env.VISITS, "health:last"),
+    googleTraffic(env, now),
   ]);
   const stale = (r) => !r || new Date(now).getTime() - new Date(r.at).getTime() > 2 * DAY_MS;
   return {
@@ -91,7 +95,7 @@ export async function gatherReport(env, now = new Date()) {
     quality: stale(quality) ? null : quality,
     searches: stale(searches) ? null : searches,
     content: stale(content) ? null : content,
-    gemini: geminiDays, cf, tips,
+    gemini: geminiDays, cf, tips, google,
   };
 }
 
@@ -109,6 +113,8 @@ export function buildReport(r, { site, linkKey, geminiLimit }) {
   const bits = [];
   if (r.drafts.length) bits.push(`${r.drafts.length} film${r.drafts.length === 1 ? "" : "s"} to approve`);
   bits.push(r.quality ? (problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "no problems") : "quality check didn't run");
+  const ga = r.google?.analytics;
+  if (ga?.week) bits.push(`${ga.week.visits} visits`);
   const subject = `Little Screen weekly: ${bits.join(" · ")}`;
 
   const T = [], H = [];
@@ -150,8 +156,28 @@ export function buildReport(r, { site, linkKey, geminiLimit }) {
   if (r.health) p(`Daily health check: ${r.health.ok ? "passing" : "FAILING"} (last run ${String(r.health.at || "").slice(0, 16).replace("T", " ")} UTC).`);
 
   h2("Traffic");
-  // The site has no visit counter any more (removed in 2eb1c08).
-  p("Visitor numbers are in Google Analytics.");
+  const than = (now, before, digits = 0) => `${now.toFixed(digits)} (week before: ${before.toFixed(digits)})`;
+  const names = (list) => list.map((x) => `${x.name} ${x.n}`).join(", ");
+  if (!r.google) p("Visitor numbers are in Google Analytics. They will show here once GOOGLE_SA_KEY is set.");
+  else {
+    if (ga.error) p(`Google Analytics unavailable: ${ga.error}`);
+    else {
+      p(`${ga.from} to ${ga.to}, from Google Analytics:`);
+      ul([
+        [`Visits: ${than(ga.week.visits, ga.before.visits)}`],
+        [`Visitors: ${than(ga.week.visitors, ga.before.visitors)}`],
+        [`Page views: ${than(ga.week.views, ga.before.views)}`],
+        [`Film searches: ${than(ga.week.searches, ga.before.searches)}`],
+      ]);
+      if (ga.sources.length) p(`Visits came from: ${names(ga.sources)}.`);
+      if (ga.pages.length) p(`Most viewed pages: ${names(ga.pages)}.`);
+      if (ga.countries.length) p(`Visitors by country: ${names(ga.countries)}.`);
+    }
+    const gs = r.google.search;
+    if (gs.error) p(`Search Console unavailable: ${gs.error}`);
+    else if (gs.empty) p("Search Console has no data for the last three weeks.");
+    else p(`Google search, ${gs.from} to ${gs.to} (it runs a few days behind): shown ${than(gs.week.impressions, gs.before.impressions)}, clicks ${than(gs.week.clicks, gs.before.clicks)}${gs.week.position ? `, average position ${gs.week.position.toFixed(1)}${gs.before.position ? ` (week before: ${gs.before.position.toFixed(1)})` : ""}` : ""}.`);
+  }
   if (r.searches?.top?.length) {
     const top = r.searches.top.filter((s) => s.week == null || s.week > 0).slice(0, 10);
     if (r.searches.total_week != null) p(`${r.searches.total_week} searches this week.`);

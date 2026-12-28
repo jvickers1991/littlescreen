@@ -7,7 +7,7 @@ Free Cloudflare features only: one cron trigger, KV, service bindings, Email Rou
 |---|---|---|
 | 05:30 | quality | Checks every checked film shows its checked scores, verdicts match the rule, ages never go below a checked minimum, every AI record has valid scores, a rotating sample of 8 film pages matches the data, the sitemap lists every checked film, /films loads. Flags parent scene times that are after the film ends, far from where the plot puts the moment, or that parents disagree on. Changes nothing. |
 | 06:30 | content | Finds up to 4 films a week worth checking: new UK U/PG family/animation releases (last 4 weeks, next 3) and this week's most-searched titles without a checked score. Drafts scores with Gemini from the BBFC rating and advice (via TMDB) into a queue. **Nothing goes live until James approves it.** |
-| 07:30 | report | One email: drafts to approve (with review links), quality problems, odd scene times, searches this week, Gemini calls per day, Cloudflare requests and KV operations vs the free plan (if `CF_API_TOKEN` is set), Buy Me a Coffee tips (if `BMC_TOKEN` is set). |
+| 07:30 | report | One email: drafts to approve (with review links), quality problems, odd scene times, visits, visitors and Google search numbers against the week before (if `GOOGLE_SA_KEY` is set), searches this week, Gemini calls per day, Cloudflare requests and KV operations vs the free plan (if `CF_API_TOKEN` is set), Buy Me a Coffee tips (if `BMC_TOKEN` is set). |
 
 ## The weekly review (about 10 minutes)
 
@@ -31,6 +31,7 @@ Scene markers (src/scene-markers.js) are bundled into this Worker: redeploy it a
 - `OPS_TO`: where the report goes (a verified Email Routing destination).
 - `OPS_ADMIN_KEY` (optional): enables `POST /ops/run?job=quality|content|report` and `GET /ops/preview[?format=text]` with `Authorization: Bearer <key>`.
 - `CF_API_TOKEN` (optional): a read-only token with **Account Analytics: Read**.
+- `GOOGLE_SA_KEY` (optional): the whole JSON key file of a Google service account, for the traffic numbers (src/google.js). In its Google Cloud project, enable the Google Analytics Data API and the Google Search Console API. Give the account's email Viewer on the Analytics property and Restricted on the Search Console property. Both APIs are free and the access is read-only.
 - `BMC_TOKEN` (optional): Buy Me a Coffee API token.
 - Var `GEMINI_DAILY_LIMIT` (optional): your free-tier requests per day from Google AI Studio, to show usage as a percentage.
 
