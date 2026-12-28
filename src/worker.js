@@ -5,7 +5,7 @@
 // Hand-checked scores live in src/fixed-scores.js and override the AI.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { applyFixedScore, getFixedScore, FIXED_SCORES } from "./fixed-scores.js";
+import { applyFixedScore, getFixedScore, yearMatches, FIXED_SCORES } from "./fixed-scores.js";
 import { applySiteChrome } from "./site-chrome.js";
 import { hasSearchBox, searchBoxHtml, handleTitles } from "./search-box.js";
 import { handleSubscribe } from "./newsletter.js";
@@ -236,9 +236,17 @@ __name(pickBestMovieMatch, "pickBestMovieMatch");
 
 // ── TMDB helpers ───────────────────────────────────────────────────────────
 
+// With no year given, a title we hold a checked score for means the checked
+// film, not a same-titled one TMDB ranks higher (The Cat in the Hat, 2026 not
+// 2003). Falls back to TMDB's own ranking if that year finds nothing.
 async function searchTMDBMovie(env, title, year) {
   const TMDB_KEY = env.TMDB_API_KEY;
   if (!TMDB_KEY || !title) return null;
+  const checked = year ? null : getFixedScore(title) || getFixedScore(`the ${title}`);
+  if (checked?.year) {
+    const match = await searchTMDBMovie(env, title, checked.year);
+    if (match && yearMatches(checked, getReleaseYear(match))) return match;
+  }
   try {
     const url = `${TMDB_BASE}/search/movie?api_key=${TMDB_KEY}&query=${encodeURIComponent(title)}&language=en-GB&include_adult=false${year ? `&year=${year}` : ""}`;
     const res  = await fetch(url);
