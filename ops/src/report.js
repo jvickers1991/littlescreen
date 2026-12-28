@@ -4,7 +4,7 @@
 //
 //   Needs you    drafts waiting for approval (each with a review link) and
 //                any quality problems
-//   Traffic      visits and searches this week (from the site's own counters)
+//   Traffic      searches this week (visitor numbers are in Google Analytics)
 //   Free limits  Gemini calls per day (counted by the main Worker), and, if a
 //                read-only Cloudflare API token is set (CF_API_TOKEN), Worker
 //                requests and KV operations per day against the free plan
@@ -75,7 +75,7 @@ async function coffeeTips(env, now) {
 }
 
 export async function gatherReport(env, now = new Date()) {
-  const [drafts, quality, searches, content, geminiDays, cf, tips, visitsRaw, health] = await Promise.all([
+  const [drafts, quality, searches, content, geminiDays, cf, tips, health] = await Promise.all([
     pendingDrafts(env),
     getJson(env.OPS, "quality:last"),
     getJson(env.OPS, "searches:week"),
@@ -83,15 +83,11 @@ export async function gatherReport(env, now = new Date()) {
     env.BRIDGE.geminiUsage(7).catch(() => null),
     cloudflareUsage(env, now),
     coffeeTips(env, now),
-    env.VISITS.get("count"),
     getJson(env.VISITS, "health:last"),
   ]);
-  const visitsNow = parseInt(visitsRaw || "0", 10) || 0;
-  const snap = await getJson(env.OPS, "visits:snapshot");
-  const visits = { total: visitsNow, week: snap ? visitsNow - snap.count : null, since: snap?.at || null };
   const stale = (r) => !r || new Date(now).getTime() - new Date(r.at).getTime() > 2 * DAY_MS;
   return {
-    now: new Date(now).toISOString(), drafts, visits, health,
+    now: new Date(now).toISOString(), drafts, health,
     quality: stale(quality) ? null : quality,
     searches: stale(searches) ? null : searches,
     content: stale(content) ? null : content,
@@ -113,7 +109,6 @@ export function buildReport(r, { site, linkKey, geminiLimit }) {
   const bits = [];
   if (r.drafts.length) bits.push(`${r.drafts.length} film${r.drafts.length === 1 ? "" : "s"} to approve`);
   bits.push(r.quality ? (problems.length ? `${problems.length} problem${problems.length === 1 ? "" : "s"}` : "no problems") : "quality check didn't run");
-  if (r.visits.week != null) bits.push(`${r.visits.week} visits`);
   const subject = `Little Screen weekly: ${bits.join(" · ")}`;
 
   const T = [], H = [];
@@ -155,7 +150,8 @@ export function buildReport(r, { site, linkKey, geminiLimit }) {
   if (r.health) p(`Daily health check: ${r.health.ok ? "passing" : "FAILING"} (last run ${String(r.health.at || "").slice(0, 16).replace("T", " ")} UTC).`);
 
   h2("Traffic");
-  p(r.visits.week != null ? `${r.visits.week} visits this week (${r.visits.total} since launch).` : `${r.visits.total} visits since launch. Weekly numbers start next Monday.`);
+  // The site has no visit counter any more (removed in 2eb1c08).
+  p("Visitor numbers are in Google Analytics.");
   if (r.searches?.top?.length) {
     const top = r.searches.top.filter((s) => s.week == null || s.week > 0).slice(0, 10);
     if (r.searches.total_week != null) p(`${r.searches.total_week} searches this week.`);
@@ -194,7 +190,6 @@ export async function runReport(env, now = new Date(), { send = true } = {}) {
   const out = buildReport(r, { site: env.SITE || "https://littlescreen.app", linkKey, geminiLimit: Number(env.GEMINI_DAILY_LIMIT) || null });
   if (!send) return out;
   const sent = await sendEmail(env, out);
-  await putJson(env.OPS, "visits:snapshot", { at: new Date(now).toISOString(), count: r.visits.total });
   await putJson(env.OPS, "report:last", { at: new Date(now).toISOString(), subject: out.subject, sent });
   return { sent, subject: out.subject };
 }

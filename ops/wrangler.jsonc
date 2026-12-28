@@ -37,7 +37,7 @@
     // Shared with the main Worker. Writes only checked:v1:approved and
     // removals of parent scene times James chooses on the review page.
     { "binding": "FILM_CACHE", "id": "8528d30d5cba4359a74a59c0bd7712e0" },
-    // Read only: search totals and the visit counter / health result.
+    // Read only: search totals and the health check result.
     { "binding": "SEARCHES", "id": "a83ec97962914b53a2f20dbe2816b138" },
     { "binding": "VISITS", "id": "9fac499916624bcab071e30855599037" }
   ],
