@@ -20,7 +20,10 @@
   "vars": {
     "SITE": "https://littlescreen.app",
     "OPS_FROM": "ops@littlescreen.app",
-    "CF_ACCOUNT_ID": "cd641d8ba5800f04f9962d6c6788bc73"
+    "CF_ACCOUNT_ID": "cd641d8ba5800f04f9962d6c6788bc73",
+    // What the weekly traffic numbers are read from (src/google.js)
+    "GA4_PROPERTY_ID": "532493233",
+    "GSC_SITE": "sc-domain:littlescreen.app"
     // GEMINI_DAILY_LIMIT: optional, the free-tier requests per day shown in
     // Google AI Studio; the report then shows usage as a percentage.
   },
@@ -47,5 +50,7 @@
   //   OPS_ADMIN_KEY  optional; enables POST /ops/run and GET /ops/preview
   //   CF_API_TOKEN   optional; read-only token with "Account Analytics: Read",
   //                  adds Worker requests and KV operations vs the free plan
+  //   GOOGLE_SA_KEY  optional; a Google service account's JSON key with Viewer on
+  //                  Analytics and Restricted on Search Console, adds traffic
   //   BMC_TOKEN      optional; Buy Me a Coffee API token, adds weekly tips
 }
