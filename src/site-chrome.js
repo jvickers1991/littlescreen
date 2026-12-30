@@ -91,6 +91,9 @@ const SOCIALS = [
 ];
 export const SOCIAL_LINKS = `<div class="ls-social" style="display:flex;justify-content:center;gap:4px;margin-top:8px">${SOCIALS.map(([name, href, icon]) => `<a href="${href}" target="_blank" rel="noopener" aria-label="Little Screen on ${name}" style="display:flex;align-items:center;justify-content:center;width:44px;height:44px;color:#6B6780"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="${icon}"/></svg></a>`).join("")}</div>`;
 
+// One quiet line under the scores on film pages. Just the two accounts parents use most.
+export const FOLLOW_LINE = `<p class="ls-follow" style="text-align:center;font-size:14px;color:#6B6780;margin:0 0 20px">Follow for calm film ideas: ${["Instagram", "Facebook"].map((name) => `<a href="${SOCIALS.find((s) => s[0] === name)[1]}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 4px;text-decoration:underline">${name}</a>`).join(" · ")}</p>`;
+
 // opts.signup: add the weekly email signup box above the footer (only once the
 // Buttondown key is set; see src/newsletter.js). Never on error pages.
 // opts.search: search box HTML to go under the header (src/search-box.js).
