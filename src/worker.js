@@ -6,7 +6,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { applyFixedScore, getFixedScore, yearMatches, FIXED_SCORES } from "./fixed-scores.js";
-import { applySiteChrome } from "./site-chrome.js";
+import { applySiteChrome, FOLLOW_LINE } from "./site-chrome.js";
 import { hasSearchBox, searchBoxHtml, handleTitles } from "./search-box.js";
 import { handleSubscribe } from "./newsletter.js";
 import { slugify, presentFilm, readFilmById, readFilmBySlug, linkSlug, writeFilm, listFilmSlugs, kvTrouble } from "./film-store.js";
@@ -1991,6 +1991,8 @@ ${FILM_THEME_HEAD}
     ${tapsHeadline(taps)}
     ${scoreSourceBlock(film, region)}
   </div>
+
+  ${FOLLOW_LINE}
 
   ${sceneSection}
 
