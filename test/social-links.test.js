@@ -8,6 +8,7 @@ test("the shared footer links to each social account once, with a label", () => 
     ["Instagram", "https://www.instagram.com/littlescreenai/"],
     ["Facebook", "https://www.facebook.com/share/18G9vfnpK5/"],
     ["TikTok", "https://www.tiktok.com/@little.screen.clip"],
+    ["LinkedIn", "https://www.linkedin.com/company/little-screen/"],
   ]) {
     assert.equal(SOCIAL_LINKS.split(`href="${href}"`).length, 2, name);
     assert.ok(SOCIAL_LINKS.includes(`aria-label="Little Screen on ${name}"`), name);
