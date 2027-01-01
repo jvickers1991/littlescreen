@@ -125,14 +125,6 @@ loadChart();
 // chart links go to /?q= which index.html now handles
 </script>
 
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  }, { once: true });
-}
-</script>
-
 <!-- Mobile tab bar (shared across static pages) -->
 <style>
   .ls-tabbar { display:none; }

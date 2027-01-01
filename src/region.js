@@ -170,6 +170,9 @@ export function varyByRegion(response) {
   if (!type.includes("text/html")) return response;
   const out = new Response(response.body, response);
   out.headers.append("Vary", "Cookie");
+  // The static file's ETag doesn't change when a score does, so a browser that
+  // sent it back would get a 304 and keep showing the old scores.
+  out.headers.delete("ETag"); out.headers.delete("Last-Modified");
   return out;
 }
 

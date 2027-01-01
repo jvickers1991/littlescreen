@@ -1573,14 +1573,6 @@ loadReviews();
 </script>
 
 <script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  }, { once: true });
-}
-</script>
-
-<script>
 (function(){
   var p=new URLSearchParams(window.location.search);
   var q=p.get('q')||p.get('search');
