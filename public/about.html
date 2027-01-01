@@ -165,14 +165,6 @@
   <p><a href="/">Little Screen</a>: a screen guide for parents of toddlers and pre-schoolers · <a href="/stimulation">Stimulation guide</a> · <a href="/privacy">Privacy</a></p>
 </footer>
 
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function() {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
-  }, { once: true });
-}
-</script>
-
 <!-- Mobile tab bar (shared across static pages) -->
 <style>
   .ls-tabbar { display:none; }

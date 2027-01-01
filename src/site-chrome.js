@@ -59,6 +59,8 @@ const FONTS = "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,
 export const HEAD_TAGS = `<link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Little Screen">
 <meta name="theme-color" content="#FBF5EA">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="${FONTS}">`;
@@ -78,6 +80,9 @@ const CHROME_SCRIPT = `<script>
 })();
 </script>`;
 
+// Service worker, home screen button and refresh-on-return (public/app.js).
+const APP_SCRIPT = '<script src="/app.js" defer></script>';
+
 // Quiet support link added to every page's footer (or a small footer where a
 // page has none).
 const SUPPORT_LINK = `<a class="ls-support" href="https://buymeacoffee.com/littlescreen" target="_blank" rel="noopener" style="color:inherit">Support Little Screen ☕</a>`;
@@ -93,6 +98,10 @@ export const SOCIAL_LINKS = `<div class="ls-social" style="display:flex;justify-
 
 // One quiet line under the scores on film pages. Just the two accounts parents use most.
 export const FOLLOW_LINE = `<p class="ls-follow" style="text-align:center;font-size:14px;color:#6B6780;margin:0 0 20px">Follow for calm film ideas: ${["Instagram", "Facebook"].map((name) => `<a href="${SOCIALS.find((s) => s[0] === name)[1]}" target="_blank" rel="noopener" style="display:inline-block;padding:10px 4px;text-decoration:underline">${name}</a>`).join(" · ")}</p>`;
+
+// "Add to your home screen", in every page's footer. Hidden until public/app.js
+// knows this browser can do it; never shown inside the installed app.
+export const INSTALL_HTML = `<div id="lsInstall" hidden style="margin-top:8px"><button type="button" id="lsInstallBtn" style="min-height:44px;padding:0 18px;border:1.5px solid #E9DFCC;border-radius:12px;background:#FFFFFF;color:#2E2A3F;font:600 15px Nunito,system-ui,sans-serif;cursor:pointer">Add to your home screen</button><div id="lsInstallSteps" role="status" style="max-width:340px;margin:0 auto;font-size:14px;line-height:1.5;color:#4A4660"></div></div>`;
 
 // opts.signup: add the weekly email signup box above the footer (only once the
 // Buttondown key is set; see src/newsletter.js). Never on error pages.
@@ -122,13 +131,13 @@ export function applySiteChrome(response, pathname, opts = {}) {
       if (footerDone) return;
       footerDone = true;
       if (signup) el.before(signup, { html: true });
-      el.onEndTag((end) => { end.before(`${SOCIAL_LINKS}<p style="margin-top:8px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</p>`, { html: true }); });
+      el.onEndTag((end) => { end.before(`${INSTALL_HTML}${SOCIAL_LINKS}<p style="margin-top:8px;font-size:13px;color:#6B6780">${SUPPORT_LINK}</p>`, { html: true }); });
     } })
     .on("body", { element(el) {
       el.onEndTag((end) => {
-        if (!footerDone) end.before(`${signup}<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${SOCIAL_LINKS}${SUPPORT_LINK}</footer>`, { html: true });
+        if (!footerDone) end.before(`${signup}<footer style="text-align:center;padding:24px 16px 96px;font-size:13px;color:#6B6780">${INSTALL_HTML}${SOCIAL_LINKS}${SUPPORT_LINK}</footer>`, { html: true });
         if (!tabDone) end.before(siteTabbar(pathname), { html: true });
-        end.before(CHROME_SCRIPT + REGION_SCRIPT, { html: true });
+        end.before(CHROME_SCRIPT + REGION_SCRIPT + APP_SCRIPT, { html: true });
       });
     } })
     .transform(response);

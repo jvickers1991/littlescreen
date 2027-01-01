@@ -1,0 +1,23 @@
+{
+  "id": "/",
+  "name": "Little Screen",
+  "short_name": "Little Screen",
+  "description": "Is this film OK for my toddler? Safety and stimulation scores for parents of 0 to 6s.",
+  "lang": "en-GB",
+  "start_url": "/?utm_source=homescreen&utm_medium=app",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#FBF5EA",
+  "theme_color": "#FBF5EA",
+  "categories": ["kids", "entertainment", "lifestyle"],
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "My list", "url": "/?list=1&utm_source=homescreen&utm_medium=app", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "In cinemas", "url": "/cinema?utm_source=homescreen&utm_medium=app", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Browse films", "url": "/films?utm_source=homescreen&utm_medium=app", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -2436,9 +2436,10 @@ var worker_default = {
       response = await handleSitemap(request, env, [...lowStimSitemapRows(), ...tvSitemapRows()]);
     } else {
       const handler = ROUTES[url.pathname];
-      // The browser's saved copy may be the other country's page, so a US visitor
-      // always gets a full one.
-      response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(region === "us" ? withoutConditionals(request) : request);
+      // Pages are always sent in full: the browser's saved copy may hold older
+      // scores (the Worker adds those to the static file) or the other country's
+      // page. Images, scripts and styles can still answer 304.
+      response = handler ? await handler(request, env, ctx) : await env.ASSETS.fetch(/\.(?!html$)\w+$/.test(url.pathname) ? request : withoutConditionals(request));
       if (region === "us" && /^\/api\/(chat|film)$/.test(url.pathname)) response = await usJson(env, response);
       if (!handler) response = addGuideLinks(url.pathname, response, env);
       if (!handler && /^\/stimulation(\.html)?\/?$/.test(url.pathname)) response = fillStimulationPage(response);

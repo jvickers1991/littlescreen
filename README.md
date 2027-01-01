@@ -53,6 +53,16 @@ Gemini refuses calls from data centres in countries it doesn't support, and cron
 
 Every film, TV and list page has a search box under the header. A title with a guide opens straight away (from `/api/titles`, no AI call); anything else goes to the homepage as `/?q=<text>&from=<page>`. Each search sends the `search_film` event with `page_location` set to the page it was used on, and the homepage sends its own with `/`. A list page that isn't in `LIST_PAGES` or `TV_LIST_PAGES` must be added to `hasSearchBox()`.
 
+## Home screen app (`public/manifest.webmanifest`, `public/app.js`, `public/sw.js`)
+
+Parents can add the site to their home screen; it opens full screen with its own icon. Every page's footer has an "Add to your home screen" button, shown only where it works: Android and desktop Chrome or Edge open the browser's install box, iPhone and iPad show the steps.
+
+- The service worker stores nothing, so an installed app can't show old scores. It only swaps in a "You're offline" page. Don't add caching to it.
+- An installed app reloads its page when reopened after three hours.
+- Pages never send an `ETag` or answer 304: the Worker adds scores to static files whose `ETag` doesn't change with them.
+- On iPhone the home screen app has its own storage, so a list saved in Safari doesn't carry over.
+- GA4: opens arrive as source `homescreen`, medium `app`. Events: `app_install` (Android and desktop) and `app_install_steps` (iPhone steps opened; iPhones don't report installs).
+
 ## UK and US (`src/region.js`, `src/made-in.js`)
 
 Two separate choices, on purpose:
